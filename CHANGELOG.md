@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.54.0 — 2026-11-30 (pack 7.1.1)
+
+- **The large window shows the 设定 graph three steps out.** The panel's graph stays two steps out (at most 60 points); the large window goes one step further (at most 160 points), by the same rules (never through another person, people only around the focus), on a third ring.
+- **The graph's layout gives each part the room it needs.** A sector is as wide as what it leads to needs on every ring, plus an even share of what is left; a first ring written along the radius takes only the room such a name needs. Before, a crowded first ring took the whole turn and a node with many links squeezed them together. A name along the radius stops short (…) where what its point leads to sits on the next ring, and a name is written only where it fits beside the next at its size; whole names show under the pointer, as before.
+
 ## 1.53.0 — 2026-11-30 (pack 7.1.1)
 
 - **The 设定 graph opens in a large window.** The graph in the inspector's 设定 page has a ⤢ button in its corner: it shows the same graph in a window over the whole page, with its names written larger, while the panel keeps its size. Clicking a point there centres on it as in the panel (the panel's page follows); ✕, Esc or a click beside the window closes it (Esc no longer closes the panel while the window is open).

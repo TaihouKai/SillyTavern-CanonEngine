@@ -36929,7 +36929,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.53.0";
+var ENGINE_RELEASE = "1.54.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -39590,6 +39590,7 @@ function gateCombat(c, ev, text, userText, resolve, sceneEnd, story = () => fals
 // src/core/combat/panel.ts
 var SETTING_MAX = 40;
 var GRAPH_MAX = 60;
+var WIDE_MAX = 160;
 var PEOPLE_EACH = 12;
 var KIND_ORDER = ["concept", "rule", "danger", "ability", "precedent"];
 var WRITTEN2 = aspectWritten(["abilities", "setting", "combat_style"]);
@@ -39719,17 +39720,18 @@ function settingView(idx, spoilers, listed, query, focusId) {
   const core = shown.map((n) => n.id).sort((a, b) => (nodeDegree.get(b) || 0) - (nodeDegree.get(a) || 0) || Number(kindOf(b) === "concept") - Number(kindOf(a) === "concept") || byName(a, b));
   const focus = usable(focusId) ? focusId : listed.map((p) => p.id).find(usable) ?? core[0] ?? null;
   const listedIds = new Set(listed.map((p) => p.id));
-  const pts = /* @__PURE__ */ new Map();
-  let morePeople = 0;
-  const add2 = (id, depth) => {
-    if (pts.has(id) || pts.size >= GRAPH_MAX) return false;
-    pts.set(id, { id, name: name2(id), kind: kindOf(id), entity: isEntity(id), depth });
-    return true;
-  };
-  if (focus) {
+  const graphOf = (steps, max) => {
+    const pts = /* @__PURE__ */ new Map();
+    let morePeople = 0;
+    if (!focus) return { nodes: [], edges: [], morePeople };
+    const add2 = (id, depth) => {
+      if (pts.has(id) || pts.size >= max) return false;
+      pts.set(id, { id, name: name2(id), kind: kindOf(id), entity: isEntity(id), depth });
+      return true;
+    };
     add2(focus, 0);
     let ring = [focus];
-    for (const depth of [1, 2]) {
+    for (let depth = 1; depth <= steps; depth++) {
       const next = [];
       for (const id of ring) {
         if (depth > 1 && pts.get(id)?.entity && kindOf(id) === "person") continue;
@@ -39742,9 +39744,10 @@ function settingView(idx, spoilers, listed, query, focusId) {
       }
       ring = next;
     }
-  }
-  const seen = /* @__PURE__ */ new Set();
-  const edges = graphLinks.filter((l) => pts.has(l.from) && pts.has(l.to) && !seen.has(`${l.from}|${l.to}|${l.label}`) && !!seen.add(`${l.from}|${l.to}|${l.label}`)).map((l) => ({ from: l.from, to: l.to, label: l.label, ...l.later ? { later: true } : {}, ...l.how ? { how: l.how } : {} }));
+    const seen = /* @__PURE__ */ new Set();
+    const edges = graphLinks.filter((l) => pts.has(l.from) && pts.has(l.to) && !seen.has(`${l.from}|${l.to}|${l.label}`) && !!seen.add(`${l.from}|${l.to}|${l.label}`)).map((l) => ({ from: l.from, to: l.to, label: l.label, ...l.later ? { later: true } : {}, ...l.how ? { how: l.how } : {} }));
+    return { nodes: [...pts.values()], edges, morePeople };
+  };
   const view = (id) => {
     const n = nodes.get(id);
     const ins = (adj.get(id) || []).filter((l) => l.to === id && l.label !== null).map((l) => ({ id: l.from, name: name2(l.from), label: l.label, source: l.source || "pack", ...l.event ? { later: l.event } : {}, ...l.how ? { how: l.how } : {} }));
@@ -39786,7 +39789,7 @@ function settingView(idx, spoilers, listed, query, focusId) {
   }
   const starts = [...listed.filter((p) => adj.has(p.id)).map((p) => p.id), ...core.slice(0, 4)].map((id) => ({ id, name: name2(id), kind: kindOf(id) }));
   const byKind = ["concept", "rule", "danger"].map((kind) => ({ kind, items: shown.filter((n) => n.kind === kind).map((n) => ({ id: n.id, name: n.name })).sort((a, b) => a.name.localeCompare(b.name, "zh")) })).filter((g) => g.items.length);
-  return { focus: focus ? view(focus) : null, graph: { nodes: [...pts.values()], edges, morePeople }, found, more, starts, byKind, total: shown.length, hidden: all.length - shown.length };
+  return { focus: focus ? view(focus) : null, graph: graphOf(2, GRAPH_MAX), wide: graphOf(3, WIDE_MAX), found, more, starts, byKind, total: shown.length, hidden: all.length - shown.length };
 }
 function panelRecord(idx, change, tick, player) {
   const st = { lo: tick, hi: tick, precision: "minute" };
@@ -46114,7 +46117,8 @@ var D = {
   cbUseOf: { zh: "\u300C{a}\u300D\u7684\u7528\u6CD5\uFF1A\u5B83\u7684\u6761\u4EF6\u3001\u4EE3\u4EF7\u3001\u9650\u5236\u540C\u6837\u9002\u7528", en: "A use of \u300C{a}\u300D: its conditions, cost and limits hold for it too" },
   niUses: { zh: "\u7528\u6CD5", en: "Uses" },
   cbMorePeople: { zh: "\u53E6\u6709 {n} \u4EBA\u8FDE\u7740\u5B83\uFF0C\u6CA1\u753B\u51FA\u6765", en: "{n} more people linked, not drawn" },
-  cbBig: { zh: "\u5728\u5927\u7A97\u53E3\u91CC\u770B\u8FD9\u5F20\u56FE", en: "View this graph in a large window" },
+  cbBig: { zh: "\u5728\u5927\u7A97\u53E3\u91CC\u770B\u8FD9\u5F20\u56FE\uFF08\u591A\u5C55\u5F00\u4E00\u5C42\uFF09", en: "View this graph in a large window (one step further out)" },
+  cbBigSteps: { zh: "\u5411\u5916\u4E09\u5C42", en: "three steps out" },
   cbGraphHint: { zh: "\u70B9\u4E00\u4E2A\u70B9\u5C31\u4EE5\u5B83\u4E3A\u4E2D\u5FC3 \xB7 \u9F20\u6807\u505C\u5728\u70B9\u4E0A\u770B\u5B83\u7684\u8FDE\u63A5", en: "Click a point to centre on it \xB7 hover to see its links" },
   cbNoGraph: { zh: "\u8FD9\u4E2A\u5267\u672C\u7684\u8BBE\u5B9A\u91CC\u6CA1\u6709\u8282\u70B9\u3002", en: "This pack's setting has no nodes." },
   cbStarts: { zh: "\u4ECE\u8FD9\u91CC\u770B\uFF1A", en: "Start from:" },
@@ -47694,46 +47698,53 @@ var KIND_COLOR = {
 };
 var kindColor = (k) => KIND_COLOR[k] || "#8c8c8c";
 var placed = /* @__PURE__ */ new Map();
-function layout2(ps, es) {
+var BESIDE = 62;
+var ROOM = [0, 26, 19, 16];
+function layout2(ps, es, ring1Radial) {
   const focus = ps.find((p) => p.depth === 0);
-  const ring1 = ps.filter((p) => p.depth === 1), ring2 = ps.filter((p) => p.depth === 2);
-  const parent = /* @__PURE__ */ new Map();
-  for (const q of ring2) {
-    const by = es.find((e) => e.a === q && e.b.depth === 1 || e.b === q && e.a.depth === 1);
-    parent.set(q, by ? by.a === q ? by.b : by.a : ring1[0]);
+  const ring = (d) => ps.filter((p) => p.depth === d);
+  const ring1 = ring(1);
+  const kids = new Map(ps.map((p) => [p, []]));
+  for (const q of [...ring(2), ...ring(3)]) {
+    const by = es.find((e) => e.a === q && e.b.depth === q.depth - 1 || e.b === q && e.a.depth === q.depth - 1);
+    const parent = by ? by.a === q ? by.b : by.a : ring(q.depth - 1)[0];
+    if (parent) kids.get(parent).push(q);
   }
-  const kids = new Map(ring1.map((p) => [p, ring2.filter((q) => parent.get(q) === p)]));
-  const R1 = Math.max(105, ring1.length * 62 / (2 * Math.PI));
-  const R2 = Math.max(R1 + 115, ring2.length * 19 / (2 * Math.PI));
+  const room = [0, ring1Radial ? ROOM[1] : BESIDE, ROOM[2], ROOM[3]];
+  const R = [0, Math.max(105, ring1.length * room[1] / (2 * Math.PI)), 0, 0];
+  const outer = Math.max(0, ...ps.map((p) => p.depth));
+  R[2] = Math.max(R[1] + 115, ring(2).length * room[2] / (2 * Math.PI));
+  R[3] = Math.max(R[2] + 150, ring(3).length * room[3] / (2 * Math.PI));
+  const need = (p) => Math.max(room[p.depth] / R[p.depth], kids.get(p).reduce((n, q) => n + need(q), 0));
+  const total = ring1.reduce((n, p) => n + need(p), 0);
+  if (total > 2 * Math.PI) for (const d of [1, 2, 3]) R[d] *= total / (2 * Math.PI);
   focus.gx = 0;
   focus.gy = 0;
   focus.angle = 0;
-  const weight = (p) => 1 + (kids.get(p)?.length || 0) * 0.9;
-  const total = ring1.reduce((n, p) => n + weight(p), 0) || 1;
-  const share = (p) => 2 * Math.PI * (0.5 / ring1.length + 0.5 * weight(p) / total);
-  let at = -Math.PI / 2 - (ring1[0] ? share(ring1[0]) / 2 : 0);
-  for (const p of ring1) {
-    const span = share(p);
-    p.angle = at + span / 2;
-    p.gx = Math.cos(p.angle) * R1;
-    p.gy = Math.sin(p.angle) * R1;
-    const ks = kids.get(p) || [];
-    const crowded = span * R2 / Math.max(1, ks.length) < 16;
-    ks.forEach((q, i) => {
-      q.angle = at + span * (i + 0.5) / ks.length;
-      const r = R2 + (crowded && i % 2 ? 38 : 0);
-      q.gx = Math.cos(q.angle) * r;
-      q.gy = Math.sin(q.angle) * r;
-    });
-    at += span;
-  }
+  focus.room = Infinity;
+  const fill = (qs, from, span) => {
+    const extra = (span - qs.reduce((n, q) => n + need(q), 0)) / Math.max(1, qs.length);
+    let at = from;
+    for (const q of qs) {
+      const s = need(q) + extra;
+      q.angle = at + s / 2;
+      q.gx = Math.cos(q.angle) * R[q.depth];
+      q.gy = Math.sin(q.angle) * R[q.depth];
+      q.room = s * R[q.depth];
+      q.reach = q.depth < outer && kids.get(q).length ? R[q.depth + 1] - R[q.depth] - 16 : Infinity;
+      fill(kids.get(q), at, s);
+      at += s;
+    }
+  };
+  const first = ring1[0] ? need(ring1[0]) + (2 * Math.PI - Math.min(2 * Math.PI, total)) / ring1.length : 0;
+  fill(ring1, -Math.PI / 2 - first / 2, 2 * Math.PI);
 }
 function mountCombatGraph(canvas, data, opts) {
   const T = opts.text || 1;
   const ctx2 = canvas.getContext("2d");
   if (!ctx2 || !data.nodes.length) return;
   const reduce2 = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ps = data.nodes.map((n) => ({ ...n, r: n.depth === 0 ? 11 : n.depth === 1 ? 7 : 4.5, x: 0, y: 0, gx: 0, gy: 0, angle: 0 }));
+  const ps = data.nodes.map((n) => ({ ...n, r: [11, 7, 4.5][n.depth] ?? 3.5, x: 0, y: 0, gx: 0, gy: 0, angle: 0, room: 0, reach: Infinity }));
   const byId = new Map(ps.map((p) => [p.id, p]));
   const es = data.edges.map((e) => ({ ...e, a: byId.get(e.from), b: byId.get(e.to) })).filter((e) => e.a && e.b);
   const near = new Map(ps.map((p) => [p, /* @__PURE__ */ new Set()]));
@@ -47742,7 +47753,8 @@ function mountCombatGraph(canvas, data, opts) {
     near.get(e.b).add(e.a);
   }
   const focus = ps.find((p) => p.depth === 0);
-  layout2(ps, es);
+  const ring1Radial = ps.filter((p) => p.depth === 1).length > 16;
+  layout2(ps, es, ring1Radial);
   const was = placed.get(focus.id), shift = was ? { x: -was.x, y: -was.y } : { x: 0, y: 0 };
   for (const p of ps) {
     const q = placed.get(p.id);
@@ -47759,8 +47771,8 @@ function mountCombatGraph(canvas, data, opts) {
   const light = (rgb[0] * 299 + rgb[1] * 587 + rgb[2] * 114) / 1e3 > 128;
   const halo = light ? "rgba(20,20,24,.8)" : "rgba(250,250,250,.88)";
   const accent = getComputedStyle(canvas).getPropertyValue("--ci-accent").trim() || "#e9a23b";
-  const ring2Names = ps.filter((p) => p.depth === 2).length <= 40;
-  const ring1Radial = ps.filter((p) => p.depth === 1).length > 16;
+  const fontOf = (p) => [13, 11.5, 9.5][p.depth] ?? 9;
+  const fits = (p) => p.depth === 0 || p.depth === 1 && !ring1Radial || p.room * scale >= 0.9 * fontOf(p) * T;
   let W = 0, H2 = 0, dpr = 1;
   const size = () => {
     const r = canvas.getBoundingClientRect();
@@ -47775,10 +47787,10 @@ function mountCombatGraph(canvas, data, opts) {
   const goal = () => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const p of ps) {
-      const m = (p.depth === 2 && ring2Names || p.depth === 1 && ring1Radial ? 100 : 66) * T;
+      const m = (p.depth >= 2 || p.depth === 1 && ring1Radial ? 100 : 66) * T;
       x0 = Math.min(x0, p.gx - m);
       x1 = Math.max(x1, p.gx + m);
-      const tall = p.depth === 2 || p.depth === 1 && ring1Radial;
+      const tall = p.depth >= 2 || p.depth === 1 && ring1Radial;
       y0 = Math.min(y0, p.gy - (tall ? m * 0.9 : 24));
       y1 = Math.max(y1, p.gy + (tall ? m * 0.9 : 24));
     }
@@ -47801,7 +47813,15 @@ function mountCombatGraph(canvas, data, opts) {
     ctx2.fillStyle = color;
     ctx2.fillText(text, x, y);
   };
-  const nameOf = (p, px) => {
+  const fit = (text, px, max) => {
+    if (!isFinite(max)) return text;
+    ctx2.font = `${px * T / scale}px system-ui, sans-serif`;
+    if (ctx2.measureText(text).width <= max) return text;
+    let n = text.length - 1;
+    while (n > 1 && ctx2.measureText(text.slice(0, n) + "\u2026").width > max) n--;
+    return text.slice(0, n) + "\u2026";
+  };
+  const nameOf = (p, px, whole) => {
     if (p === focus) {
       ctx2.textAlign = "center";
       ctx2.textBaseline = "top";
@@ -47821,7 +47841,7 @@ function mountCombatGraph(canvas, data, opts) {
     ctx2.rotate(flip ? p.angle + Math.PI : p.angle);
     ctx2.textAlign = flip ? "right" : "left";
     ctx2.textBaseline = "middle";
-    label(p.name, 0, 0, px, ink);
+    label(whole ? p.name : fit(p.name, px, p.reach - off), 0, 0, px, ink);
     ctx2.restore();
   };
   const draw = () => {
@@ -47873,9 +47893,9 @@ function mountCombatGraph(canvas, data, opts) {
       }
     }
     for (const p of ps) {
-      if (p.depth === 2 && !ring2Names && !lit?.has(p)) continue;
-      ctx2.globalAlpha = lit && !lit.has(p) ? 0.25 : p.depth === 2 ? 0.8 : 1;
-      nameOf(p, p === focus ? 13 : p.depth === 1 ? 11.5 : 9.5);
+      if (!fits(p) && !lit?.has(p)) continue;
+      ctx2.globalAlpha = lit && !lit.has(p) ? 0.25 : p.depth === 2 ? 0.8 : p.depth === 3 ? 0.7 : 1;
+      nameOf(p, fontOf(p), !!lit?.has(p));
     }
     if (hover) {
       ctx2.textAlign = "center";
@@ -48046,18 +48066,23 @@ function settingHtml(v, tip2) {
     const headHtml = `${dot(n.kind)}<span class="ci-title">${esc3(n.name)}</span>${chip2(t("cbKind_" + n.kind))}${n.generated ? chip2(t("cbGenerated"), "warn") : ""}${knownBy(n.knowers)}${n.frequency ? chip2(t("hoFreq_" + n.frequency), "muted") : ""}${n.hours ? chip2(n.hours, "muted") : ""}`;
     return `<div class="ci-item ci-cbnode ci-pin" data-key="cbn-focus"><div class="ci-head">${headHtml}</div><div class="ci-body">${rows.join("")}</div></div>`;
   };
-  const g = { ...S.graph, edges: S.graph.edges.map((e) => ({ ...e, label: e.how ? t("cbHow_" + e.how) : e.label })) };
-  const legend = [...new Set(g.nodes.map((p) => p.kind))].map((k) => `<span class="ci-legend">${dot(k)}${esc3(t("cbKind_" + k))}</span>`).join("");
-  const canvas = S.focus ? `<canvas class="ci-cbgraph" data-sig="${esc3(`${S.focus.id}|${g.nodes.length}|${g.edges.length}`)}"></canvas>` : "";
-  const cap = `<div class="ci-cbgraph-cap">${legend}<span class="ci-sp"></span>${g.morePeople ? `<span class="ci-muted">${esc3(t("cbMorePeople").replace("{n}", String(g.morePeople)))}</span>` : ""}<span class="ci-muted">${esc3(t("cbGraphHint"))}</span></div>`;
-  const graph = S.focus ? `<div class="ci-cbgraph-wrap"><div class="ci-cbgraph-frame">${canvas}<button class="ci-cbgraph-big" data-act="cb-big" title="${esc3(t("cbBig"))}" aria-label="${esc3(t("cbBig"))}">\u2922</button></div>${cap}</div>${card2(S.focus)}` : empty(t("cbNoGraph"));
-  const big = S.focus ? `<div class="ci-big-head">${dot(S.focus.kind)}<b class="ci-title">${esc3(S.focus.name)}</b><span class="ci-sp"></span><button class="menu_button ci-x" data-act="cb-big-close" title="${esc3(t("ciClose"))}">\u2715</button></div>${canvas}${cap}` : void 0;
+  const drawn = (gr) => {
+    const g = { ...gr, edges: gr.edges.map((e) => ({ ...e, label: e.how ? t("cbHow_" + e.how) : e.label })) };
+    const legend = [...new Set(g.nodes.map((p) => p.kind))].map((k) => `<span class="ci-legend">${dot(k)}${esc3(t("cbKind_" + k))}</span>`).join("");
+    const canvas = S.focus ? `<canvas class="ci-cbgraph" data-sig="${esc3(`${S.focus.id}|${g.nodes.length}|${g.edges.length}`)}"></canvas>` : "";
+    const cap = `<div class="ci-cbgraph-cap">${legend}<span class="ci-sp"></span>${g.morePeople ? `<span class="ci-muted">${esc3(t("cbMorePeople").replace("{n}", String(g.morePeople)))}</span>` : ""}<span class="ci-muted">${esc3(t("cbGraphHint"))}</span></div>`;
+    return { g, canvas, cap };
+  };
+  const small = drawn(S.graph), wide = drawn(S.wide);
+  const graph = S.focus ? `<div class="ci-cbgraph-wrap"><div class="ci-cbgraph-frame">${small.canvas}<button class="ci-cbgraph-big" data-act="cb-big" title="${esc3(t("cbBig"))}" aria-label="${esc3(t("cbBig"))}">\u2922</button></div>${small.cap}</div>${card2(S.focus)}` : empty(t("cbNoGraph"));
+  const big = S.focus ? `<div class="ci-big-head">${dot(S.focus.kind)}<b class="ci-title">${esc3(S.focus.name)}</b><span class="ci-muted">${esc3(t("cbBigSteps"))}</span><span class="ci-sp"></span><button class="menu_button ci-x" data-act="cb-big-close" title="${esc3(t("ciClose"))}">\u2715</button></div>${wide.canvas}${wide.cap}` : void 0;
   const finder = S.found ? `<div class="ci-muted">${esc3(t("cbFound").replace("{n}", String(S.found.length)))}</div><div class="ci-chips">${S.found.map(nodeChip).join("")}</div>${S.more ? `<div class="ci-muted">${esc3(t("cbMore").replace("{n}", String(S.more)))}</div>` : ""}` : (S.starts.length ? `<div class="ci-chips"><span class="ci-muted">${esc3(t("cbStarts"))}</span>${S.starts.map(nodeChip).join("")}</div>` : "") + S.byKind.map((k) => fold(`cbk-${k.kind}`, `${t("cbKind_" + k.kind)} \xB7 ${k.items.length}`, `<div class="ci-chips">${k.items.map((i) => nodeChip({ ...i, kind: k.kind })).join("")}</div>`)).join("") + `<div class="ci-muted">${esc3(t("cbSearchHint").replace("{all}", String(S.total)))}</div>`;
   const setting = fold("cb-basis", t("cbBasisFold"), `<div class="ci-muted">${esc3(v.basis)}</div>`) + graph + `<div class="ci-cbfind">${finder}</div>` + (S.hidden ? `<div class="ci-muted">${esc3(t("cbHidden").replace("{n}", String(S.hidden)))}</div>` : "");
   const html = sec("cb-setting", t("cbSetting"), setting, tip2("cbSettingTip"), "ci-keep");
   const mount = (root, pick) => {
     const c = root.querySelector("canvas.ci-cbgraph");
-    if (c && S.focus) mountCombatGraph(c, g, { pick, fought: t("cbFought"), text: c.closest(".ci-big") ? 1.25 : 1 });
+    const inBig = !!c?.closest(".ci-big");
+    if (c && S.focus) mountCombatGraph(c, inBig ? wide.g : small.g, { pick, fought: t("cbFought"), text: inBig ? 1.25 : 1 });
   };
   return { html, secs: [], big, mount };
 }

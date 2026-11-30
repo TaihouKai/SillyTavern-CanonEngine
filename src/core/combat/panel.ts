@@ -22,12 +22,14 @@ export interface CombatViewData {
   people: { id: Id; name: string; player?: boolean; fighting?: boolean; /** fighting, the player, with states, or changed in this game (the rest only when searched for). */ relevant: boolean; states: { text: string; count: number | null; until: string; /** the thing at work in the fight it lasts while (its name). */ while?: string; source: string }[]; style: { start: string; force: string; response: string; limit: string; stop: string; source: string } | null; links: { node: string; name: string; kind: string; label: string; source: string; /** the engine's own link (see LinkNow.how): the panel names it. */ how?: string; /** what it comes with (an object, an organization). */ via?: string }[] }[];
   hidden: number;
   /** The setting (战斗设定) around one focus — a node, or someone linked to nodes —: the graph two steps out (at most
-   *  GRAPH_MAX points, never through another person; around a node at most PEOPLE_EACH people, the rest counted),
-   *  the focus in full, what a query finds (nodes by name or text, people by name), and where to start (the listed
-   *  people linked to something, the setting's core: the nodes most linked with other nodes). hidden: nodes left out as spoilers. */
+   *  GRAPH_MAX points, never through another person; people only around the focus, at most PEOPLE_EACH, the rest
+   *  counted) and the large window's three steps out (at most WIDE_MAX points), the focus in full, what a query finds
+   *  (nodes by name or text, people by name), and where to start (the listed people linked to something, the setting's
+   *  core: the nodes most linked with other nodes). hidden: nodes left out as spoilers. */
   setting: {
     focus: CombatNodeView | null;
     graph: { nodes: GraphPoint[]; edges: GraphEdge[]; morePeople: number };
+    wide: { nodes: GraphPoint[]; edges: GraphEdge[]; morePeople: number };
     found: { id: Id; name: string; kind: string }[] | null; more: number;
     starts: { id: Id; name: string; kind: string }[];
     byKind: { kind: string; items: { id: Id; name: string }[] }[];
@@ -52,6 +54,8 @@ export interface CombatNodeView {
 }
 export const SETTING_MAX = 40;
 export const GRAPH_MAX = 60;
+/** The graph of the large window: one step further, more points. */
+export const WIDE_MAX = 160;
 export const PEOPLE_EACH = 12;
 const KIND_ORDER = ['concept', 'rule', 'danger', 'ability', 'precedent'];
 
@@ -173,15 +177,17 @@ function settingView(idx: WorldIndex, spoilers: boolean, listed: CombatViewData[
   // else the core (a game that has not begun: the player is linked to nothing yet)
   const focus = usable(focusId) ? focusId : listed.map((p) => p.id).find(usable) ?? core[0] ?? null;
 
-  // the graph: two steps out from the focus, never through another person; people only around the focus
+  // the graph: steps out from the focus, at most max points, never through another person; people only around the
+  // focus
   const listedIds = new Set(listed.map((p) => p.id));
-  const pts = new Map<Id, GraphPoint>();
-  let morePeople = 0;
-  const add = (id: Id, depth: number) => { if (pts.has(id) || pts.size >= GRAPH_MAX) return false; pts.set(id, { id, name: name(id), kind: kindOf(id), entity: isEntity(id), depth }); return true; };
-  if (focus) {
+  const graphOf = (steps: number, max: number): CombatViewData['setting']['graph'] => {
+    const pts = new Map<Id, GraphPoint>();
+    let morePeople = 0;
+    if (!focus) return { nodes: [], edges: [], morePeople };
+    const add = (id: Id, depth: number) => { if (pts.has(id) || pts.size >= max) return false; pts.set(id, { id, name: name(id), kind: kindOf(id), entity: isEntity(id), depth }); return true; };
     add(focus, 0);
     let ring: Id[] = [focus];
-    for (const depth of [1, 2]) {
+    for (let depth = 1; depth <= steps; depth++) {
       const next: Id[] = [];
       for (const id of ring) {
         if (depth > 1 && pts.get(id)?.entity && kindOf(id) === 'person') continue;
@@ -196,10 +202,11 @@ function settingView(idx: WorldIndex, spoilers: boolean, listed: CombatViewData[
       }
       ring = next;
     }
-  }
-  const seen = new Set<string>();
-  const edges: GraphEdge[] = graphLinks.filter((l) => pts.has(l.from) && pts.has(l.to) && !seen.has(`${l.from}|${l.to}|${l.label}`) && !!seen.add(`${l.from}|${l.to}|${l.label}`))
-    .map((l) => ({ from: l.from, to: l.to, label: l.label, ...(l.later ? { later: true } : {}), ...(l.how ? { how: l.how } : {}) }));
+    const seen = new Set<string>();
+    const edges: GraphEdge[] = graphLinks.filter((l) => pts.has(l.from) && pts.has(l.to) && !seen.has(`${l.from}|${l.to}|${l.label}`) && !!seen.add(`${l.from}|${l.to}|${l.label}`))
+      .map((l) => ({ from: l.from, to: l.to, label: l.label, ...(l.later ? { later: true } : {}), ...(l.how ? { how: l.how } : {}) }));
+    return { nodes: [...pts.values()], edges, morePeople };
+  };
 
   // the focus in full
   const view = (id: Id): CombatNodeView => {
@@ -234,7 +241,7 @@ function settingView(idx: WorldIndex, spoilers: boolean, listed: CombatViewData[
   }
   const starts = [...listed.filter((p) => adj.has(p.id)).map((p) => p.id), ...core.slice(0, 4)].map((id) => ({ id, name: name(id), kind: kindOf(id) }));
   const byKind = ['concept', 'rule', 'danger'].map((kind) => ({ kind, items: shown.filter((n) => n.kind === kind).map((n) => ({ id: n.id, name: n.name })).sort((a, b) => a.name.localeCompare(b.name, 'zh')) })).filter((g) => g.items.length);
-  return { focus: focus ? view(focus) : null, graph: { nodes: [...pts.values()], edges, morePeople }, found, more, starts, byKind, total: shown.length, hidden: all.length - shown.length };
+  return { focus: focus ? view(focus) : null, graph: graphOf(2, GRAPH_MAX), wide: graphOf(3, WIDE_MAX), found, more, starts, byKind, total: shown.length, hidden: all.length - shown.length };
 }
 
 /** A change the panel makes: the fight on or off (just the state from then on, no lock), a state of someone (removed:

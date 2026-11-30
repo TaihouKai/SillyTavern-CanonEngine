@@ -232,8 +232,7 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     // a node: its links both ways; two steps out, people only around the focus (the council's gunmen are not drawn)
     s = x.engine.combatView(false, '', 'cb-soldier')!.setting;
     expect(s.focus).toMatchObject({ id: 'cb-soldier', entity: false, out: [{ node: 'cb-firearms', name: 'Firearms', label: 'fights with' }], in: [{ id: 'union', label: 'its fighters are', source: 'pack' }] });
-    expect(depth(s)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1 });
-    expect(x.engine.combatView(false, '', 'cb-emergency-care')!.setting.focus!.parts.map((p) => p.part)).toEqual(['effect', 'conditions', 'limits']);
+    expect(depth(s)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1 });    expect(x.engine.combatView(false, '', 'cb-emergency-care')!.setting.focus!.parts.map((p) => p.part)).toEqual(['effect', 'conditions', 'limits']);
     // a query finds nodes by their text and people by name
     const care2 = L(x).combat.nodes.get('cb-emergency-care')!;
     expect(x.engine.combatView(false, care2.parts![0].text.slice(0, 12))!.setting.found).toEqual([{ id: 'cb-emergency-care', name: 'Emergency care', kind: 'ability' }]);
@@ -244,6 +243,20 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     expect(s.hidden).toBe(0);
     expect(s.graph.edges).toEqual(expect.arrayContaining([{ from: 'mira', to: 'cb-ambush', label: null }]));
     expect(x.engine.combatView(true, 'ambush')!.setting.found!.map((n) => n.id)).toEqual(['cb-ambush']);
+  });
+
+  it('CF6c the large window\'s graph goes one step further out (three), the panel\'s stays at two', async () => {
+    const raw = demoRaw() as any;
+    const node = (id: string, kind: string) => ({ id, kind, name: id, gist: id, text: id, source_refs: ['example-source'] });
+    raw.combat.nodes.push(node('cb-cover', 'rule'), node('cb-wall', 'concept'), node('cb-far', 'concept'));
+    raw.combat.links.push({ from: 'cb-firearms', to: 'cb-cover', label: 'stopped by' }, { from: 'cb-cover', to: 'cb-wall', label: 'such as' }, { from: 'cb-wall', to: 'cb-far', label: 'such as' });
+    const x = await setup(raw);
+    const s = x.engine.combatView(false, '', 'cb-soldier')!.setting;
+    const depth = (g: typeof s.graph) => Object.fromEntries(g.nodes.map((p) => [p.id, p.depth]));
+    expect(depth(s.graph)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1, 'cb-cover': 2 });
+    expect(depth(s.wide)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1, 'cb-cover': 2, 'cb-wall': 3 });
+    expect(s.wide.edges).toEqual(expect.arrayContaining([{ from: 'cb-cover', to: 'cb-wall', label: 'such as' }]));
+    expect(s.wide.edges.some((e) => e.to === 'cb-far')).toBe(false);
   });
 });
 
