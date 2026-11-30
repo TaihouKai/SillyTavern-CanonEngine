@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.53.0 — 2026-11-30 (pack 7.1.1)
+
+- **The 设定 graph opens in a large window.** The graph in the inspector's 设定 page has a ⤢ button in its corner: it shows the same graph in a window over the whole page, with its names written larger, while the panel keeps its size. Clicking a point there centres on it as in the panel (the panel's page follows); ✕, Esc or a click beside the window closes it (Esc no longer closes the panel while the window is open).
+
 ## 1.51.8 — 2026-11-26 (pack 7.1.1)
 
 - **A reply the model gives as a tool call is read as the reply.** Some presets make the story model answer through a tool (one reported: `mie_reply`, with fields such as story_scene, status and think); the preset's own extension turns the call into text for ordinary replies, but Canon Engine's draft is a quiet generation it does not see, and Canon also dropped tool calls when it folded its streamed request back into one reply. The draft came back with no text (finish `tool_calls`), was resent once as empty, and the turn failed. Canon now keeps the tool calls, and when a draft has no text it takes the call's text fields as the reply, in the order given: a single field as it is, several each in a tag of its name (a field that already starts with its tag stays as it is, so the preset's own display rules still apply); fields named think, thinking, reasoning or analysis go to the reply's reasoning block. Arguments cut off at the output limit are read as far as they go. Nothing else about a preset is adapted.

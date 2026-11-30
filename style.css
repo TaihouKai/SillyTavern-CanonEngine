@@ -213,7 +213,8 @@ details.canon-card[open] > summary.canon-card-title { margin-bottom:4px; }
 .cg-far.cg-s-unresolved path { stroke: #ffa500; }
 
 /* 检查面板: a drawer at the right — grouped navigation, one scrolling page, cards with their actions in the header */
-.canon-inspector { --ci-line:var(--SmartThemeBorderColor, rgba(128,128,128,.4)); --ci-accent:var(--SmartThemeQuoteColor, #e9a23b); --ci-soft:rgba(128,128,128,.14); --ci-softer:rgba(128,128,128,.06);
+.canon-inspector, .ci-big { --ci-line:var(--SmartThemeBorderColor, rgba(128,128,128,.4)); --ci-accent:var(--SmartThemeQuoteColor, #e9a23b); --ci-soft:rgba(128,128,128,.14); --ci-softer:rgba(128,128,128,.06); }
+.canon-inspector {
   position:fixed; top:var(--topBarBlockSize, 50px); right:0; height:calc(100dvh - var(--topBarBlockSize, 50px)); width:clamp(380px, 44vw, 780px); max-width:100vw; z-index:9998; display:flex; flex-direction:column;
   background:var(--SmartThemeBlurTintColor, #222); color:var(--SmartThemeBodyColor, #ddd); border-left:1px solid var(--ci-line); box-shadow:-6px 0 24px rgba(0,0,0,.35); backdrop-filter:blur(var(--SmartThemeBlurStrength, 8px)); font-size:14px; line-height:1.5; }
 .canon-inspector .menu_button { width:auto !important; margin:0; white-space:nowrap; flex:0 0 auto; }
@@ -307,6 +308,18 @@ details.canon-card[open] > summary.canon-card-title { margin-bottom:4px; }
 .ci-cbgraph-wrap { margin:6px 0; scroll-margin-top:44px; }
 .ci-cbgraph { display:block; width:100%; height:clamp(260px, 42vh, 420px); border-radius:10px; background:var(--ci-softer); border:1px solid var(--ci-soft); touch-action:none; color:var(--SmartThemeBodyColor, #ddd); }
 .ci-cbgraph-cap { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; font-size:.78em; margin-top:4px; }
+.ci-cbgraph-frame { position:relative; }
+.ci-cbgraph-big { position:absolute; top:6px; right:6px; width:28px; height:28px; padding:0; border-radius:6px; border:1px solid var(--ci-line); background:var(--SmartThemeBlurTintColor, #222); color:inherit; font-size:16px; line-height:26px; text-align:center; cursor:pointer; opacity:.7; }
+.ci-cbgraph-big:hover { opacity:1; border-color:var(--ci-accent); }
+/* the 设定 graph in a large window over everything (the panel keeps its size) */
+.ci-big-backdrop { position:fixed; inset:0; z-index:10001; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:2vh 2vw; box-sizing:border-box; }
+.ci-big { width:100%; max-width:1600px; height:100%; box-sizing:border-box; display:flex; flex-direction:column; gap:6px; padding:10px 14px 12px; border-radius:12px; border:1px solid var(--ci-line);
+  background:var(--SmartThemeBlurTintColor, #222); color:var(--SmartThemeBodyColor, #ddd); box-shadow:0 10px 40px rgba(0,0,0,.45); backdrop-filter:blur(max(12px, var(--SmartThemeBlurStrength, 12px))); font-size:14px; line-height:1.5; }
+.ci-big .menu_button { width:auto !important; margin:0; white-space:nowrap; flex:0 0 auto; }
+.ci-big-head { display:flex; align-items:center; gap:8px; }
+.ci-big-head .ci-kdot { width:10px; height:10px; }
+.ci-big .ci-cbgraph { flex:1 1 auto; height:auto; min-height:0; }
+.ci-big .ci-cbgraph-cap { font-size:.85em; }
 .ci-legend { display:inline-flex; align-items:center; gap:4px; opacity:.85; }
 .ci-kdot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--k); flex:0 0 auto; }
 .ci-chips { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }

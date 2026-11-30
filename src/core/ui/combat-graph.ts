@@ -54,8 +54,9 @@ function layout(ps: P[], es: E[]): void {
 }
 
 /** Draws the graph on the canvas while the canvas is in the page. pick: a point clicked (not the focus); fought: the
- *  label of a person's link to a precedent they were in. */
-export function mountCombatGraph(canvas: HTMLCanvasElement, data: { nodes: GraphPoint[]; edges: GraphEdge[] }, opts: { pick: (id: string) => void; fought: string }): void {
+ *  label of a person's link to a precedent they were in; text: how much larger than usual names are written. */
+export function mountCombatGraph(canvas: HTMLCanvasElement, data: { nodes: GraphPoint[]; edges: GraphEdge[] }, opts: { pick: (id: string) => void; fought: string; text?: number }): void {
+  const T = opts.text || 1;
   const ctx = canvas.getContext('2d');
   if (!ctx || !data.nodes.length) return;
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,7 +91,7 @@ export function mountCombatGraph(canvas: HTMLCanvasElement, data: { nodes: Graph
   let scale = 1, tx = W / 2, ty = H / 2;
   const goal = () => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const p of ps) { const m = (p.depth === 2 && ring2Names) || (p.depth === 1 && ring1Radial) ? 100 : 66; x0 = Math.min(x0, p.gx - m); x1 = Math.max(x1, p.gx + m); const tall = p.depth === 2 || (p.depth === 1 && ring1Radial); y0 = Math.min(y0, p.gy - (tall ? m * 0.9 : 24)); y1 = Math.max(y1, p.gy + (tall ? m * 0.9 : 24)); }
+    for (const p of ps) { const m = ((p.depth === 2 && ring2Names) || (p.depth === 1 && ring1Radial) ? 100 : 66) * T; x0 = Math.min(x0, p.gx - m); x1 = Math.max(x1, p.gx + m); const tall = p.depth === 2 || (p.depth === 1 && ring1Radial); y0 = Math.min(y0, p.gy - (tall ? m * 0.9 : 24)); y1 = Math.max(y1, p.gy + (tall ? m * 0.9 : 24)); }
     const s = Math.min(1.5, W / Math.max(1, x1 - x0), H / Math.max(1, y1 - y0));
     return { s, x: W / 2 - ((x0 + x1) / 2) * s, y: H / 2 - ((y0 + y1) / 2) * s };
   };
@@ -98,7 +99,7 @@ export function mountCombatGraph(canvas: HTMLCanvasElement, data: { nodes: Graph
   let hover: P | null = null, raf = 0, last = 0;
 
   const label = (text: string, x: number, y: number, px: number, color: string) => {
-    ctx.font = `${px / scale}px system-ui, sans-serif`;
+    ctx.font = `${(px * T) / scale}px system-ui, sans-serif`;
     ctx.lineWidth = 3 / scale; ctx.strokeStyle = halo; ctx.lineJoin = 'round';
     ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y);
   };

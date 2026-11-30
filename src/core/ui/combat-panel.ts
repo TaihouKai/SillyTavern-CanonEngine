@@ -70,8 +70,9 @@ export function combatHtml(v: CombatView | null, query: string, picked: Readonly
 }
 
 /** The 设定 page. The filter box (query, in the view) finds nodes by name or text and people by name. mount: draws
- *  the graph once the page is in the document (pick: a point clicked). */
-export function settingHtml(v: CombatView | null, tip: (k: string) => string): { html: string; secs: { id: string; label: string }[]; mount?: (root: HTMLElement, pick: (id: string) => void) => void } {
+ *  the graph in root once it is in the document (pick: a point clicked); big: the inside of the large window that shows
+ *  the graph again (mount draws there too). */
+export function settingHtml(v: CombatView | null, tip: (k: string) => string): { html: string; secs: { id: string; label: string }[]; big?: string; mount?: (root: HTMLElement, pick: (id: string) => void) => void } {
   if (!v) return { html: empty(t('graphNoData')), secs: [] };
   if (v.none !== null) return { html: empty(t('stNone').replace('{r}', v.none)), secs: [] };
   const knownBy = (k: string[] | null) => (k ? chip(k.length ? t('cbKnownBy').replace('{w}', k.join('、')) : t('cbSecret'), 'warn') : '');
@@ -96,9 +97,15 @@ export function settingHtml(v: CombatView | null, tip: (k: string) => string): {
   };
   const g = { ...S.graph, edges: S.graph.edges.map((e) => ({ ...e, label: e.how ? t('cbHow_' + e.how) : e.label })) };
   const legend = [...new Set(g.nodes.map((p) => p.kind))].map((k) => `<span class="ci-legend">${dot(k)}${esc(t('cbKind_' + k))}</span>`).join('');
+  const canvas = S.focus ? `<canvas class="ci-cbgraph" data-sig="${esc(`${S.focus.id}|${g.nodes.length}|${g.edges.length}`)}"></canvas>` : '';
+  const cap = `<div class="ci-cbgraph-cap">${legend}<span class="ci-sp"></span>${g.morePeople ? `<span class="ci-muted">${esc(t('cbMorePeople').replace('{n}', String(g.morePeople)))}</span>` : ''}<span class="ci-muted">${esc(t('cbGraphHint'))}</span></div>`;
   const graph = S.focus
-    ? `<div class="ci-cbgraph-wrap"><canvas class="ci-cbgraph" data-sig="${esc(`${S.focus.id}|${g.nodes.length}|${g.edges.length}`)}"></canvas><div class="ci-cbgraph-cap">${legend}<span class="ci-sp"></span>${g.morePeople ? `<span class="ci-muted">${esc(t('cbMorePeople').replace('{n}', String(g.morePeople)))}</span>` : ''}<span class="ci-muted">${esc(t('cbGraphHint'))}</span></div></div>${card(S.focus)}`
+    ? `<div class="ci-cbgraph-wrap"><div class="ci-cbgraph-frame">${canvas}<button class="ci-cbgraph-big" data-act="cb-big" title="${esc(t('cbBig'))}" aria-label="${esc(t('cbBig'))}">⤢</button></div>${cap}</div>${card(S.focus)}`
     : empty(t('cbNoGraph'));
+  // the same graph in a large window over the page (the panel keeps its size)
+  const big = S.focus
+    ? `<div class="ci-big-head">${dot(S.focus.kind)}<b class="ci-title">${esc(S.focus.name)}</b><span class="ci-sp"></span><button class="menu_button ci-x" data-act="cb-big-close" title="${esc(t('ciClose'))}">✕</button></div>${canvas}${cap}`
+    : undefined;
   const finder = S.found
     ? `<div class="ci-muted">${esc(t('cbFound').replace('{n}', String(S.found.length)))}</div><div class="ci-chips">${S.found.map(nodeChip).join('')}</div>${S.more ? `<div class="ci-muted">${esc(t('cbMore').replace('{n}', String(S.more)))}</div>` : ''}`
     : (S.starts.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('cbStarts'))}</span>${S.starts.map(nodeChip).join('')}</div>` : '')
@@ -109,9 +116,10 @@ export function settingHtml(v: CombatView | null, tip: (k: string) => string): {
   const html = sec('cb-setting', t('cbSetting'), setting, tip('cbSettingTip'), 'ci-keep');
   const mount = (root: HTMLElement, pick: (id: string) => void) => {
     const c = root.querySelector<HTMLCanvasElement>('canvas.ci-cbgraph');
-    if (c && S.focus) mountCombatGraph(c, g, { pick, fought: t('cbFought') });
+    // in the large window (this page's own markup) the names are written larger
+    if (c && S.focus) mountCombatGraph(c, g, { pick, fought: t('cbFought'), text: c.closest('.ci-big') ? 1.25 : 1 });
   };
-  return { html, secs: [], mount };
+  return { html, secs: [], big, mount };
 }
 
 /** The change a 战斗 page button makes (the engine keeps it as the player's own record); null: nothing to change. */

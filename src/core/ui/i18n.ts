@@ -172,6 +172,7 @@ const D: Record<string, { zh: string; en: string }> = {
   cbUseOf: { zh: '「{a}」的用法：它的条件、代价、限制同样适用', en: 'A use of 「{a}」: its conditions, cost and limits hold for it too' },
   niUses: { zh: '用法', en: 'Uses' },
   cbMorePeople: { zh: "另有 {n} 人连着它，没画出来", en: "{n} more people linked, not drawn" },
+  cbBig: { zh: '在大窗口里看这张图', en: 'View this graph in a large window' },
   cbGraphHint: { zh: "点一个点就以它为中心 · 鼠标停在点上看它的连接", en: "Click a point to centre on it · hover to see its links" },
   cbNoGraph: { zh: "这个剧本的设定里没有节点。", en: "This pack's setting has no nodes." },
   cbStarts: { zh: "从这里看：", en: "Start from:" },

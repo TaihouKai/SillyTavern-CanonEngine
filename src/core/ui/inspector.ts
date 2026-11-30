@@ -23,7 +23,13 @@ export interface InspectorDeps {
 
 type View = ReturnType<CanonEngine['inspector']>;
 type Ni = NonNullable<NonNullable<View>['integration']>;
-interface Page { html: string; secs: { id: string; label: string }[]; /** after the page is in the document (the 战斗设定 graph) */ mount?: (root: HTMLElement) => void }
+interface Page {
+  html: string; secs: { id: string; label: string }[];
+  /** after the page is in the document (the 战斗设定 graph); also draws in the large window when given it */
+  mount?: (root: HTMLElement) => void;
+  /** the inside of the large window that shows the 设定 graph again */
+  big?: string;
+}
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const chip = (s: string, tone = '') => `<span class="ci-chip${tone ? ` ci-${tone}` : ''}">${esc(s)}</span>`;
@@ -56,6 +62,10 @@ export function createInspector(d: InspectorDeps) {
   const cbPicked = new Set<string>();
   // the centre of the 战斗设定 graph (null: the page picks one)
   let cbFocus: string | null = null;
+  /** the 设定 graph shown in a large window over the page (outside the panel: the panel's backdrop blur would hold a
+   *  fixed window inside it); open while cbBig, rebuilt with the page */
+  let cbBig = false;
+  let bigEl: HTMLElement | null = null;
   const E = () => d.engine();
   const camp = () => E().campaign();
   const width = () => { try { return Number(localStorage.getItem('canon-insp-width')) || 0; } catch { return 0; } };
@@ -395,7 +405,7 @@ export function createInspector(d: InspectorDeps) {
     const c = camp();
     const s = d.settings();
     const open = !!(c?.uiPreferences.inspectorOpen ?? s.inspectorOpen) && !!c;
-    if (!open) { el?.remove(); el = null; lastHtml = ''; return; }
+    if (!open) { el?.remove(); el = null; lastHtml = ''; showBig(null); return; }
     // never rebuild under the user's hands: an edit in progress keeps the page until it loses focus
     if (el && editing() && !force) { pending = true; return; }
     pending = false;
@@ -439,7 +449,38 @@ export function createInspector(d: InspectorDeps) {
     if (sc2) sc2.scrollTop = scrolls.get(tab) || 0;
     applyFilter();
     pg.mount?.(el!);
+    showBig(cbBig ? pg : null);
     if (focusFilter && !box) { const f = el!.querySelector<HTMLInputElement>('.ci-filter'); f?.focus(); f?.setSelectionRange(f.value.length, f.value.length); }
+  }
+
+  /** The large window of the 设定 graph: drawn from the page (its big part), or closed (null, or a page without one). */
+  function showBig(pg: Page | null) {
+    if (!pg?.big || !pg.mount) {
+      cbBig = false;
+      if (bigEl) { bigEl.remove(); bigEl = null; document.removeEventListener('keydown', bigKey, true); }
+      return;
+    }
+    if (!bigEl) {
+      bigEl = document.createElement('div');
+      bigEl.className = 'ci-big-backdrop';
+      bigEl.innerHTML = '<div class="ci-big" role="dialog" aria-modal="true"></div>';
+      // closed by its ✕, a click beside it, or Esc
+      bigEl.addEventListener('click', (ev) => {
+        const tg = ev.target as HTMLElement;
+        if (tg === bigEl || tg.closest('[data-act="cb-big-close"]')) showBig(null);
+      });
+      document.addEventListener('keydown', bigKey, true);
+      document.body.appendChild(bigEl);
+    }
+    const box = bigEl.querySelector<HTMLElement>('.ci-big')!;
+    box.innerHTML = pg.big;
+    pg.mount(box);
+  }
+  // Esc closes the window only (not the panel under it, nor anything of SillyTavern's)
+  function bigKey(ev: KeyboardEvent) {
+    if (ev.key !== 'Escape') return;
+    ev.stopPropagation(); ev.preventDefault();
+    showBig(null);
   }
 
   function run(p: Promise<unknown>, after?: () => void) {
@@ -500,6 +541,7 @@ export function createInspector(d: InspectorDeps) {
       if (act === 'addr-add') { b.closest('.ci-side')?.querySelector('.ci-addr')?.insertAdjacentHTML('beforeend', addrRow(null)); return; }
       if (act === 'addr-del') { b.closest('.ci-addr-row')?.remove(); return; }
       if (act === 'spoilers' || act === 'ni-jobs') return;
+      if (act === 'cb-big') { cbBig = true; render(true); return; }
       // a node (or person) of the setting named on any page: the 设定 page, centred on it, the graph scrolled to
       if (act === 'cb-node' && b.dataset.node) {
         cbFocus = b.dataset.node;

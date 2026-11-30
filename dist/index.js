@@ -36929,7 +36929,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.51.8";
+var ENGINE_RELEASE = "1.53.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -46114,6 +46114,7 @@ var D = {
   cbUseOf: { zh: "\u300C{a}\u300D\u7684\u7528\u6CD5\uFF1A\u5B83\u7684\u6761\u4EF6\u3001\u4EE3\u4EF7\u3001\u9650\u5236\u540C\u6837\u9002\u7528", en: "A use of \u300C{a}\u300D: its conditions, cost and limits hold for it too" },
   niUses: { zh: "\u7528\u6CD5", en: "Uses" },
   cbMorePeople: { zh: "\u53E6\u6709 {n} \u4EBA\u8FDE\u7740\u5B83\uFF0C\u6CA1\u753B\u51FA\u6765", en: "{n} more people linked, not drawn" },
+  cbBig: { zh: "\u5728\u5927\u7A97\u53E3\u91CC\u770B\u8FD9\u5F20\u56FE", en: "View this graph in a large window" },
   cbGraphHint: { zh: "\u70B9\u4E00\u4E2A\u70B9\u5C31\u4EE5\u5B83\u4E3A\u4E2D\u5FC3 \xB7 \u9F20\u6807\u505C\u5728\u70B9\u4E0A\u770B\u5B83\u7684\u8FDE\u63A5", en: "Click a point to centre on it \xB7 hover to see its links" },
   cbNoGraph: { zh: "\u8FD9\u4E2A\u5267\u672C\u7684\u8BBE\u5B9A\u91CC\u6CA1\u6709\u8282\u70B9\u3002", en: "This pack's setting has no nodes." },
   cbStarts: { zh: "\u4ECE\u8FD9\u91CC\u770B\uFF1A", en: "Start from:" },
@@ -47728,6 +47729,7 @@ function layout2(ps, es) {
   }
 }
 function mountCombatGraph(canvas, data, opts) {
+  const T = opts.text || 1;
   const ctx2 = canvas.getContext("2d");
   if (!ctx2 || !data.nodes.length) return;
   const reduce2 = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -47773,7 +47775,7 @@ function mountCombatGraph(canvas, data, opts) {
   const goal = () => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const p of ps) {
-      const m = p.depth === 2 && ring2Names || p.depth === 1 && ring1Radial ? 100 : 66;
+      const m = (p.depth === 2 && ring2Names || p.depth === 1 && ring1Radial ? 100 : 66) * T;
       x0 = Math.min(x0, p.gx - m);
       x1 = Math.max(x1, p.gx + m);
       const tall = p.depth === 2 || p.depth === 1 && ring1Radial;
@@ -47791,7 +47793,7 @@ function mountCombatGraph(canvas, data, opts) {
   }
   let hover = null, raf = 0, last2 = 0;
   const label = (text, x, y, px, color) => {
-    ctx2.font = `${px / scale}px system-ui, sans-serif`;
+    ctx2.font = `${px * T / scale}px system-ui, sans-serif`;
     ctx2.lineWidth = 3 / scale;
     ctx2.strokeStyle = halo;
     ctx2.lineJoin = "round";
@@ -48046,15 +48048,18 @@ function settingHtml(v, tip2) {
   };
   const g = { ...S.graph, edges: S.graph.edges.map((e) => ({ ...e, label: e.how ? t("cbHow_" + e.how) : e.label })) };
   const legend = [...new Set(g.nodes.map((p) => p.kind))].map((k) => `<span class="ci-legend">${dot(k)}${esc3(t("cbKind_" + k))}</span>`).join("");
-  const graph = S.focus ? `<div class="ci-cbgraph-wrap"><canvas class="ci-cbgraph" data-sig="${esc3(`${S.focus.id}|${g.nodes.length}|${g.edges.length}`)}"></canvas><div class="ci-cbgraph-cap">${legend}<span class="ci-sp"></span>${g.morePeople ? `<span class="ci-muted">${esc3(t("cbMorePeople").replace("{n}", String(g.morePeople)))}</span>` : ""}<span class="ci-muted">${esc3(t("cbGraphHint"))}</span></div></div>${card2(S.focus)}` : empty(t("cbNoGraph"));
+  const canvas = S.focus ? `<canvas class="ci-cbgraph" data-sig="${esc3(`${S.focus.id}|${g.nodes.length}|${g.edges.length}`)}"></canvas>` : "";
+  const cap = `<div class="ci-cbgraph-cap">${legend}<span class="ci-sp"></span>${g.morePeople ? `<span class="ci-muted">${esc3(t("cbMorePeople").replace("{n}", String(g.morePeople)))}</span>` : ""}<span class="ci-muted">${esc3(t("cbGraphHint"))}</span></div>`;
+  const graph = S.focus ? `<div class="ci-cbgraph-wrap"><div class="ci-cbgraph-frame">${canvas}<button class="ci-cbgraph-big" data-act="cb-big" title="${esc3(t("cbBig"))}" aria-label="${esc3(t("cbBig"))}">\u2922</button></div>${cap}</div>${card2(S.focus)}` : empty(t("cbNoGraph"));
+  const big = S.focus ? `<div class="ci-big-head">${dot(S.focus.kind)}<b class="ci-title">${esc3(S.focus.name)}</b><span class="ci-sp"></span><button class="menu_button ci-x" data-act="cb-big-close" title="${esc3(t("ciClose"))}">\u2715</button></div>${canvas}${cap}` : void 0;
   const finder = S.found ? `<div class="ci-muted">${esc3(t("cbFound").replace("{n}", String(S.found.length)))}</div><div class="ci-chips">${S.found.map(nodeChip).join("")}</div>${S.more ? `<div class="ci-muted">${esc3(t("cbMore").replace("{n}", String(S.more)))}</div>` : ""}` : (S.starts.length ? `<div class="ci-chips"><span class="ci-muted">${esc3(t("cbStarts"))}</span>${S.starts.map(nodeChip).join("")}</div>` : "") + S.byKind.map((k) => fold(`cbk-${k.kind}`, `${t("cbKind_" + k.kind)} \xB7 ${k.items.length}`, `<div class="ci-chips">${k.items.map((i) => nodeChip({ ...i, kind: k.kind })).join("")}</div>`)).join("") + `<div class="ci-muted">${esc3(t("cbSearchHint").replace("{all}", String(S.total)))}</div>`;
   const setting = fold("cb-basis", t("cbBasisFold"), `<div class="ci-muted">${esc3(v.basis)}</div>`) + graph + `<div class="ci-cbfind">${finder}</div>` + (S.hidden ? `<div class="ci-muted">${esc3(t("cbHidden").replace("{n}", String(S.hidden)))}</div>` : "");
   const html = sec("cb-setting", t("cbSetting"), setting, tip2("cbSettingTip"), "ci-keep");
   const mount = (root, pick) => {
     const c = root.querySelector("canvas.ci-cbgraph");
-    if (c && S.focus) mountCombatGraph(c, g, { pick, fought: t("cbFought") });
+    if (c && S.focus) mountCombatGraph(c, g, { pick, fought: t("cbFought"), text: c.closest(".ci-big") ? 1.25 : 1 });
   };
-  return { html, secs: [], mount };
+  return { html, secs: [], big, mount };
 }
 function combatChange(b, picked) {
   const act = b.dataset.act, entity = b.dataset.entity || "";
@@ -48117,6 +48122,8 @@ function createInspector(d) {
   const opened = /* @__PURE__ */ new Set();
   const cbPicked = /* @__PURE__ */ new Set();
   let cbFocus = null;
+  let cbBig = false;
+  let bigEl = null;
   const E2 = () => d.engine();
   const camp = () => E2().campaign();
   const width = () => {
@@ -48471,6 +48478,7 @@ function createInspector(d) {
       el?.remove();
       el = null;
       lastHtml = "";
+      showBig(null);
       return;
     }
     if (el && editing() && !force) {
@@ -48515,11 +48523,43 @@ function createInspector(d) {
     if (sc2) sc2.scrollTop = scrolls.get(tab) || 0;
     applyFilter();
     pg.mount?.(el);
+    showBig(cbBig ? pg : null);
     if (focusFilter && !box) {
       const f = el.querySelector(".ci-filter");
       f?.focus();
       f?.setSelectionRange(f.value.length, f.value.length);
     }
+  }
+  function showBig(pg) {
+    if (!pg?.big || !pg.mount) {
+      cbBig = false;
+      if (bigEl) {
+        bigEl.remove();
+        bigEl = null;
+        document.removeEventListener("keydown", bigKey, true);
+      }
+      return;
+    }
+    if (!bigEl) {
+      bigEl = document.createElement("div");
+      bigEl.className = "ci-big-backdrop";
+      bigEl.innerHTML = '<div class="ci-big" role="dialog" aria-modal="true"></div>';
+      bigEl.addEventListener("click", (ev) => {
+        const tg = ev.target;
+        if (tg === bigEl || tg.closest('[data-act="cb-big-close"]')) showBig(null);
+      });
+      document.addEventListener("keydown", bigKey, true);
+      document.body.appendChild(bigEl);
+    }
+    const box = bigEl.querySelector(".ci-big");
+    box.innerHTML = pg.big;
+    pg.mount(box);
+  }
+  function bigKey(ev) {
+    if (ev.key !== "Escape") return;
+    ev.stopPropagation();
+    ev.preventDefault();
+    showBig(null);
   }
   function run(p, after) {
     p.then(() => {
@@ -48616,6 +48656,11 @@ function createInspector(d) {
         return;
       }
       if (act === "spoilers" || act === "ni-jobs") return;
+      if (act === "cb-big") {
+        cbBig = true;
+        render(true);
+        return;
+      }
       if (act === "cb-node" && b.dataset.node) {
         cbFocus = b.dataset.node;
         const inSetting = !!b.closest('[data-sec="cb-setting"]');
