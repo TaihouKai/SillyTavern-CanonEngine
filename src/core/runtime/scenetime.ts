@@ -6,7 +6,7 @@
 // out from the checked items how late the reply can end. An estimate past that is taken back: an overestimate is
 // permanent (the clock never goes back), an underestimate is corrected by Horae's time next turn.
 import type { PackTime, StoryTime } from '../domain/types';
-import { formatTick, toTick } from '../domain/time';
+import { DAY, formatTick, toTick } from '../domain/time';
 import { normalizeText } from '../domain/util';
 
 /** Most a reply may advance the clock beyond what its checked evidence states (live finding: 12:10 -> 14:43 over 11
@@ -78,6 +78,14 @@ export function writtenMinutes(text: string): number | null {
   return Math.round(sum);
 }
 
+/** A time the reviewer put on the clock's day more than half a day before the clock: a clock time after midnight
+ *  written with the day before midnight (live: 02:40 after 19:25, given the same day; every reroll failed as "time
+ *  moves backwards"). It is the next day. A time given on an earlier day is a past day, as written. */
+export function pastMidnight(lo: number, hi: number, clockTick: number): { lo: number; hi: number } | null {
+  if (Math.floor(hi / DAY) !== Math.floor(clockTick / DAY) || clockTick - hi <= HALF_DAY) return null;
+  return { lo: lo + DAY, hi: hi + DAY };
+}
+
 const tickOf = (t: unknown): number | null => {
   const x = t as PackTime | null | undefined;
   return x && Number.isFinite(x.day) && Number.isFinite(x.minute) ? toTick(x) : null;
@@ -108,6 +116,7 @@ export function checkTimeEvidence(list: unknown, replyText: string, playerText: 
       if (lo === null && hi === null) { warnings.push(`time evidence 「${quote}」 (now) left out: no time given`); continue; }
       lo ??= hi!; hi ??= lo;
       if (hi < lo) [lo, hi] = [hi, lo];
+      ({ lo, hi } = pastMidnight(lo, hi, clockTick) ?? { lo, hi });
       const clocks = dialClocks(quote);
       const fits = (c: number) => {
         if (hi! - lo! >= HALF_DAY) return true;
@@ -137,11 +146,13 @@ export function checkTimeEvidence(list: unknown, replyText: string, playerText: 
  *  earlier than Horae's (the reply's own text wins). `bound` is that latest end when the text reaches a time (kept with
  *  the reply: Horae later than it is not followed). A flashback is left as it is; a time leap starts at its target. */
 export function settleSceneEnd(a: { estimate: StoryTime | null; items: CheckedTime[]; clockTick: number; floor: number | null; flashback: boolean; leap: boolean }): { end: StoryTime | null; bound: number | null; note: string | null } {
-  const est = a.estimate;
-  if (a.flashback) return { end: est, bound: null, note: null };
+  if (a.flashback) return { end: a.estimate, bound: null, note: null };
+  const next = a.estimate && pastMidnight(a.estimate.lo, a.estimate.hi, a.clockTick);
+  const est = next ? { ...a.estimate!, ...next } : a.estimate;
+  const moved = next ? `estimate ${formatTick(a.estimate!.lo)} is after midnight: ${formatTick(next.lo)}` : null;
   const floor = a.floor !== null && a.floor > a.clockTick ? a.floor : null;
   if (a.leap) {
-    if (floor === null || (est && est.lo >= floor)) return { end: est, bound: null, note: null };
+    if (floor === null || (est && est.lo >= floor)) return { end: est, bound: null, note: moved };
     return { end: { lo: floor, hi: Math.max(est?.hi ?? floor, floor), precision: 'approx' }, bound: null, note: `scene end from the time leap: ${formatTick(floor)}` };
   }
   const start = floor ?? a.clockTick;
@@ -156,7 +167,7 @@ export function settleSceneEnd(a: { estimate: StoryTime | null; items: CheckedTi
   let endLo = lower !== null ? Math.max(e.lo, lower) : e.lo;
   if (endLo > upper) endLo = upper;
   const bound = reached ? upper : null;
-  if (endLo === e.lo && est) return { end: est, bound, note: null };
+  if (endLo === e.lo && est) return { end: est, bound, note: moved };
   const endHi = Math.max(endLo, Math.min(Math.max(e.hi, endLo), upper + UNTIMED_ADVANCE_MAX));
   const why = endLo < e.lo ? `estimate ${formatTick(e.lo)} is past what the text accounts for (${formatTick(upper)})` : `the reply starts at ${formatTick(endLo)} (Horae)`;
   return { end: { lo: endLo, hi: endHi, precision: 'approx' }, bound, note: `scene end ${formatTick(endLo)}: ${why}` };

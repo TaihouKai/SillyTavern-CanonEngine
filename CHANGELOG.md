@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.54.1 — 2026-12-01 (pack 7.1.1)
+
+- **A reply that runs past midnight no longer fails as "time moves backwards".** Reported: the story was at 19:25, the reply ran to 02:40 the next morning, and the reviewer wrote 02:40 on the same day; the turn was stopped as story time going back, on every reroll and every branch. A time the reviewer gives on the clock's own day more than half a day before the clock (its scene end, or a time the reply reaches) is now read as the next day; a time given on an earlier day stays a past day. The reviewer is also told that a time after midnight is on the next day.
+
 ## 1.54.0 — 2026-11-30 (pack 7.1.1)
 
 - **The large window shows the 设定 graph three steps out.** The panel's graph stays two steps out (at most 60 points); the large window goes one step further (at most 160 points), by the same rules (never through another person, people only around the focus), on a third ring.

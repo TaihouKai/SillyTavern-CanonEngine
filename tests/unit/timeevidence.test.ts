@@ -55,6 +55,32 @@ describe('time evidence is checked against the text', () => {
   });
 });
 
+describe('a time after midnight given the day before midnight is the next day', () => {
+  it('TE5 a time reached after midnight, on the day of the clock and half a day before it, is the next day; an earlier day is as written', () => {
+    const at = tick(1, 19, 25);
+    const text = '两人一直聊到凌晨两点四十才散。';
+    expect(checkTimeEvidence([now('凌晨两点四十', tick(1, 2, 40))], text, '', at).items).toMatchObject([{ lo: tick(2, 2, 40), hi: tick(2, 2, 40) }]);
+    // given the right day it is as it was
+    expect(checkTimeEvidence([now('凌晨两点四十', tick(2, 2, 40))], text, '', at).items).toMatchObject([{ lo: tick(2, 2, 40) }]);
+    // less than half a day before: a time already past, left out as before
+    expect(checkTimeEvidence([now('早上八点', tick(1, 8, 0))], '早上八点的事。', '', at).items).toEqual([]);
+    // an earlier day is a past day
+    expect(checkTimeEvidence([now('凌晨两点四十', tick(0, 2, 40))], text, '', at).items).toEqual([]);
+  });
+
+  it('TS5 the estimate is moved to the next day (and said so), then bounded as always; a flashback keeps it', () => {
+    const T = tick(1, 19, 25);
+    const e = { lo: tick(1, 2, 40), hi: tick(1, 2, 50), precision: 'approx' as const };
+    const items = checkTimeEvidence([now('凌晨两点四十', tick(1, 2, 40))], '凌晨两点四十，雨停了。', '', T).items;
+    const r = settleSceneEnd({ estimate: e, items, clockTick: T, floor: null, flashback: false, leap: false });
+    expect(r.end).toMatchObject({ lo: tick(2, 2, 40), hi: tick(2, 2, 50) });
+    expect(r.note).toMatch(/after midnight/);
+    // no time in the text: the next day, held to 20 minutes from the clock
+    expect(settleSceneEnd({ estimate: e, items: [], clockTick: T, floor: null, flashback: false, leap: false }).end!.lo).toBe(T + UNTIMED_ADVANCE_MAX);
+    expect(settleSceneEnd({ estimate: e, items: [], clockTick: T, floor: null, flashback: true, leap: false }).end!.lo).toBe(tick(1, 2, 40));
+  });
+});
+
 describe('the end of a reply is bounded by what its text accounts for', () => {
   const T = tick(1, 9, 30);
   const est = (lo: number, hi = lo + 10) => ({ lo, hi, precision: 'approx' as const });
@@ -135,6 +161,16 @@ describe('in a turn', () => {
     });
     expect(clock()).toBe(tick(1, 9, 50));
     expect(JSON.stringify(x.engine.current!.replay.applied.slice(-1)[0].interp.warnings)).toMatch(/第二天早上八点.*left out/);
+  });
+
+  it('TT5 a reply that runs past midnight, with the reviewer giving 02:40 on the day before, is no time going back (user report: every reroll failed)', async () => {
+    const draft = '两人一直聊到凌晨两点四十，才各自回了房间。[TT5]';
+    const { x, clock } = await turn(tick(1, 19, 25), draft, {
+      scene_end: { lo: { day: 1, minute: 2 * 60 + 40 }, hi: { day: 1, minute: 2 * 60 + 50 }, precision: 'approx' },
+      time_evidence: [now('凌晨两点四十', tick(1, 2, 40))],
+    });
+    expect(clock()).toBe(tick(2, 2, 40));
+    expect(JSON.stringify(x.engine.current!.replay.applied.slice(-1)[0].interp)).not.toMatch(/moves backwards/);
   });
 
   it('TT4 the reviewer is asked for the evidence, judged by meaning, dialogue marked or not', () => {
