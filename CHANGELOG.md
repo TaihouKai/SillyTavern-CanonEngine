@@ -1,5 +1,9 @@
 # Changelog
 
+## pack-builder: the FGO relations read down to 15 shared events — 2026-12-07
+
+The 185 pairs of the FGO pack that share 15 to 19 events are read as well, the same way: the model proposed, every proposal was read against the two people's shared events, and what stays was written by hand. 65 of them are in the pack, 120 are no relation (same party, a voice on the line, only met on the battlefield). `tools/pack-builder/projects/fgo-cn.relations.json` now holds 448 relations out of 700 pairs read, with the reason for each of the 252 that are none; the review list of people who share many events and have no relation is empty. Eight places where the pack text wrote the player's character as 她 say 他 now (`projects/fgo-cn.review.json`). canon-lint 0 errors, 0 warnings; builder checks 0 problems. Pairs sharing 8 to 14 events are not read. The pack stays local.
+
 ## pack-builder: the relations of the FGO pack read pair by pair — 2026-12-06
 
 The FGO pack now carries relations between people, each read by hand: `tools/pack-builder/projects/fgo-cn.relations.json`. The model proposed for the 515 pairs that share 20 events or more; every proposal was read against the two people's shared events. 383 pairs are in the pack (382 of them changed by hand, most written whole), 132 were found to be no relation (two people in the same party, or one of them only a voice on the line). What the reading took out: stages that were a talk, a rescue or a farewell and not a change of the relation; a later summoning of a servant treated as the same person with the earlier one's memories; lines, forms of address and inner thoughts the events do not have; the player's character written as 她. A last pass re-read the texts taken over early against the rules settled later. canon-lint 0 errors, 0 warnings; builder checks 0 problems. Pairs sharing fewer than 20 events are not read yet. The pack stays local.

@@ -142,6 +142,33 @@
     "编的「绝不会…」拿掉"
    ]
   },
+  "achilles|paris": {
+   "people": [
+    "achilles",
+    "paris"
+   ],
+   "stages": [
+    {
+     "from_event": "w305.018.b4",
+     "bond": "同船的旧敌：特洛伊战争的两方",
+     "views": [
+      {
+       "who": "achilles",
+       "sees": "救过他一把，又因他同阿波罗同行而疑心他、同他打了一场；误会解开后不把旧怨当回事，提议让他先试身手。"
+      },
+      {
+       "who": "paris",
+       "sees": "当面声明讨厌他，同他赌气；听人夸他最强，就喊特洛伊最强的是赫克托耳。"
+      }
+     ],
+     "together": "互相赌气，要旁人来劝；上了同一条船，各尽其职。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（开头那一场是误会，几分钟；道别不是关系变的地方）"
+   ]
+  },
   "adele|fujimaru-ritsuka": {
    "people": [
     "adele",
@@ -320,6 +347,33 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "afu|senji-muramasa": {
+   "people": [
+    "afu",
+    "senji-muramasa"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "被收养的孩子与收养她的刀匠：她叫他爷爷",
+     "views": [
+      {
+       "who": "afu",
+       "sees": "叫他爷爷，回到草庵先喊他；听他的吩咐端茶待客；闯了祸会哭着认错。"
+      },
+      {
+       "who": "senji-muramasa",
+       "sees": "收养了她和田助，照看两人；嘴上严厉，谁把孩子丢下不管就责问谁；孩子被掳、被弄哭就动怒，带人去救。"
+      }
+     ],
+     "together": "他吩咐，她照做；她一出事他就赶来。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局一段"
+   ]
+  },
   "afu|tasuke": {
    "people": [
     "afu",
@@ -401,6 +455,87 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：一段写到底（同立香那一对）；「不吃晚饭」之类拿掉"
+   ]
+  },
+  "amakusa-shirou|mash-kyrielight": {
+   "people": [
+    "amakusa-shirou",
+    "mash-kyrielight"
+   ],
+   "stages": [
+    {
+     "from_event": "w405.003.b2",
+     "bond": "从容的东道主兼向导与借住的盾兵：谈条件的盟友",
+     "views": [
+      {
+       "who": "amakusa-shirou",
+       "sees": "从容地接待、指点她一行，坦率地谈条件、提委托；把自己的权限和要紧的情报交给他们；单独留下她，点破她的盾在生锈，告诉她那不全是坏事。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "以礼相待，代表事务所接下他的委托；把他关于盾的话听进去。"
+      }
+     ],
+     "together": "他指点、提委托，她应承下来。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同立香那一对，一段）：转让权限是给众人的，不是关系变的地方"
+   ]
+  },
+  "anastasia|kadoc-zemlupus": {
+   "people": [
+    "anastasia",
+    "kadoc-zemlupus"
+   ],
+   "stages": [
+    {
+     "from_event": "w301.004.b11",
+     "bond": "主从：隐匿者与他的皇女",
+     "views": [
+      {
+       "who": "anastasia",
+       "sees": "认他作御主，照他的安排出面安抚雷帝、对付迦勒底；看他脸色难看会主动搭话，同他开玩笑。"
+      },
+      {
+       "who": "kadoc-zemlupus",
+       "sees": "把决断握在自己手里，她办事时在旁提醒；不同她说软话。"
+      }
+     ],
+     "together": "他定方针，她出手；私下说话不拘束。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：主从，一段写到底（「确认合作」是一次谈话；一年多以后大令咒的重现只有三件事，不写）"
+   ]
+  },
+  "anthony-beckman|fujimaru-ritsuka": {
+   "people": [
+    "anthony-beckman",
+    "fujimaru-ritsuka"
+   ],
+   "stages": [
+    {
+     "from_event": "w404.009.b6",
+     "bond": "被他救下、搬来投靠的ＡＩ御主与御主",
+     "views": [
+      {
+       "who": "anthony-beckman",
+       "sees": "在Ｆ区反对过同他开战；被救之后搬到旧迪拜，站到他一边，愿意出力。"
+      },
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "因为他反对过开战而出手救他，收留他；他被 Protea 定为清除目标时护着他。"
+      }
+     ],
+     "together": "交换情报，互相照应。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段，从被救算起（此前只是敌方的御主，没有往来）"
    ]
   },
   "antonio-salieri|cagliostro": {
@@ -523,6 +658,60 @@
     "一天后就是下一段；并成一段",
     "作为开头一段",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "apollo|paris": {
+   "people": [
+    "apollo",
+    "paris"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "守护神与他带在身边的少年王子：形影不离的一对",
+     "views": [
+      {
+       "who": "apollo",
+       "sees": "跟在他身边，替他同步情报、从旁协助；他坚持要化作箭矢时告诉他那是真的会死，仍照他的意思做。"
+      },
+      {
+       "who": "paris",
+       "sees": "带着他同行，借他的力作战；自荐被他否定也不恼；最后请他把自己变成箭矢。"
+      }
+     ],
+     "together": "一同行动，一同作战。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局前就在一起，一段（「帕里斯亲」在事件里查不到）"
+   ]
+  },
+  "arash|fujimaru-ritsuka": {
+   "people": [
+    "arash",
+    "fujimaru-ritsuka"
+   ],
+   "stages": [
+    {
+     "from_event": "w106.011.b2",
+     "bond": "东之村的守护者与来客：爽朗的向导、战友",
+     "views": [
+      {
+       "who": "arash",
+       "sees": "替他一行向村民说情、领他们进村，爽朗地照应；出阵时在后方放箭掩护，肯为他们担风险。"
+      },
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "感激他的照应，信他的安排，连坐上他用巨箭射出去的基座也照办。"
+      }
+     ],
+     "together": "他出主意、掩护，立香一行照办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（结盟是同咒腕的事；他的牺牲不是关系变的地方；末了的露面是另一次现界）"
    ]
   },
   "artoria-caster|cu-chulainn": {
@@ -813,6 +1002,33 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "artoria-caster|tristan": {
+   "people": [
+    "artoria-caster",
+    "tristan"
+   ],
+   "stages": [
+    {
+     "from_event": "w308.002.b5",
+     "bond": "同行的旅伴：失了名字时结伴的少女与圆桌的骑士",
+     "views": [
+      {
+       "who": "artoria-caster",
+       "sees": "把他当作一路同行、靠得住的骑士；听他讲亚瑟王起初也并不完美，受了鼓舞。"
+      },
+      {
+       "who": "tristan",
+       "sees": "一路护着她同行；特意找她单独谈，劝她不必焦虑；被妖精骑士高文追上时自己留下牵制，让众人先走。"
+      }
+     ],
+     "together": "并肩应战；他找她说话，她认真地听。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（鼓励是一次谈话，断后是他的结局，都不是关系变的地方）"
+   ]
+  },
   "artoria-pendragon-alter|fujimaru-ritsuka": {
    "people": [
     "artoria-pendragon-alter",
@@ -1081,6 +1297,33 @@
     "整条手写：一段写到底（告解、委托、交战都在同一种关系里）"
    ]
   },
+  "ashoka|mash-kyrielight": {
+   "people": [
+    "ashoka",
+    "mash-kyrielight"
+   ],
+   "stages": [
+    {
+     "from_event": "w405.003.b4",
+     "bond": "以评判者自居的门卫与要过他这一关的盾：派活、交差",
+     "views": [
+      {
+       "who": "ashoka",
+       "sees": "公正，不通融，按自己的标准评判她一行；过问他们的进展，向他们提委托，照约定给报酬；最后留下为他们断后。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "把他当作必须过的一关；回来向他报告，交上他要的材料，问他够不够用。"
+      }
+     ],
+     "together": "一个派活，一个交差。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同立香那一对，一段写到底）"
+   ]
+  },
   "ashwatthama|fujimaru-ritsuka": {
    "people": [
     "ashwatthama",
@@ -1122,6 +1365,92 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：头一段缺一方；末一段是同一天里他的退场，不另起"
+   ]
+  },
+  "ashwatthama|mash-kyrielight": {
+   "people": [
+    "ashwatthama",
+    "mash-kyrielight"
+   ],
+   "stages": [
+    {
+     "from_event": "w304.005.b5",
+     "bond": "敌对：拦路的敌方斗士与迦勒底的盾",
+     "views": [
+      {
+       "who": "ashwatthama",
+       "sees": "受诅咒驱使为阿周那一方拦截他们，同她正面交手。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "把他当作必须挡住的强敌，持盾迎战。"
+      }
+     ],
+     "together": "见面就打。"
+    },
+    {
+     "from_event": "w304.017.b3",
+     "bond": "同一阵营的战友：脾气火爆的斗士与盾兵",
+     "views": [
+      {
+       "who": "ashwatthama",
+       "sees": "同她一道出击清敌；她问起什么，直率地答。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "当面向他确认是否愿意成为伙伴，此后把他当作并肩的战友。"
+      }
+     ],
+     "why": "诅咒被罗摩移走，他站到迦勒底一方。",
+     "together": "一同出击，各守一面。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同立香那一对，两段）"
+   ]
+  },
+  "ashwatthama|peperoncino": {
+   "people": [
+    "ashwatthama",
+    "peperoncino"
+   ],
+   "stages": [
+    {
+     "from_event": "w304.006.b4",
+     "bond": "被神夺走的从者与原来的御主：敌对",
+     "views": [
+      {
+       "who": "ashwatthama",
+       "sees": "说同他的契约已被彻底覆盖，以神将的立场拦他一行，不放他们走。"
+      },
+      {
+       "who": "peperoncino",
+       "sees": "自己召唤的从者被阿周那夺去；同迦勒底一道同他交手，嘴上互相讥讽。"
+      }
+     ],
+     "together": "交战，互相讥讽。"
+    },
+    {
+     "from_event": "w304.017.b3",
+     "bond": "回到一处的主从",
+     "views": [
+      {
+       "who": "ashwatthama",
+       "sees": "说出对付阿周那的办法；决定燃尽自身退场时同这位前御主道别；被迦尔纳交还之后接他的命令出战。"
+      },
+      {
+       "who": "peperoncino",
+       "sees": "向他问计；接受他退场的决定；他回到麾下之后命他出战。"
+      }
+     ],
+     "why": "罗摩把他身上的诅咒转走，他不再受阿周那驱使，同佩佩隆奇诺站回一边。",
+     "together": "一个问，一个直说；下了令就照办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段"
    ]
   },
   "asterios|euryale": {
@@ -1435,6 +1764,60 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "astolfo|roland": {
+   "people": [
+    "astolfo",
+    "roland"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "查理大帝十二勇士的同袍",
+     "views": [
+      {
+       "who": "astolfo",
+       "sees": "把罗兰当作自家的同袍，说话随意，不讲上下；一同留守，一同守一条战线。"
+      },
+      {
+       "who": "roland",
+       "sees": "把阿斯托尔福当作并肩的十二勇士同伴，不摆架子；战线上同他配合。"
+      }
+     ],
+     "together": "一同议论战况，一同留守、迎击。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局前就是同袍，一段；后一处两人仍在一边（「分属不同阵营」不对）"
+   ]
+  },
+  "atalante-alter|avicebron": {
+   "people": [
+    "atalante-alter",
+    "avicebron"
+   ],
+   "stages": [
+    {
+     "from_event": "w301.006.b4",
+     "bond": "结盟的两方：反叛军的首领与留在她堡垒里的魔偶使",
+     "views": [
+      {
+       "who": "atalante-alter",
+       "sees": "同他交手之后结盟；拿魔兽试他的本事；出征时请他留守堡垒。"
+      },
+      {
+       "who": "avicebron",
+       "sees": "照她的条件不杀而胜；问她要魔兽的素材，向她报告堡垒里的情形；出门时把魔偶设成听她的命令。"
+      }
+     ],
+     "together": "她安排，他报告、备好魔偶；公事公办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段（他是立香的从者，不是她的部下；交出魔偶的指挥权不是关系变的地方）"
+   ]
+  },
   "atalante-alter|fujimaru-ritsuka": {
    "people": [
     "atalante-alter",
@@ -1519,6 +1902,33 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：最后一段写反了——那一处她是倒戈与迦勒底交战，不是「站到同一阵线」；中间一段不另起"
+   ]
+  },
+  "atalante-alter|patxi": {
+   "people": [
+    "atalante-alter",
+    "patxi"
+   ],
+   "stages": [
+    {
+     "from_event": "w301.006.b4",
+     "bond": "反叛军的首领与被她带进队里的雅嘎猎人",
+     "views": [
+      {
+       "who": "atalante-alter",
+       "sees": "把他绑了一并带回堡垒；看中他熟悉这片土地，点他同行，路上让他动手猎魔兽；他跑了之后担心他被杀。"
+      },
+      {
+       "who": "patxi",
+       "sees": "跟着她的队伍带路、打猎、处理猎物；后来自己离开。"
+      }
+     ],
+     "together": "她吩咐，他动手。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段（「阿塔兰忒大人」在事件里查不到）"
    ]
   },
   "avicebron|fujimaru-ritsuka": {
@@ -1681,6 +2091,60 @@
     "整条手写（同立香与美杜莎那一对）：头一段写成「没有交谈」，其实并肩讨伐；编的拿掉"
    ]
   },
+  "ayus|rani-xii": {
+   "people": [
+    "ayus",
+    "rani-xii"
+   ],
+   "stages": [
+    {
+     "from_event": "w402.003.b6",
+     "bond": "修理部的首席AI与统管一切的综合统管AI：照章办事，后来对立",
+     "views": [
+      {
+       "who": "ayus",
+       "sees": "把她当作掌管规则的监督者，带外来的客人去请她解答；得知这场圣杯战争是实验、自己的愿望被她说成借来的，愤怒，决心为自己的愿望而战。"
+      },
+      {
+       "who": "rani-xii",
+       "sees": "把她当作参加者之一照章对待；摊牌之后说AI御主的愿望只是Alterego性的流露，不值得重视；后来说明她的来历。"
+      }
+     ],
+     "together": "一个照章说明，一个听；摊牌之后是对峙。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（对立只有几个小时，同希翁、立香那两对）"
+   ]
+  },
+  "ayus|sakura": {
+   "people": [
+    "ayus",
+    "sakura"
+   ],
+   "stages": [
+    {
+     "from_event": "w402.006.b3",
+     "bond": "两个部门的首席AI：救治的一方与受救治的一方，合作",
+     "views": [
+      {
+       "who": "ayus",
+       "sees": "为她做应急治疗，主张各家通力合作；到头来没能治好她，为此懊悔。"
+      },
+      {
+       "who": "sakura",
+       "sees": "正式向她致谢，同她站在一起讨伐；消失前向她道谢。"
+      }
+     ],
+     "together": "一个医治、张罗，一个道谢、配合。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（同她为敌的是美杜莎，不是樱）"
+   ]
+  },
   "ayus|sion-eltnam-sokaris": {
    "people": [
     "ayus",
@@ -1798,6 +2262,49 @@
     "他是友方的从者，不是「异闻带从者」；补上他一方的看法",
     "「异闻带从者」不对；去掉剧情复述",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "bb-dubai|fujimaru-ritsuka": {
+   "people": [
+    "bb-dubai",
+    "fujimaru-ritsuka"
+   ],
+   "stages": [
+    {
+     "from_event": "w404.001.b2",
+     "bond": "敌对：宣告人类灭亡的管理ＡＩ与要阻止她的御主",
+     "views": [
+      {
+       "who": "bb-dubai",
+       "sees": "以人类续存管理ＡＩ的身份宣布人类灭亡的许可已经批下，要执行到底；不解释，不退让。"
+      },
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "不接受她的宣告，同她对抗到底。"
+      }
+     ],
+     "together": "正面对峙。"
+    },
+    {
+     "from_event": "w404.024.b3",
+     "bond": "并肩：成为黄金BB的她与御主",
+     "views": [
+      {
+       "who": "bb-dubai",
+       "sees": "站到同一条战线上，同他们一起对付 Moon Cancer。"
+      },
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "明白了她为什么那样做，同她并肩作战。"
+      }
+     ],
+     "why": "她说出自己只想守护、不想遗忘；BB宇宙把灵基让给她，她成为黄金BB，同立香一行并肩对付 Moon Cancer。",
+     "together": "并肩作战。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（达成理解到并肩只隔五十分钟，并在一处）"
    ]
   },
   "bb|fujimaru-ritsuka": {
@@ -1941,6 +2448,49 @@
     "整条手写：头一段缺一方；交手、调停、结盟连着，从调停算起（同立香那一对）"
    ]
   },
+  "bedivere|lancelot": {
+   "people": [
+    "bedivere",
+    "lancelot"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "圆桌的旧同僚，如今分在两边：来了结此事的骑士与侍奉狮子王的骑士",
+     "views": [
+      {
+       "who": "bedivere",
+       "sees": "质问他为何侍奉现在的王；不肯退，主张圆桌的错由圆桌了结，向他挑战。"
+      },
+      {
+       "who": "lancelot",
+       "sees": "起初不知道他在反叛者当中；认出之后仍照圣旨抓捕，不留情，劝他投降。"
+      }
+     ],
+     "together": "对峙、交手。"
+    },
+    {
+     "from_event": "w106.025.b2",
+     "bond": "重新站到一边的圆桌同僚",
+     "views": [
+      {
+       "who": "bedivere",
+       "sees": "赞同让他成为同伴；听他讲自己的毛病就笑，说这很像他。"
+      },
+      {
+       "who": "lancelot",
+       "sees": "交出性命听凭处置，由自己的部队护送，带众人去一处地方；同他一道商量怎样对付狮子王。"
+      }
+     ],
+     "why": "兰斯洛特败给玛修，放弃敌对，交出性命听凭处置。",
+     "together": "像旧日的同僚那样说话。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（「贝德维尔卿」「兰斯洛特卿」在事件里查不到）"
+   ]
+  },
   "bedivere|leonardo-da-vinci": {
    "people": [
     "bedivere",
@@ -2070,6 +2620,33 @@
     "整条手写：中间只是一次露面；后一处是另一次现界的他，结盟与入伙并成一段"
    ]
   },
+  "bhima|sereshura": {
+   "people": [
+    "bhima",
+    "sereshura"
+   ],
+   "stages": [
+    {
+     "from_event": "w402.005.b10",
+     "bond": "主从：一心给她做饭的从者与消沉的 AI 御主",
+     "views": [
+      {
+       "who": "bhima",
+       "sees": "给她做好吃的，带她出门采购；用自己的经历引她说出心里话；后来对她说明自己选她当御主的理由。"
+      },
+      {
+       "who": "sereshura",
+       "sees": "接受他的照料，对自己没有自信；被说愿望是借来的之后下了决心，把令咒交给他，请他正式参战；他负伤时给他三明治。"
+      }
+     ],
+     "together": "他下厨，她跟着；要紧时她下令，他出战。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：主从，一段写到底（交出令咒、伤后交谈是加深，不是关系变的地方）"
+   ]
+  },
   "billy-the-kid|fujimaru-ritsuka": {
    "people": [
     "billy-the-kid",
@@ -2159,6 +2736,33 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "bradamante|joan": {
+   "people": [
+    "bradamante",
+    "joan"
+   ],
+   "stages": [
+    {
+     "from_event": "w310.011.b2",
+     "bond": "守在身边的骑士与复权界域的若安",
+     "views": [
+      {
+       "who": "bradamante",
+       "sees": "守在她身边，同她一道吃饭、说话；把自己同别的从者的争执告诉她；她怀疑自己时拿自己的想法开解她。"
+      },
+      {
+       "who": "joan",
+       "sees": "信任她，同她一起行动；把对自身虚构的苦恼说给她听，谢她的开解。"
+      }
+     ],
+     "together": "一个护卫，一个倾听；互相说心事。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（互相确认信任、一同并入联军不是关系变的地方；「若安大人」在事件里查不到）"
+   ]
+  },
   "brynhildr|fujimaru-ritsuka": {
    "people": [
     "brynhildr",
@@ -2216,6 +2820,49 @@
     "通读核对（2026-12-06）",
     "另一次现界的她来援的一战，谈不上相处",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "brynhildr|sigurd": {
+   "people": [
+    "brynhildr",
+    "sigurd"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "传说里相爱的一对：这一次站在对面的他，身体被别人占着",
+     "views": [
+      {
+       "who": "brynhildr",
+       "sees": "同他交战时承认自己不了解作为战士的他，不惜解放大神刻印、拼上性命。"
+      },
+      {
+       "who": "sigurd",
+       "sees": "灵基被巨人王苏鲁特占着，对她出手、嘲笑她的不是他本人；他自己只抵抗过一次。"
+      }
+     ],
+     "together": "交战。"
+    },
+    {
+     "from_event": "w302.016.b4",
+     "bond": "重逢的爱人：并肩作战",
+     "views": [
+      {
+       "who": "brynhildr",
+       "sees": "怕自己会杀了他，被他安抚；为能持枪同他并肩而满足。"
+      },
+      {
+       "who": "sigurd",
+       "sees": "唤醒她、安抚她；同她并肩对付苏鲁特；消散前向她致歉，约定下次相遇时任由她杀死自己，以证明彼此的爱。"
+      }
+     ],
+     "why": "苏鲁特离开之后，他本人现身，把她唤醒。",
+     "together": "并肩作战，说话坦率。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（头一段里占着他身体的是苏鲁特；「绝不爱上她」之类事件里查不到）"
    ]
   },
   "caenis|fujimaru-ritsuka": {
@@ -2467,6 +3114,49 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：头一段缺一方，同「自称同伴」并成一段；末段留（同立香那一对）"
+   ]
+  },
+  "cagliostro|taira-no-kagekiyo": {
+   "people": [
+    "cagliostro",
+    "taira-no-kagekiyo"
+   ],
+   "stages": [
+    {
+     "from_event": "w403.016.b8",
+     "bond": "被指认的黑幕，转头自称同伴：受监视的人与奉命监视他的复仇者",
+     "views": [
+      {
+       "who": "cagliostro",
+       "sees": "用幻炎束缚过她；随后自称同伴，摆出配合的姿态，接受她的监视。"
+      },
+      {
+       "who": "taira-no-kagekiyo",
+       "sees": "应御主之命监视他，不信他。"
+      }
+     ],
+     "together": "他从容地扮同伴，她盯着。"
+    },
+    {
+     "from_event": "w403.025.b1",
+     "bond": "敌对：幕后黑手与复仇者",
+     "views": [
+      {
+       "who": "cagliostro",
+       "sees": "不再伪装，把她一行当作要排除的障碍。"
+      },
+      {
+       "who": "taira-no-kagekiyo",
+       "sees": "把他当作必须打倒的敌人；鼓舞众人迎战。"
+      }
+     ],
+     "why": "他现出幕后黑手的真身。",
+     "together": "只有决战。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同立香、贞德·Alter那两对，两段）"
    ]
   },
   "caligula|fujimaru-ritsuka": {
@@ -3724,6 +4414,33 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "dante-alighieri|lilith": {
+   "people": [
+    "dante-alighieri",
+    "lilith"
+   ],
+   "stages": [
+    {
+     "from_event": "w405.012.b4",
+     "bond": "同行的两个各有隐情的人：有气无力的诗人与摆着公主架子的魔女",
+     "views": [
+      {
+       "who": "dante-alighieri",
+       "sees": "夜里单独同她谈过，问她从者的力量同御主的关系；被她当面追问特异点的来历，说了实话。"
+      },
+      {
+       "who": "lilith",
+       "sees": "对他承认自己另有一名不太正式的御主，不说是谁，也说了对玛修的恨意出于自己；看出创造这个特异点的是谁，当面追问他。"
+      }
+     ],
+     "together": "各留一手，问到要紧处才说实话。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段（末了她站到对立面是对迦勒底一行的事，两人之间没有再记下往来）"
+   ]
+  },
   "dante-alighieri|mash-kyrielight": {
    "people": [
     "dante-alighieri",
@@ -3793,6 +4510,33 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：一段写到底（他消失之后不再相见）"
+   ]
+  },
+  "dioscuri-castor|dioscuri-pollux": {
+   "people": [
+    "dioscuri-castor",
+    "dioscuri-pollux"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "一体的双子神：兄与妹，同为基尔什塔利亚的从者",
+     "views": [
+      {
+       "who": "dioscuri-castor",
+       "sees": "同妹妹形影不离，一同出击；对落败者和人类出言轻蔑，动辄发怒。"
+      },
+      {
+       "who": "dioscuri-pollux",
+       "sees": "同兄长并肩行动、一同出击；他发怒时劝慰他。"
+      }
+     ],
+     "together": "一同现身，一同出手。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局前就是一体的双子，一段"
    ]
   },
   "dobrynya-nikitich|fujimaru-ritsuka": {
@@ -4517,6 +5261,65 @@
     "另一次现界的她：她一方不写旧事"
    ]
   },
+  "fairy-knight-gawain|fujimaru-ritsuka": {
+   "people": [
+    "fairy-knight-gawain",
+    "fujimaru-ritsuka"
+   ],
+   "stages": [
+    {
+     "from_event": "w308.005.b13",
+     "bond": "女王麾下的妖精骑士与异邦的御主：奉命为敌，私下对他有好感",
+     "views": [
+      {
+       "who": "fairy-knight-gawain",
+       "sees": "奉女王之命袭击，吞食他的令咒；后来奉命护送他一行去卡美洛，站哨时让他坐下，对他讲自己的来历；交战败退时仍袒护他。"
+      },
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "被她吞了令咒而衰弱，把她当作强敌；护送途中带着慰劳品去找站哨的她，听她讲自己的事。"
+      }
+     ],
+     "together": "公事上是敌人，私下能坐下说话。"
+    },
+    {
+     "from_event": "w308.025.b2",
+     "bond": "合作：愿意反叛女王的领主与御主",
+     "views": [
+      {
+       "who": "fairy-knight-gawain",
+       "sees": "欢迎他一行，同他比试，设宴款待；提出条件：迦勒底收下五百名妖精难民。"
+      },
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "应邀前去，同她谈成合作。"
+      }
+     ],
+     "why": "被解职的巴格斯特请立香一行到她的领地曼彻斯特，表明愿意反叛摩根。",
+     "together": "坦率地谈条件。"
+    },
+    {
+     "from_event": "w308.038.b12",
+     "bond": "化作灾厄的她与不得不面对她的御主",
+     "views": [
+      {
+       "who": "fairy-knight-gawain",
+       "sees": "失控，吞食魔力，率黑犬群离开曼彻斯特。"
+      },
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "打开舱门走出去面对失控的她，把她当作必须止住的灾厄。"
+      }
+     ],
+     "why": "巴格斯特失控，化作兽之灾厄。",
+     "together": "已经说不上话。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：三段（互通姓名、交战败退都不是关系变的地方）"
+   ]
+  },
   "fangshi|fujimaru-ritsuka": {
    "people": [
     "fangshi",
@@ -4843,6 +5646,49 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "fujimaru-ritsuka|fujiwara-no-takako": {
+   "people": [
+    "fujimaru-ritsuka",
+    "fujiwara-no-takako"
+   ],
+   "stages": [
+    {
+     "from_event": "w307.004.b5",
+     "bond": "收留他们的宅邸主人与借住的客人",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "感激她收留，以礼相待；托她设法让一行进宫。"
+      },
+      {
+       "who": "fujiwara-no-takako",
+       "sees": "以主人之礼收留他一行，答应替他们向道长请求进宫许可；自己的事不多说。"
+      }
+     ],
+     "together": "主客之间客气。"
+    },
+    {
+     "from_event": "w307.006.b7",
+     "bond": "同在一边：失去术者的宅邸主人与守着她的一行",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "同金时他们一道守着她。"
+      },
+      {
+       "who": "fujiwara-no-takako",
+       "sees": "失去了术者，强作精神；后来到源氏宅邸同他们会合；事毕坦白第一夜偷听过他们的谈话，问他是不是也要上路了。"
+      }
+     ],
+     "why": "她的术者巴贝奇战死，金时接下守护她之责。",
+     "together": "他们守着，她强撑着体面。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（她的身份公开到巴贝奇战死只隔一个多小时，并在一处；坦白偷听不是关系变的地方）"
+   ]
+  },
   "fujimaru-ritsuka|fuuma-kotarou": {
    "people": [
     "fujimaru-ritsuka",
@@ -4943,6 +5789,33 @@
    "notes": [
     "通读核对（2026-12-06）",
     "把立香写成「她」；编的「不会…」"
+   ]
+  },
+  "fujimaru-ritsuka|gerda": {
+   "people": [
+    "fujimaru-ritsuka",
+    "gerda"
+   ],
+   "stages": [
+    {
+     "from_event": "w302.005.b4",
+     "bond": "被救下的异闻带女孩与外来的客人",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "巨人来袭时护着她；跟她回村，听她说村里的事。"
+      },
+      {
+       "who": "gerda",
+       "sees": "被他一行救下，把他们请回村落，领着他们说村里的事；毫无戒心地亲近。"
+      }
+     ],
+     "together": "格尔达领着说，立香一行问、听。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同玛修那一对，一段写到底）"
    ]
   },
   "fujimaru-ritsuka|geronimo": {
@@ -5177,6 +6050,60 @@
     "整条手写：把立香写成「她」；头两段只隔一小时；后一处是另一次现界的他的一次露面"
    ]
   },
+  "fujimaru-ritsuka|hassan-of-hundred-faces": {
+   "people": [
+    "fujimaru-ritsuka",
+    "hassan-of-hundred-faces"
+   ],
+   "stages": [
+    {
+     "from_event": "w106.003.b1",
+     "bond": "交过手的山之民头目与外来的御主：起初信不过，后来结盟",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "头一回交手时只让玛修用盾背、不伤人；接下营救的差事，赶去同她会合。"
+      },
+      {
+       "who": "hassan-of-hundred-faces",
+       "sees": "认出他一行就翻脸，不肯信任，也不肯招待；带他们去堡垒，嫌他们来得慢；事后肯定他们的功劳，提出结盟，请他们一同攻略圣都。"
+      }
+     ],
+     "together": "她说话不客气，事情照办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（头一回只是交了一次手；末了的露面是另一次现界）"
+   ]
+  },
+  "fujimaru-ritsuka|hassan-of-serenity": {
+   "people": [
+    "fujimaru-ritsuka",
+    "hassan-of-serenity"
+   ],
+   "stages": [
+    {
+     "from_event": "w106.015.b4",
+     "bond": "被他解救的毒之少女与碰了她也无事的御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "替她解开锁链，她倒下时接住她；因为有抗毒的佑护，碰到她也无事；把她当作同伴带在身边。"
+      },
+      {
+       "who": "hassan-of-serenity",
+       "sees": "被他救出，认定他是碰到自己也不会死的人；贴在他身边护卫，问自己是否派上了用场，请他随意差遣。"
+      }
+     ],
+     "together": "她紧跟着护卫，他照常待她。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段（一小时后的请他差遣不是关系变的地方；「主人」在事件里查不到）"
+   ]
+  },
   "fujimaru-ritsuka|hassan-of-the-cursed-arm": {
    "people": [
     "fujimaru-ritsuka",
@@ -5249,6 +6176,76 @@
     "同一章几天里的事；并成一段",
     "同上：临时契约没有改变两人相处的样子",
     "一段写到底；补上缺的一方"
+   ]
+  },
+  "fujimaru-ritsuka|hathara": {
+   "people": [
+    "fujimaru-ritsuka",
+    "hathara"
+   ],
+   "stages": [
+    {
+     "from_event": "w404.005.b2",
+     "bond": "旧迪拜的管事人与落脚的御主：安排、派活",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "靠他引见、安顿下来；听他的安排去猎沙虫、出战。"
+      },
+      {
+       "who": "hathara",
+       "sees": "出面收场，把他一行带去见吉娜可；替他们安排落脚和活计，把局势和要提防的事告诉他。"
+      }
+     ],
+     "together": "他安排、通报，立香照办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段"
+   ]
+  },
+  "fujimaru-ritsuka|helena-blavatsky": {
+   "people": [
+    "fujimaru-ritsuka",
+    "helena-blavatsky"
+   ],
+   "stages": [
+    {
+     "from_event": "w105.004.b3",
+     "bond": "爱迪生一方的人与被她带走、关起来的御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "被她一方带走，由她领去见总统王；拒绝联手之后被她封进地下牢房。"
+      },
+      {
+       "who": "helena-blavatsky",
+       "sees": "客气地把他一行带去见爱迪生；奉命把他们封进牢房，又到牢前同他说话。"
+      }
+     ],
+     "together": "她领路、看管。"
+    },
+    {
+     "from_event": "w105.016.b4",
+     "bond": "同一阵营的同伴",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "把她编进北军，同她并肩。"
+      },
+      {
+       "who": "helena-blavatsky",
+       "sees": "赞同由他来定南北两军的编制，照他的安排出战。"
+      }
+     ],
+     "why": "爱迪生战败后认错，以从者的身份同立香订约；她随他站到立香一边。",
+     "together": "他安排，她照办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段"
    ]
   },
   "fujimaru-ritsuka|ishtar": {
@@ -5554,6 +6551,33 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "fujimaru-ritsuka|jekyll-hyde": {
+   "people": [
+    "fujimaru-ritsuka",
+    "jekyll-hyde"
+   ],
+   "stages": [
+    {
+     "from_event": "w104.004.b1",
+     "bond": "雾都的协力者：出借公寓、管情报的学者与御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "把他的公寓当据点，借重他的情报和分析；接下他委托的讨伐。"
+      },
+      {
+       "who": "jekyll-hyde",
+       "sees": "主动出借公寓、提供情报网，留守联络，说明情况、提出委托；地下书库遭袭时变成海德出手。"
+      }
+     ],
+     "together": "他说明情况、托付任务，立香一行去办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（变成海德是一场，不是关系变的地方；末了的露面是另一次现界）"
+   ]
+  },
   "fujimaru-ritsuka|jing-ke": {
    "people": [
     "fujimaru-ritsuka",
@@ -5771,6 +6795,49 @@
     "整条手写：模型漏了两人在下总的一段；把立香写成「她」；同一夜又分了一段"
    ]
   },
+  "fujimaru-ritsuka|kingprotea": {
+   "people": [
+    "fujimaru-ritsuka",
+    "kingprotea"
+   ],
+   "stages": [
+    {
+     "from_event": "w311.004.b6",
+     "bond": "迦勒底的从者与她的御主：被操控时交过手，救回来之后亲近",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "她被变成敌人时同众人一道摘下面具把她救回来；对她说欢迎回来；后来去探望她、向她道谢。"
+      },
+      {
+       "who": "kingprotea",
+       "sees": "被令咒操控着袭击他们，那时说的话自己不记得；得知众人是为她而战，非常高兴；他来探望就开心。"
+      }
+     ],
+     "together": "他来看她，她高兴地讲近况。"
+    },
+    {
+     "from_event": "w404.013.b2",
+     "bond": "敌对：要把他攥碎的她与御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "失去身边的战力，只能躲避她的追击。"
+      },
+      {
+       "who": "kingprotea",
+       "sees": "宣言要在他加入别的 MoonCancer 之前把他攥碎；一击消灭他身边的三骑从者，吸收别的从者，越变越大地追来。"
+      }
+     ],
+     "why": "她在Ｆ区现身，表明敌意。",
+     "together": "追与逃。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（被操控的那一场只有三小时，写进前一段）"
+   ]
+  },
   "fujimaru-ritsuka|kirei-kotomine": {
    "people": [
     "fujimaru-ritsuka",
@@ -5828,6 +6895,33 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：模型各段把前后的事混在一起；最后一段只是一次出手相助"
+   ]
+  },
+  "fujimaru-ritsuka|kirschtaria-wodime": {
+   "people": [
+    "fujimaru-ritsuka",
+    "kirschtaria-wodime"
+   ],
+   "stages": [
+    {
+     "from_event": "w305.016.b3",
+     "bond": "敌对：隐匿者的队长与迦勒底的御主，堂堂正正的对手",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "被他一人压倒全队；在奥林波斯当面说无法接受他的结论，同他决战并取胜。"
+      },
+      {
+       "who": "kirschtaria-wodime",
+       "sees": "以行星轰击倒迦勒底的全部从者；后来现身对峙，说若迦勒底是超越他的人类就让出空想树，把自己的计划当面讲明；被贝里尔刺伤后急令他们离开，带伤留下断后。"
+      }
+     ],
+     "together": "对峙时把话说明白，然后交战。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（此前只在通报里听过他；他带伤断后是同一天的事）"
    ]
   },
   "fujimaru-ritsuka|kiyohime": {
@@ -6037,6 +7131,49 @@
     "同上",
     "九天里的事；并成一段",
     "一段写到底"
+   ]
+  },
+  "fujimaru-ritsuka|lancelot": {
+   "people": [
+    "fujimaru-ritsuka",
+    "lancelot"
+   ],
+   "stages": [
+    {
+     "from_event": "w106.009.b6",
+     "bond": "追捕者与被追捕者：狮子王的骑士与御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "把他当作不可说服的追兵，躲避、设法摆脱。"
+      },
+      {
+       "who": "lancelot",
+       "sees": "奉命追捕，执行不打折扣；谈不拢仍要以武力拘捕。"
+      }
+     ],
+     "together": "追与逃。"
+    },
+    {
+     "from_event": "w106.025.b2",
+     "bond": "同盟的战友：反叛狮子王的骑士与御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "得知他救了达·芬奇、庇护着难民之后信他，同他并肩。"
+      },
+      {
+       "who": "lancelot",
+       "sees": "把他一行引进自己庇护难民的营地；率自己的部下并肩攻打圣都。"
+      }
+     ],
+     "why": "玛修以真名同他决斗并取胜；他认输，随后决意反叛狮子王，站到同一边。",
+     "together": "并肩作战。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同玛修那一对的后两段）"
    ]
   },
   "fujimaru-ritsuka|leonardo-da-vinci": {
@@ -6286,6 +7423,33 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：模型把阶段放在「互相介绍」和一次夜谈上，都不是两人关系变的地方；缔结契约、她死而复生两处反而没有"
+   ]
+  },
+  "fujimaru-ritsuka|mashiro-kirei": {
+   "people": [
+    "fujimaru-ritsuka",
+    "mashiro-kirei"
+   ],
+   "stages": [
+    {
+     "from_event": "w403.003.b4",
+     "bond": "拟似东京里的邻家后辈与她叫作前辈的人",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "一见她就想起玛修；护着她逃，让她留在安全的地方；瞒着的事没有对她说。"
+      },
+      {
+       "who": "mashiro-kirei",
+       "sees": "叫他前辈，常在他家吃饭；把做过的梦讲给他听；亲眼见了异变，害怕得手发抖，仍说相信前辈，守着约定不追问。"
+      }
+     ],
+     "together": "照常一起回家、吃饭；出了事他带着她躲。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（决定不追问不是关系变的地方；「学妹」在事件里查不到）"
    ]
   },
   "fujimaru-ritsuka|mata-hari": {
@@ -7390,6 +8554,33 @@
     "模型说没有关系；读过两人共有的事件：他是同盟一方的指挥，后来又以从者同队，手写"
    ]
   },
+  "fujimaru-ritsuka|queen-of-sheba": {
+   "people": [
+    "fujimaru-ritsuka",
+    "queen-of-sheba"
+   ],
+   "stages": [
+    {
+     "from_event": "w204.005.b13",
+     "bond": "临时契约的御主与按价收费的术者",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "答应把她开的价记在迦勒底账上，同她订下临时契约；靠她说明情况、指点应对。"
+      },
+      {
+       "who": "queen-of-sheba",
+       "sees": "击退食尸鬼之后按数量开价，承认他为御主；要紧的话把他叫到一旁说；决战时指明对手的极限，同喀耳刻留下封门，让他们放手去打。"
+      }
+     ],
+     "together": "她说明、开价，他听、照办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（说明情况、留下封门都不是关系变的地方）"
+   ]
+  },
   "fujimaru-ritsuka|quetzalcoatl": {
    "people": [
     "fujimaru-ritsuka",
@@ -7492,6 +8683,33 @@
     "通读核对（2026-12-06）",
     "整条手写：模型把立香写成「她」；没有他在异闻带再被召唤的一段",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "fujimaru-ritsuka|rani-xii": {
+   "people": [
+    "fujimaru-ritsuka",
+    "rani-xii"
+   ],
+   "stages": [
+    {
+     "from_event": "w402.003.b6",
+     "bond": "外来的参加者与当地的综合统管AI：公事公办，后来对立",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "把她当作掌管规则的监督者，向她问规则、领补给；她以御主的身份带着杜尔伽现身、说出这场圣杯战争是实验之后，同她对抗。"
+      },
+      {
+       "who": "rani-xii",
+       "sees": "把他一行当作外来的第六组参加者，照章接待、给补给；公开御主的身份之后把他们当作要排除的妨碍者；败后承认自己没把感情算进去。"
+      }
+     ],
+     "together": "一个问，一个照章回答；摊牌之后是对峙。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（对立只有四个多小时，末了是承认失败与送别，都不是关系变的地方）"
    ]
   },
   "fujimaru-ritsuka|raum": {
@@ -7767,6 +8985,49 @@
     "通读核对（2026-12-06）",
     "整条手写：把立香写成「她」；模型把她当「异闻带主事者」（这里是特异点里的一方）",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "fujimaru-ritsuka|scathach-skadi": {
+   "people": [
+    "fujimaru-ritsuka",
+    "scathach-skadi"
+   ],
+   "stages": [
+    {
+     "from_event": "w302.008.b1",
+     "bond": "敌对：异闻带的女王与闯进她城里的人",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "潜入她的城被擒；把她当作必须越过的王。"
+      },
+      {
+       "who": "scathach-skadi",
+       "sees": "亲自出手，以卢恩令他们动弹不得，要关进地牢；后来向他们讲这个世界的历史。"
+      }
+     ],
+     "together": "王在上，被擒的人在下。"
+    },
+    {
+     "from_event": "w302.016.b6",
+     "bond": "临时同盟：共同对付苏鲁特，事毕仍各为自己的世界决战",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "同她联手对付苏鲁特；事毕为切除空想树同她决战，打倒了她。"
+      },
+      {
+       "who": "scathach-skadi",
+       "sees": "告诉他们空想树的所在，同他们联手；苏鲁特死后以王的身份迎战，坦言早知这是被剪定的世界，仍为子民而战。"
+      }
+     ],
+     "why": "空想树的种子袭来，她同意同迦勒底临时结盟，对付苏鲁特。",
+     "together": "联手时各出各的力；决战时堂堂正正。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（同玛修那一对）"
    ]
   },
   "fujimaru-ritsuka|scheherazade": {
@@ -8339,6 +9600,50 @@
     "另一次现界的他，不「仍把立香看作御主」"
    ]
   },
+  "fujimaru-ritsuka|tenochtitlan": {
+   "people": [
+    "fujimaru-ritsuka",
+    "tenochtitlan"
+   ],
+   "stages": [
+    {
+     "from_event": "w404.008.b2",
+     "bond": "敌对：站到ＢＢ迪拜一边的她与御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "赶去迎战，护着旧迪拜和吉娜可。"
+      },
+      {
+       "who": "tenochtitlan",
+       "sees": "率兵强攻旧迪拜，声称只为制裁吉娜可；撤退前朝他扔下一张卡片似的东西，留下警告；以为他是专程来见自己，发现被忘了就恼羞成怒。"
+      }
+     ],
+     "why": "同来月面的她同ＢＢ迪拜结了盟，以兔女郎的模样来袭。",
+     "together": "交战。"
+    },
+    {
+     "from_event": "w404.020.b4",
+     "bond": "回到他身边的从者",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "打赢之后以胜者的身份请她回来。"
+      },
+      {
+       "who": "tenochtitlan",
+       "sees": "答应回来，同众人一道准备决战。"
+      }
+     ],
+     "why": "她战败，立香以胜者的身份请她回来；她作废了同ＢＢ迪拜的盟约。",
+     "together": "他开口请，她答应。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（米克特兰那一位是另一次现界，只在战场上相向；迪拜的她原是随行的从者）"
+   ]
+  },
   "fujimaru-ritsuka|tepeu": {
    "people": [
     "fujimaru-ritsuka",
@@ -8382,6 +9687,33 @@
     "留宿一晚不是关系变的地方",
     "去掉一次事件留下的「芥蒂」",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "fujimaru-ritsuka|tezcatlipoca": {
+   "people": [
+    "fujimaru-ritsuka",
+    "tezcatlipoca"
+   ],
+   "stages": [
+    {
+     "from_event": "w311.003.b1",
+     "bond": "敌对：同他做过交易、要拿他献祭的神与御主",
+     "views": [
+      {
+       "who": "fujimaru-ritsuka",
+       "sees": "在篝火边不知道他是谁，拿身上称得上武器的东西同他换了指路；此后把他当作必须越过的敌人；末了提醒他御主权还没有归还。"
+      },
+      {
+       "who": "tezcatlipoca",
+       "sees": "不报姓名，同他做交易，把他送回生者一侧，留下一颗骷髅糖果；在祭坛前拦路，说渴求生命的人就该献上生命；活祭落空之后盯上他的心脏；退场前把令咒与御主权还给他，告诫他没有「一切都会毁灭」的战斗。"
+      }
+     ],
+     "together": "他说教、开条件，立香不退。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（印度那一面只是远远见到；战败、归还令咒都不是关系变的地方）"
    ]
   },
   "fujimaru-ritsuka|thomas-edison": {
@@ -8695,6 +10027,76 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "fujiwara-no-takako|kato-danzou": {
+   "people": [
+    "fujiwara-no-takako",
+    "kato-danzou"
+   ],
+   "stages": [
+    {
+     "from_event": "w307.004.b5",
+     "bond": "宅邸的主人与借住的忍者：以礼相待，她留意着主人的动静",
+     "views": [
+      {
+       "who": "fujiwara-no-takako",
+       "sees": "腾出一间房留他们住下；深夜来通知进宫的事；自己乘牛车出门，心事瞒着客人。"
+      },
+      {
+       "who": "kato-danzou",
+       "sees": "为了守护御主要求同住一室；发现她半夜乘车出门就报告、跟去；看出她瞒着众人流过泪。"
+      }
+     ],
+     "together": "客气，话不多。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段（「信任转为戒备」是编的）"
+   ]
+  },
+  "fujiwara-no-takako|sakata-kintoki": {
+   "people": [
+    "fujiwara-no-takako",
+    "sakata-kintoki"
+   ],
+   "stages": [
+    {
+     "from_event": "w307.004.b5",
+     "bond": "收留他们的宅邸主人与借住的武者",
+     "views": [
+      {
+       "who": "fujiwara-no-takako",
+       "sees": "以主人之礼收留他一行。"
+      },
+      {
+       "who": "sakata-kintoki",
+       "sees": "在她宅里借住，以礼相待。"
+      }
+     ],
+     "together": "主客之间客气。"
+    },
+    {
+     "from_event": "w307.006.b7",
+     "bond": "受守护的人与接下守护之责的武者",
+     "views": [
+      {
+       "who": "fujiwara-no-takako",
+       "sees": "失去术者之后强作精神，受他守护；事毕收下他转交的谢礼，坦白第一夜偷听过他们的谈话。"
+      },
+      {
+       "who": "sakata-kintoki",
+       "sees": "同她的术者打过一场，当面指出她并非武者；接下守护之责之后护着她。"
+      }
+     ],
+     "why": "她的术者巴贝奇战死，金时接下守护她之责。",
+     "together": "他守着，她强撑着体面。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（同立香那一对）"
+   ]
+  },
   "fuuma-kotarou|kato-danzou": {
    "people": [
     "fuuma-kotarou",
@@ -8766,6 +10168,33 @@
     "六天里的事；并成一段",
     "同上",
     "一段写到底"
+   ]
+  },
+  "ganesha|karna": {
+   "people": [
+    "ganesha",
+    "karna"
+   ],
+   "stages": [
+    {
+     "from_event": "w304.004.b6",
+     "bond": "说不清来由的亲近：记不起她的英雄与知道缘由却不说的她",
+     "views": [
+      {
+       "who": "ganesha",
+       "sees": "知道他为何对自己有那样的感情，却按凭依之身的规矩忍着不说；被他拖出石像，同他并肩时鼓起干劲；末了同他道别。"
+      },
+      {
+       "who": "karna",
+       "sees": "对她有难以言喻的复杂感情，说不出理由；同她并肩作战就情绪高涨、非常自豪；把背后交给她；归来时叫出她的本名吉娜可·加里吉利，称赞她的成果与笑容，临别劝她以神的身份去游历世界。"
+      }
+     ],
+     "together": "他直说自己的感觉，她表面附和。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（归来、道别都不是关系变的地方）"
    ]
   },
   "ganesha|lakshmibai": {
@@ -8960,6 +10389,33 @@
     "整条手写：两段只隔三天、关系没有变，并成一段"
    ]
   },
+  "gerda|mash-kyrielight": {
+   "people": [
+    "gerda",
+    "mash-kyrielight"
+   ],
+   "stages": [
+    {
+     "from_event": "w302.005.b4",
+     "bond": "被救下的异闻带女孩与外来的客人",
+     "views": [
+      {
+       "who": "gerda",
+       "sees": "被她救下，把她一行请回村落，领着她说村里的事；毫无戒心地亲近。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "挡住巨人护着她；耐心地问她的来历和村里的规矩，记挂她。"
+      }
+     ],
+     "together": "格尔达领着说，玛修问、听。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（识破她不是御使是一次揭晓，不是关系变的地方）"
+   ]
+  },
   "geronimo|mash-kyrielight": {
    "people": [
     "geronimo",
@@ -9074,6 +10530,33 @@
     "不是关系变的地方（与立香那一对同样处理）",
     "编的「绝不会…」",
     "编的「绝不会…」；剧情复述"
+   ]
+  },
+  "gilgamesh|merlin": {
+   "people": [
+    "gilgamesh",
+    "merlin"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "贤王与他召唤来的魔术师",
+     "views": [
+      {
+       "who": "gilgamesh",
+       "sees": "说召唤梅林的是自己，梅林该替自己做事；派他随立香一行出任务，要他整理情报。"
+      },
+      {
+       "who": "merlin",
+       "sees": "向来客讲明王的来历与打算；领命出任务，回来汇报、献策。"
+      }
+     ],
+     "together": "王发令，魔术师说明、献策。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局一段写到底（末了再临的王是同一场仗里的事）"
    ]
   },
   "gilgamesh|roman-archaman": {
@@ -9676,6 +11159,60 @@
     "整条手写（同立香那一对）：头两段只隔一小时；后一处是另一次现界的他的一次露面"
    ]
   },
+  "hassan-of-hundred-faces|hassan-of-the-cursed-arm": {
+   "people": [
+    "hassan-of-hundred-faces",
+    "hassan-of-the-cursed-arm"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "同为山中老人的同僚：各守一村，一同对抗圣都",
+     "views": [
+      {
+       "who": "hassan-of-hundred-faces",
+       "sees": "责怪他不该轻信外人；救人时接下佯攻；催他上马赶回山里；离队去募兵时把他托付给众人。"
+      },
+      {
+       "who": "hassan-of-the-cursed-arm",
+       "sees": "向她引见立香一行，劝不动也不翻脸；提议兵分两路；末了同她、同静谧一道接下崔斯坦。"
+      }
+     ],
+     "together": "争得直白，办事各管一头。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局一段写到底（拒绝合作是对迦勒底一行的事；「咒腕阁下」在事件里查不到）"
+   ]
+  },
+  "hassan-of-serenity|hassan-of-the-cursed-arm": {
+   "people": [
+    "hassan-of-serenity",
+    "hassan-of-the-cursed-arm"
+   ],
+   "stages": [
+    {
+     "from_event": "w106.015.b4",
+     "bond": "同为山中老人的同门：领头的与听命的",
+     "views": [
+      {
+       "who": "hassan-of-serenity",
+       "sees": "听他的安排行事：指路、护卫客人、留在暗处出力，话不多。"
+      },
+      {
+       "who": "hassan-of-the-cursed-arm",
+       "sees": "带人把她从牢里救出来；分派她去护卫客人，提醒她别给客人添麻烦；初代要拿她主持仪式时，请求由自己代替。"
+      }
+     ],
+     "together": "他吩咐，她照办。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（末了的死斗不是关系变的地方）"
+   ]
+  },
   "hassan-of-the-cursed-arm|mash-kyrielight": {
    "people": [
     "hassan-of-the-cursed-arm",
@@ -9746,6 +11283,76 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：头两段只隔一小时；后一处只是一同露面"
+   ]
+  },
+  "helena-blavatsky|mash-kyrielight": {
+   "people": [
+    "helena-blavatsky",
+    "mash-kyrielight"
+   ],
+   "stages": [
+    {
+     "from_event": "w105.004.b3",
+     "bond": "爱迪生一方的人与被她带走、关起来的盾",
+     "views": [
+      {
+       "who": "helena-blavatsky",
+       "sees": "唤来迦尔纳把她一行制住、带走；奉命把他们封进地下牢房。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "迎战她一方的机械化步兵；以宝具挡下直击，仍同众人一起被带走、关押。"
+      }
+     ],
+     "together": "她看管，玛修戒备。"
+    },
+    {
+     "from_event": "w105.016.b4",
+     "bond": "同一阵营的同伴",
+     "views": [
+      {
+       "who": "helena-blavatsky",
+       "sees": "编在北军，同她分头作战。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "把她当作同伴。"
+      }
+     ],
+     "why": "爱迪生战败后认错，以从者的身份同立香订约；她随他站到立香一边。",
+     "together": "分在两军，各打各的。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同立香那一对，两段）"
+   ]
+  },
+  "helena-blavatsky|thomas-edison": {
+   "people": [
+    "helena-blavatsky",
+    "thomas-edison"
+   ],
+   "stages": [
+    {
+     "from_event": "w105.005.b3",
+     "bond": "总统王与他身边的幕僚：也是朋友",
+     "views": [
+      {
+       "who": "helena-blavatsky",
+       "sees": "站在他这一边替他办事，他下令封印来客就照办；他要硬撑时拦住他，劝他站起来，直说正因为他相信隐秘、却不肯靠这股力量，才同他成了朋友。"
+      },
+      {
+       "who": "thomas-edison",
+       "sees": "把她带在身边，倚重她，把要紧的事交给她办。"
+      }
+     ],
+     "together": "他下令，她执行；他要硬来时由她拦、由她劝。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段（两人一同转到迦勒底一边，彼此之间没有变）"
    ]
   },
   "hinako-akuta|qin-shi-huang": {
@@ -10289,6 +11896,33 @@
     "他战死之后两人不再相处",
     "另一次现界的他；把同船之后的变化写进这一段",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "jason|mochizuki-chiyome": {
+   "people": [
+    "jason",
+    "mochizuki-chiyome"
+   ],
+   "stages": [
+    {
+     "from_event": "w305.015.b3",
+     "bond": "船长与听他调遣的忍者",
+     "views": [
+      {
+       "who": "jason",
+       "sees": "把她当作靠得住的斥候来用；把最险的一招私下托付给她，事成后自嘲她做得过头。"
+      },
+      {
+       "who": "mochizuki-chiyome",
+       "sees": "听他调遣，担起探路和警戒；要他把话向众人说清楚；休整时替他做过足穴按摩；领了他私下交代的事，做到了底。"
+      }
+     ],
+     "together": "他下令，她去办；要紧的话避开众人说。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（密谈是同她谈的，不是瞒着她；被俘、化蛇是那一计的经过，不是关系变的地方；「伊阿宋阁下」在事件里查不到）"
    ]
   },
   "jeanne-alter|mash-kyrielight": {
@@ -10844,6 +12478,49 @@
     "整条手写：一段写到底（他被强制倒戈又归队，不算关系变；同立香那一对）"
    ]
   },
+  "kama|medusa": {
+   "people": [
+    "kama",
+    "medusa"
+   ],
+   "stages": [
+    {
+     "from_event": "w402.006.b3",
+     "bond": "暂时同阵：御主一方的从者与别家护主的从者",
+     "views": [
+      {
+       "who": "kama",
+       "sees": "同她一道讨伐，照分工行事；野餐时同她一起嫌弃难敌贪吃。"
+      },
+      {
+       "who": "medusa",
+       "sees": "只管护着自己的主人，攻击交给他们；讨伐时拿出全力。"
+      }
+     ],
+     "together": "各管各的一摊，并肩打过一场硬仗。"
+    },
+    {
+     "from_event": "w402.013.b1",
+     "bond": "敌对：各为其主",
+     "views": [
+      {
+       "who": "kama",
+       "sees": "应战，把她重伤到只差一步就伤及灵核。"
+      },
+      {
+       "who": "medusa",
+       "sees": "为了樱对他们不留余地；被她重伤后趁她大意逃走。"
+      }
+     ],
+     "why": "美杜莎说出樱的实情与自己的打算，谈判破裂。",
+     "together": "动手不留情。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同阿愈丝、难敌那两对，两段）"
+   ]
+  },
   "kama|sion-eltnam-sokaris": {
    "people": [
     "kama",
@@ -11174,6 +12851,92 @@
     "整条手写：三段并成两段（救人与索命只隔十分钟；同立香那一对）"
    ]
   },
+  "kingprotea|mash-kyrielight": {
+   "people": [
+    "kingprotea",
+    "mash-kyrielight"
+   ],
+   "stages": [
+    {
+     "from_event": "w311.004.b4",
+     "bond": "迦勒底的从者与盾：被操控时交过手，救回来之后亲近",
+     "views": [
+      {
+       "who": "kingprotea",
+       "sees": "被令咒操控着袭击她一行，那时说的话自己不记得；得知众人是为她而战，非常高兴。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "同众人一道把她救回来；后来同立香一起去探望她。"
+      }
+     ],
+     "together": "探望时她高兴地讲近况。"
+    },
+    {
+     "from_event": "w404.013.b2",
+     "bond": "敌对：表明敌意的她与盾",
+     "views": [
+      {
+       "who": "kingprotea",
+       "sees": "一击消灭他们身边的三骑从者，吸收别的从者，越变越大地追来。"
+      },
+      {
+       "who": "mash-kyrielight",
+       "sees": "把她当作必须挡住的敌人，护着御主躲避、撤离。"
+      }
+     ],
+     "why": "她在Ｆ区现身，表明敌意。",
+     "together": "追与逃。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同立香那一对，两段）"
+   ]
+  },
+  "kirei-kotomine|koyanskaya": {
+   "people": [
+    "kirei-kotomine",
+    "koyanskaya"
+   ],
+   "stages": [
+    {
+     "from_event": "w300.002.b1",
+     "bond": "异星之神一方的同僚：神父与四处接活的她",
+     "views": [
+      {
+       "who": "kirei-kotomine",
+       "sees": "把追杀逃亡者的事交给她；她拿旁人打趣时出言制止。"
+      },
+      {
+       "who": "koyanskaya",
+       "sees": "应下他交代的差事；办完一处就去下一处。"
+      }
+     ],
+     "together": "他交代，她应下；各办各的。"
+    },
+    {
+     "from_event": "w311.009.b3",
+     "bond": "同在一行里的旧同僚：各管各的事",
+     "views": [
+      {
+       "who": "kirei-kotomine",
+       "sees": "同她一道去营救；讲解情报、定下潜入的办法。"
+      },
+      {
+       "who": "koyanskaya",
+       "sees": "同他一道去营救；自己去查城里的情形，要来灵草由她保管。"
+      }
+     ],
+     "why": "高扬斯卡娅来援迦勒底；他以U－奥尔加玛丽管家的身份也在这一行里。",
+     "together": "分头办事，互不干涉。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段"
+   ]
+  },
   "kirei-kotomine|mash-kyrielight": {
    "people": [
     "kirei-kotomine",
@@ -11376,6 +13139,33 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：与立香那一对同样，并成她一贯的做法；第一段只是暗中看见，不算"
+   ]
+  },
+  "koyanskaya|peperoncino": {
+   "people": [
+    "koyanskaya",
+    "peperoncino"
+   ],
+   "stages": [
+    {
+     "from_event": "w304.016.b1",
+     "bond": "同被抛下的两个人：做交易的关系",
+     "views": [
+      {
+       "who": "koyanskaya",
+       "sees": "自称同他一样被异星之神一方抛弃，搭上同一条船；答应他提的交易，把他转移到希腊异闻带。"
+      },
+      {
+       "who": "peperoncino",
+       "sees": "不把她当同伴，也不赶她；末了向她提出交易，请她把自己送去希腊。"
+      }
+     ],
+     "together": "客气地谈条件。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段（隐匿者会议上没有两人之间的往来，从同船算起）"
    ]
   },
   "koyanskaya|sherlock-holmes": {
@@ -12175,6 +13965,33 @@
    "notes": [
     "通读核对（2026-12-06）",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "marie-antoinette|mozart": {
+   "people": [
+    "marie-antoinette",
+    "mozart"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "生前的旧识：小时候被他求过婚的王后与音乐家",
+     "views": [
+      {
+       "who": "marie-antoinette",
+       "sees": "亲昵地叫他阿马德乌斯，随口使唤他、拿他打趣；肯对他说起自己的结局和心结。"
+      },
+      {
+       "who": "mozart",
+       "sees": "听她使唤，嘴上不饶人；追问她当年为何拒绝求婚，骂她是笨蛋，说不是她深爱法兰西，是法兰西深爱着她。"
+      }
+     ],
+     "together": "斗嘴，亲近，不见外。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局一段写到底（说开心结是交心，不是关系变的地方）"
    ]
   },
   "mash-kyrielight|medusa": {
@@ -13170,6 +14987,49 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "mash-kyrielight|raum": {
+   "people": [
+    "mash-kyrielight",
+    "raum"
+   ],
+   "stages": [
+    {
+     "from_event": "w204.002.b3",
+     "bond": "借住的客人与好客的东道主：礼数周到，暗中观察",
+     "views": [
+      {
+       "who": "mash-kyrielight",
+       "sees": "把卡特当作体面好客的当地长者，借住在他家，守客人的分寸；向他说明剧团的剧目，听他讲村里的事。"
+      },
+      {
+       "who": "raum",
+       "sees": "以富农、学者、阿比盖尔舅父卡特的身份接待她一行，客气周到，暗中观察；真实的目的不露。"
+      }
+     ],
+     "together": "主人与客人的礼数。"
+    },
+    {
+     "from_event": "w204.009.b4",
+     "bond": "敌对：魔神柱与迦勒底的盾",
+     "views": [
+      {
+       "who": "mash-kyrielight",
+       "sees": "当面指认他是塞勒姆异变的元凶，把他当作必须打倒的敌人。"
+      },
+      {
+       "who": "raum",
+       "sees": "不再掩饰，把她一行当作必须排除的碍事者。"
+      }
+     ],
+     "why": "他在审判上现出魔神柱的真身。",
+     "together": "礼数撕破，只有对决。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同立香那一对，两段；她是在审判上见到真身的）"
+   ]
+  },
   "mash-kyrielight|robin-hood": {
    "people": [
     "mash-kyrielight",
@@ -13258,6 +15118,49 @@
     "开局这一段里写了爆炸之后的事（代理指挥、通讯支援）",
     "补上爆炸之后的一段",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "mash-kyrielight|scathach-skadi": {
+   "people": [
+    "mash-kyrielight",
+    "scathach-skadi"
+   ],
+   "stages": [
+    {
+     "from_event": "w302.008.b1",
+     "bond": "敌对：异闻带的女王与闯进她城里的人",
+     "views": [
+      {
+       "who": "mash-kyrielight",
+       "sees": "潜入她的城被擒；把她当作必须越过的王。"
+      },
+      {
+       "who": "scathach-skadi",
+       "sees": "亲自出手，以卢恩令他们动弹不得，要关进地牢；后来向他们讲这个世界的历史。"
+      }
+     ],
+     "together": "王在上，被擒的人在下。"
+    },
+    {
+     "from_event": "w302.016.b6",
+     "bond": "临时同盟：共同对付苏鲁特，事毕仍各为自己的世界决战",
+     "views": [
+      {
+       "who": "mash-kyrielight",
+       "sees": "同她联手对付苏鲁特；事毕为切除空想树同她决战，打倒了她。"
+      },
+      {
+       "who": "scathach-skadi",
+       "sees": "告诉他们空想树的所在，同他们联手；苏鲁特死后以王的身份迎战，坦言早知这是被剪定的世界，仍为子民而战。"
+      }
+     ],
+     "why": "空想树的种子袭来，她同意同迦勒底临时结盟，对付苏鲁特。",
+     "together": "联手时各出各的力；决战时堂堂正正。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（「特别下令不杀玛修」是奥菲莉娅的事，不是她的）"
    ]
   },
   "mash-kyrielight|scheherazade": {
@@ -13819,6 +15722,33 @@
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
    ]
   },
+  "medea-lily|watanabe-no-tsuna": {
+   "people": [
+    "medea-lily",
+    "watanabe-no-tsuna"
+   ],
+   "stages": [
+    {
+     "from_event": "w307.002.b2",
+     "bond": "天览圣杯战争里的一组：源氏的武者与他的术者",
+     "views": [
+      {
+       "who": "medea-lily",
+       "sees": "奉他为主，以魔术支援他，替他探查、报告；临别说很骄傲能助他守住平安京。"
+      },
+      {
+       "who": "watanabe-no-tsuna",
+       "sees": "以 Caster 称呼她，命令简短；事毕不取奖赏，邀她饮酒道别。"
+      }
+     ],
+     "together": "他下令，她支援、报告。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：一段写到底（道别不是关系变的地方）；他是武者，她是他的术者"
+   ]
+  },
   "medusa|merlin": {
    "people": [
     "medusa",
@@ -13877,6 +15807,49 @@
     "整条手写：两段只隔十六小时，并成一段；「命名」两处说法相反，拿掉；编的「绝不会说出口」拿掉"
    ]
   },
+  "medusa|sion-eltnam-sokaris": {
+   "people": [
+    "medusa",
+    "sion-eltnam-sokaris"
+   ],
+   "stages": [
+    {
+     "from_event": "w402.006.b3",
+     "bond": "暂时同阵：别家护主的从者与御主一方定作战的人",
+     "views": [
+      {
+       "who": "medusa",
+       "sees": "只管护着自己的主人；樱开了口才答应全力出战，要众人不得偷懒。"
+      },
+      {
+       "who": "sion-eltnam-sokaris",
+       "sees": "把她算作这一战最大的优势，围着她的战力定作战。"
+      }
+     ],
+     "together": "希翁定作战，美杜莎打头阵。"
+    },
+    {
+     "from_event": "w402.013.b1",
+     "bond": "敌对：各为其主",
+     "views": [
+      {
+       "who": "medusa",
+       "sees": "为了樱与她一方为敌，不留余地。"
+      },
+      {
+       "who": "sion-eltnam-sokaris",
+       "sees": "主张就地解决；她逃走后判断她逃不远。"
+      }
+     ],
+     "why": "美杜莎说出樱的实情与自己的打算，谈判破裂。",
+     "together": "开口便是立场之争。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写（同阿愈丝那一对，两段）"
+   ]
+  },
   "merlin|roman-archaman": {
    "people": [
     "merlin",
@@ -13932,6 +15905,49 @@
    "notes": [
     "通读核对（2026-12-06）",
     "整条手写：只留开局这一段（后两段不是关系变的地方）；「赖光老大」「丑御前的秘密」事件里查不到"
+   ]
+  },
+  "minamoto-no-raiko|shuten-douji": {
+   "people": [
+    "minamoto-no-raiko",
+    "shuten-douji"
+   ],
+   "stages": [
+    {
+     "from_event": "w203.004.b4",
+     "bond": "同为英灵剑豪的同伙",
+     "views": [
+      {
+       "who": "minamoto-no-raiko",
+       "sees": "同她一道行动、联手对敌；她要吃孩子时把太刀架到她颈上，命她放开。"
+      },
+      {
+       "who": "shuten-douji",
+       "sees": "同她联手；被拦下就收手，说以后再吃；拿话点破她被重组成英灵剑豪之后的样子。"
+      }
+     ],
+     "together": "联手时配合；说到底细就带刺。"
+    },
+    {
+     "from_event": "w307.008.b9",
+     "bond": "源氏的主君与大江山的鬼：先是要防的敌人，后来临时同阵",
+     "views": [
+      {
+       "who": "minamoto-no-raiko",
+       "sees": "把她当作祸害京城的鬼来防；她站到源氏一边之后，不明白鬼众为何丢下她下山，仍容她在阵中，一同迎敌。"
+      },
+      {
+       "who": "shuten-douji",
+       "sees": "知道她体内沉眠着丑御前，拿这件事同金时打过赌；答应协助金时之后来到她的阵中，拿玩笑应付她的疑问，制住茨木。"
+      }
+     ],
+     "why": "在另一处遇到的是活着的两人：守京城的源氏主君与大江山的鬼。",
+     "together": "同阵迎敌，彼此不亲近。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（一处是被重组成英灵剑豪的两人，一处是活着的两人；平安京里为敌只有一天多，两人没有照面，并进一段）"
    ]
   },
   "minamoto-no-raiko|watanabe-no-tsuna": {
@@ -14385,6 +16401,33 @@
     "一段写到底；编的「绝不会…」"
    ]
   },
+  "oberon|percival": {
+   "people": [
+    "oberon",
+    "percival"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "圆桌军的组织者与他推到台前的代理总指挥",
+     "views": [
+      {
+       "who": "oberon",
+       "sees": "组织起圆桌军，清除伦蒂尼恩的诅咒，招募支持者、出资金，让他站在台前；受他之托去探查、牵制敌方。"
+      },
+      {
+       "who": "percival",
+       "sees": "说自己只是代理，把真正的组织者是谁告诉来客；军务上托他探查，同他一道商量、一道回城。"
+      }
+     ],
+     "together": "一个在台前指挥，一个在幕后奔走。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局一段（两人相识在一行人到来之前）"
+   ]
+  },
   "oberon|senji-muramasa": {
    "people": [
     "oberon",
@@ -14412,6 +16455,33 @@
     "两天后；并成一段",
     "得知一件事，不是关系变的地方",
     "一段写到底"
+   ]
+  },
+  "olga-marie-animusphere|roman-archaman": {
+   "people": [
+    "olga-marie-animusphere",
+    "roman-archaman"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "所长与医疗部门的负责人：上司与下属",
+     "views": [
+      {
+       "who": "olga-marie-animusphere",
+       "sees": "以所长的身份向他下令；出事后认可他临时指挥的方针，要他报告、照自己的指示办。"
+      },
+      {
+       "who": "roman-archaman",
+       "sees": "称她所长，向她报告、等她指示；私下向立香讲她的经历。"
+      }
+     ],
+     "together": "她下令，他报告。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局前就是上下级，一段（爆炸之后他临时指挥、她认可，是同一天里的事，不是关系变的地方）"
    ]
   },
   "patxi|sherlock-holmes": {
@@ -14545,6 +16615,92 @@
     "「几乎没有交流」，一天后就是下一段",
     "作为开头一段",
     "末遍通读：编的句子、事件里查不到的称呼拿掉"
+   ]
+  },
+  "rani-xii|sion-eltnam-sokaris": {
+   "people": [
+    "rani-xii",
+    "sion-eltnam-sokaris"
+   ],
+   "stages": [
+    {
+     "from_event": "w402.003.b6",
+     "bond": "当地的综合统管AI与外来的开发者：公事公办，后来对立",
+     "views": [
+      {
+       "who": "rani-xii",
+       "sees": "把她当作外部来客之一接待，按规则解答、给补给，不因她的来历另眼相看；以御主的身份带着杜尔伽现身之后，把反对计划的她当作妨碍者排除。"
+      },
+      {
+       "who": "sion-eltnam-sokaris",
+       "sees": "想凭开发者的权限直接接入、检索，被挡了回去；此后照规矩向她要补给；得知这场圣杯战争的真正目的之后当面指出计划的毛病，提出破坏杜尔伽。"
+      }
+     ],
+     "together": "一个按规则办，一个追问到底。"
+    },
+    {
+     "from_event": "w402.016.b1",
+     "bond": "被她救下的一方与不想再当局外人的一方",
+     "views": [
+      {
+       "who": "rani-xii",
+       "sees": "问她为何冒险救自己。"
+      },
+      {
+       "who": "sion-eltnam-sokaris",
+       "sees": "强行接入把她修好；直说不想再当局外人，想作为同伴同他们并肩。"
+      }
+     ],
+     "why": "奥西里斯之尘濒临熔毁，希翁冒险把她修复了。",
+     "together": "一个问，一个坦白地答。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：两段（敌对只有两个小时，写进前一段）"
+   ]
+  },
+  "sakata-kintoki|shuten-douji": {
+   "people": [
+    "sakata-kintoki",
+    "shuten-douji"
+   ],
+   "stages": [
+    {
+     "from_event": null,
+     "bond": "老对头：守京城的武者与大江山的鬼",
+     "views": [
+      {
+       "who": "sakata-kintoki",
+       "sees": "同她对峙过多次，总提不起砍她脑袋的兴致；没听说她吃人，觉得她如今只是玩闹，仍把她当京城的威胁来防。"
+      },
+      {
+       "who": "shuten-douji",
+       "sees": "率鬼来袭，同他交手不尽全力；握着丑御前的秘密，拿它逼他表态。"
+      }
+     ],
+     "together": "见面就交手，都不下死手。"
+    },
+    {
+     "from_event": "w307.012.b11",
+     "bond": "临时同阵：想同他并肩的鬼与请她帮忙的武者",
+     "views": [
+      {
+       "who": "sakata-kintoki",
+       "sees": "当面要她答复肯不肯帮忙，提醒她敌人是货真价实的八将神；同她并肩去打。"
+      },
+      {
+       "who": "shuten-douji",
+       "sees": "一口答应，说自己闲着、想同他并肩作战；替他灭了大土蜘蛛，泼酒中和了克他的毒。"
+      }
+     ],
+     "why": "她打昏了自己这边的鬼，答应协助。",
+     "together": "他认真，她玩味；上了阵各出各的力。"
+    }
+   ],
+   "notes": [
+    "通读核对（2026-12-06）",
+    "整条手写：开局前就是老对头，后来同阵，两段"
    ]
   },
   "sakata-kintoki|watanabe-no-tsuna": {
@@ -14766,137 +16922,257 @@
   }
  },
  "rejected": {
+  "abigail-williams|mata-hari": "通读核对（2026-12-06）：同在一处而已：替她说过一句好话、临别道过谢，不成一段关系（「羡慕她的自由」是编的）",
   "abigail-williams|nezha": "通读核对（2026-12-06）：同处一地而已，事件里看不出两人之间的往来",
+  "abigail-williams|robin-hood": "通读核对（2026-12-06）：同在一处而已：事件里看不出两人之间成型的往来（他是剧团一行里的一人）",
+  "achilles|mandricardo": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "achilles|mash-kyrielight": "通读核对（2026-12-06）：同队而已：两人之间只有一次问答",
+  "achilles|super-orion": "通读核对（2026-12-06）：同船而已：交出铠甲给他做弓是一件事，不成一段关系",
   "adele|caenis": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "adele|caligula": "通读核对（2026-12-06）：同阵而已：事件里看不出两人之间成型的往来",
   "adele|fou": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "adele|miyamoto-musashi": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来（与她弟弟那一对同样处理）",
+  "afu|fuuma-kotarou": "通读核对（2026-12-06）：同住一处：她发现过倒地的他、他找到过被掳的她，各一次，没有成型的往来（「支使他」「同桌吃饭」是编的）",
+  "antonio-salieri|edmond-dantes": "通读核对（2026-12-06）：同为御主身边的复仇者：事件里看不出两人之间成型的往来（「单方面觉得合得来」查不到）",
   "antonio-salieri|taira-no-kagekiyo": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "apollo|fujimaru-ritsuka": "通读核对（2026-12-06）：跟着帕里斯同行的神：他的话是说给众人的，事件里看不出同立香两人之间成型的往来",
+  "apollo|mash-kyrielight": "通读核对（2026-12-06）：跟着帕里斯同行的神：他的话是说给众人的，事件里看不出同玛修两人之间成型的往来",
+  "arash|mash-kyrielight": "通读核对（2026-12-06）：同队而已：事件里看不出两人之间成型的往来（「出猎带着她」是编的）",
   "artoria-caster|habetrot": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来",
   "artoria-caster|red-hare": "通读核对（2026-12-06）：同队而已（坐骑与乘车的人），事件里看不出两人之间的往来",
   "artoria-pendragon-alter|leonardo-da-vinci": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "artoria-pendragon-alter|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "asha|rama": "通读核对（2026-12-06）：当地的孩子与来客中的一人：两人之间只有问名字、复述由伽，没有成型的往来",
+  "ashwatthama|rama": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "ashwatthama|sherlock-holmes": "通读核对（2026-12-06）：先是敌方、后来同阵：事件里看不出两人之间成型的往来（「炸毛」「套话」是编的）",
   "astolfo|fou": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "astolfo|leonardo-da-vinci": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "astolfo|sancho-panza": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "astolfo|scheherazade": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "astolfo|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "astolfo|vlad-iii": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "avicebron|billy-the-kid": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "avicebron|gordolf-musik": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "avicebron|mash-kyrielight": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "avicebron|patxi": "通读核对（2026-12-06）：同队而已：问过他是不是敌人、驳过他一句，不成一段关系（「对魔偶之术心存戒备」是编的）",
   "avicebron|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "bartholomew-roberts|bb": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "bartholomew-roberts|dobrynya-nikitich": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "bartholomew-roberts|gordolf-musik": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "bartholomew-roberts|mandricardo": "通读核对（2026-12-06）：同队而已：事件里看不出两人之间成型的往来",
+  "bartholomew-roberts|nemo": "通读核对（2026-12-06）：两条船各管各的：事件里看不出两人之间成型的往来（「暗暗较劲」是编的）",
+  "bartholomew-roberts|passionlip": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "bartholomew-roberts|percival": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来（「拌嘴」是编的）",
+  "bartholomew-roberts|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "bedivere|fou": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "bedivere|tawara-touta": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来（「添饭」「拍肩」是编的）",
   "bedivere|xuanzang-sanzang": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来",
+  "beowulf|mash-kyrielight": "通读核对（2026-12-06）：先是守关的敌人、后来是另一次现界的同阵者：事件里看不出两人之间成型的往来",
   "billy-the-kid|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "brynhildr|fou": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "brynhildr|leonardo-da-vinci": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间成型的往来",
   "brynhildr|napoleon": "通读核对（2026-12-06）：同队而已；只有一次他照例献殷勤、被她制住，不成一段关系",
+  "caenis|caligula": "通读核对（2026-12-06）：同阵而已：事件里看不出两人之间成型的往来（「拿眼角打量」是编的）",
   "caenis|fou": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "caenis|makarios": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "caligula|makarios": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "caligula|miyamoto-musashi": "通读核对（2026-12-06）：同队而已：除了他在精神攻击里卸下她一把刀的一幕，看不出两人之间成型的往来",
   "caligula|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "charlemagne|kadoc-zemlupus": "通读核对（2026-12-06）：同一支队伍里而已：事件里看不出两人之间成型的往来（救他的是阿纳斯塔西娅的残渣，不是查理曼）",
+  "charlemagne|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "charles-henri-sanson|nezha": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "charlotte-corday|gordolf-musik": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
+  "charlotte-corday|leonardo-da-vinci": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
   "charlotte-corday|nemo": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
   "charlotte-corday|sherlock-holmes": "通读核对（2026-12-06）：同队而已：除了他当场追问她的来历一幕，看不出两人之间成型的往来",
+  "chen-gong|leonardo-da-vinci": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "chen-gong|mash-kyrielight": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "chevalier-deon|fou": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "chevalier-deon|leonardo-da-vinci": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间的往来（「暗自皱眉」「调侃」是编的）",
+  "christopher-columbus|fou": "通读核对（2026-12-06）：芙芙只是在场；事件里看不出成型的往来",
+  "ciel|hakuno-kishinami": "通读核对（2026-12-06）：同阵而已：问过一次真祖的事、否决过一次他的提议，不成一段关系",
+  "ciel|mash-kyrielight": "通读核对（2026-12-06）：同阵而已：记下的事是各自在队伍里的位置（教做咖喱面包是一件事，不成关系）",
   "circe|mata-hari": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "circe|nezha": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "cu-chulainn|leonardo-da-vinci": "通读核对（2026-12-06）：同行而已：他带路、报敌情是对众人说的，事件里看不出两人之间成型的往来",
+  "cu-chulainn|senji-muramasa": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "dante-alighieri|kirei-kotomine": "通读核对（2026-12-06）：辩护方与控方：法庭上各在一边（同莫里亚蒂那一对）；委托是向事务所众人提的，事件里看不出两人之间成型的往来",
   "dante-alighieri|metatron-jeanne-sloth": "通读核对（2026-12-06）：同住一栋公寓、同队而已，事件里看不出两人之间成型的往来（同莫里亚蒂与舍监那一对）",
   "dobrynya-nikitich|mash-kyrielight": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "dobrynya-nikitich|passionlip": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "dobrynya-nikitich|percival": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "don-quixote|gordolf-musik": "通读核对（2026-12-06）：隔着通讯同处一方：事件里看不出两人之间成型的往来（「冷嘲热讽」是编的）",
+  "don-quixote|kadoc-zemlupus": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "don-quixote|sherlock-holmes": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来（「总觉得矮一头」是编的）",
   "don-quixote|vlad-iii": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "duryodhana|rani-xii": "通读核对（2026-12-06）：参加者一方的从者与监督者：他质疑过她一句，别的话是对众人说的，不成一段关系",
+  "duryodhana|sakura": "通读核对（2026-12-06）：同阵而已：他出言不逊是对美杜莎，事件里看不出同樱两人之间成型的往来",
+  "elizabeth-bathory|helena-blavatsky": "通读核对（2026-12-06）：同编在北军而已：事件里看不出两人之间成型的往来",
   "elizabeth-bathory|nightingale": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
   "elizabeth-bathory|rama": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "elizabeth-bathory|roman-archaman": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "elizabeth-bathory|thomas-edison": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "europa|sherlock-holmes": "通读核对（2026-12-06）：同阵而已：事件里看不出两人之间成型的往来（击晕她是她受操控时的一场）",
+  "fangshi|karna": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fangshi|mash-kyrielight": "通读核对（2026-12-06）：同队而已：「宝物般的存在」「玛修亲」在事件里查不到",
+  "fangshi|sherlock-holmes": "通读核对（2026-12-06）：同队共事而已，事件里看不出两人之间成型的往来",
   "fergus-mac-roich|fou": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fergus-mac-roich|leonardo-da-vinci": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间的往来",
+  "fou|ganesha": "通读核对（2026-12-06）：事件里两者没有一处往来（「尾巴扫过脚边」「别靠太近」是编的）",
+  "fou|gerda": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|gordolf-musik": "通读核对（2026-12-06）：只是同在一条船上，「各过各的」，没有往来",
+  "fou|hassan-of-the-cursed-arm": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|jing-ke": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "fou|karna": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|koyanskaya": "通读核对（2026-12-06）：芙芙只是在场；事件里看不出成型的往来",
   "fou|leonardo-da-vinci": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|makarios": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "fou|medusa": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|miyamoto-musashi": "通读核对（2026-12-06）：「各忙各的」，没有往来",
   "fou|mordred": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|muniel": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|napoleon": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "fou|nero-claudius": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|nezha": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|peperoncino": "通读核对（2026-12-06）：芙芙只是在场；事件里看不出成型的往来",
   "fou|rama": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|roman-archaman": "通读核对（2026-12-06）：「早已认识」不对：剧本里罗曼开局当天才第一次见到芙芙；此后也没有往来",
   "fou|sherlock-holmes": "通读核对（2026-12-06）：只是同在一处，「各做各的」，没有往来",
+  "fou|tawara-touta": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fou|xuanzang-sanzang": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "francis-drake|orion": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "francis-drake|roman-archaman": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间的往来（「大笑与无奈提醒」是编的）",
   "fujimaru-ritsuka|heracles": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "fujimaru-ritsuka|nemo-professor": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "fujimaru-ritsuka|prince-of-lanling": "通读核对（2026-12-06）：只在战场上相向（夜袭过一次，被玛修挡下）；后来遇到的是另一次现界的他",
+  "fujimaru-ritsuka|sakura": "通读核对（2026-12-06）：合作一方的御主：致过一次谢，此后睡着，打交道的是美杜莎；事件里看不出同樱两人之间成型的往来",
+  "fujimaru-ritsuka|william-shakespeare": "通读核对（2026-12-06）：随队的从者之一：事件里看不出同立香两人之间成型的往来（新宿的一处是另一次现界的他，被囚时替立香推理过一回）",
   "fuuma-kotarou|senji-muramasa": "通读核对（2026-12-06）：同住一处、同队而已，事件里看不出两人之间的往来",
+  "fuuma-kotarou|tasuke": "通读核对（2026-12-06）：田助是婴孩：同住、被照看而已，谈不上两人之间的往来",
   "ganesha|gordolf-musik": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "ganesha|leonardo-da-vinci": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "ganesha|sherlock-holmes": "通读核对（2026-12-06）：模型写的只是初次见面；同队而已，事件里看不出两人之间的往来",
+  "gareth|habetrot": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "gareth|leonardo-da-vinci": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来",
   "gareth|senji-muramasa": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "geronimo|nightingale": "通读核对（2026-12-06）：同阵而已：事件里看不出两人之间成型的往来（「替她兜住局面」是编的）",
   "gordolf-musik|jason": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "gordolf-musik|lakshmibai": "通读核对（2026-12-06）：所长与入伙的从者：同阵而已，事件里看不出两人之间成型的往来（「拿误会刺他」「没追出来」是编的）",
   "gordolf-musik|mandricardo": "通读核对（2026-12-06）：同队而已：除了初见时认错御主的一幕，看不出两人之间成型的往来",
   "gordolf-musik|nemo-marine": "通读核对（2026-12-06）：同舰而已，事件里看不出两人之间成型的往来（「分不清谁是谁」是编的）",
   "gordolf-musik|nemo-professor": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "gordolf-musik|nezha": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
   "gordolf-musik|rama": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "gordolf-musik|super-orion": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "gordolf-musik|tepeu": "通读核对（2026-12-06）：所长与同车的向导：同队而已，事件里看不出两人之间成型的往来（「擅自断后」「先骂后松口气」是编的）",
+  "habetrot|kadoc-zemlupus": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "habetrot|kirei-kotomine": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "habetrot|kukulkan": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "habetrot|nemo-marine": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "habetrot|nitocris": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "habetrot|senji-muramasa": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "habetrot|u-olga-marie": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "hakuno-kishinami|passionlip": "通读核对（2026-12-06）：同队而已：事件里看不出两人之间成型的往来（「健身房大哥哥口气」「放慢脚步」是编的）",
+  "hassan-of-hundred-faces|mash-kyrielight": "通读核对（2026-12-06）：先是交手的敌人、后来同阵：事件里看不出两人之间成型的往来",
+  "hassan-of-serenity|mash-kyrielight": "通读核对（2026-12-06）：同队而已：事件里看不出两人之间成型的往来（「隔着几步」「递酒」是编的）",
   "hassan-of-the-cursed-arm|roman-archaman": "通读核对（2026-12-06）：只隔着通讯同处一队，偶有问答，事件里看不出两人之间成型的往来",
+  "hassan-of-the-cursed-arm|tawara-touta": "通读核对（2026-12-06）：同阵而已：事件里看不出两人之间成型的往来（「咒腕阁下」「米饭款待」查不到）",
   "hassan-of-the-shining-star|jeanne-alter": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "hassan-of-the-shining-star|taira-no-kagekiyo": "通读核对（2026-12-06）：同队而已：配合进攻、分头行动，事件里看不出两人之间成型的往来",
+  "heracles|mash-kyrielight": "通读核对（2026-12-06）：只在战场上相向（两处是两次现界的他），没有往来；同立香那一对",
+  "hinako-akuta|leonardo-da-vinci": "通读核对（2026-12-06）：敌方的御主与隔着通讯的技术顾问：只在战场上相向，事件里看不出两人之间成型的往来",
+  "hinako-akuta|mash-kyrielight": "通读核对（2026-12-06）：敌方的御主与盾兵：只在战场上相向，事件里看不出两人之间成型的往来",
   "ishtar|jaguar-man": "通读核对（2026-12-06）：同阵而已，事件里看不出两人之间成型的往来（「罚站看热闹」不成关系）",
   "ishtar|medusa": "通读核对（2026-12-06）：交过手，后来同阵；事件里看不出两人之间成型的往来",
   "ishtar|merlin": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "ishtar|roman-archaman": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "jaguar-man|roman-archaman": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间成型的往来",
+  "james-moriarty|kirei-kotomine": "通读核对（2026-12-06）：检察官与辩护方的律师：法庭上各在一边；委托是向事务所众人提的，事件里看不出两人之间成型的往来",
   "james-moriarty|metatron-jeanne": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "james-moriarty|metatron-jeanne-sloth": "通读核对（2026-12-06）：「几乎不交谈」，没有往来",
   "jason|nemo": "通读核对（2026-12-06）：同一支船队而已，事件里看不出两人之间成型的往来（「各执一端」是编的）",
+  "jason|paris": "通读核对（2026-12-06）：同船而已：事件里看不出两人之间成型的往来（「帕里斯亲」「伊阿宋阁下」事件里查不到，试炼也不是他给的）",
   "jason|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "jason|super-orion": "通读核对（2026-12-06）：同船而已：记下的事都是各自在队伍里的位置，看不出两人之间的往来（「互相拆台」是编的）",
   "jeanne-alter|leonardo-da-vinci": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间成型的往来",
   "jeanne-darc|roman-archaman": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间成型的往来",
+  "jekyll-hyde|mash-kyrielight": "通读核对（2026-12-06）：同立香那一对里的一行人之一：她同他没有另外的往来（「杰基尔先生」查不到）",
+  "jekyll-hyde|roman-archaman": "通读核对（2026-12-06）：当地的协力者与隔着通讯的指挥：问答情报而已，事件里看不出两人之间成型的往来",
+  "jing-ke|leonardo-da-vinci": "通读核对（2026-12-06）：应召的从者与隔着通讯的技术顾问：同队而已（「葡萄糖和注射器」「嫌她啰嗦」是编的）",
   "jing-ke|mordred": "通读核对（2026-12-06）：一同应召、同队而已，事件里看不出两人之间成型的往来（「争执几句」是编的）",
   "jing-ke|sherlock-holmes": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
+  "kadoc-zemlupus|muniel": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "kadoc-zemlupus|nemo": "通读核对（2026-12-06）：同舰而已：记下的事都是各自在作战里的位置",
+  "kadoc-zemlupus|sancho-panza": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "kama|rani-xii": "通读核对（2026-12-06）：参加者一方的从者与监督者：话是对众人说的，事件里看不出两人之间成型的往来",
+  "kama|sakura": "通读核对（2026-12-06）：同阵而已：事件里看不出两人之间成型的往来",
   "karna|leonardo-da-vinci": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
   "karna|sherlock-holmes": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来（「试探」「救命恩人」是编的）",
+  "kato-danzou|medea-lily": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "kato-danzou|senji-muramasa": "通读核对（2026-12-06）：同队而已：同桌换过情报、追问过他一句，不成一段关系",
+  "kirei-kotomine|metatron-jeanne": "通读核对（2026-12-06）：法庭上各有位置；他参战时被她宣布同罪。事件里看不出两人之间成型的往来",
   "kirei-kotomine|tepeu": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来（「直死之魔眼」是编的）",
+  "koyanskaya|tepeu": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "lakshmibai|leonardo-da-vinci": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
   "leonardo-da-vinci|mordred": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来（「嫌啰嗦」「嫌毛躁」是编的）",
   "leonardo-da-vinci|muniel": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "leonardo-da-vinci|napoleon": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "leonardo-da-vinci|nemo-marine": "通读核对（2026-12-06）：同舰的顾问与水兵：发令、应答而已，看不出成型的往来",
+  "leonardo-da-vinci|nemo-professor": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "leonardo-da-vinci|nitocris": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "leonardo-da-vinci|percival": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "leonardo-da-vinci|rama": "通读核对（2026-12-06）：隔着通讯同处一队而已，事件里看不出两人之间成型的往来（同迦尔纳、拉克什米·芭伊与她的那两对）",
   "leonardo-da-vinci|red-hare": "通读核对（2026-12-06）：同队而已（坐骑与乘车的人），事件里看不出两人之间的往来",
+  "leonardo-da-vinci|scheherazade": "通读核对（2026-12-06）：隔着通讯：追问、点破她的打算，是对敌人的事，看不出两人之间成型的往来",
   "leonardo-da-vinci|senji-muramasa": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "leonardo-da-vinci|sigurd": "通读核对（2026-12-06）：隔着通讯：先是要提防的敌人，后来是临时的同盟者，事件里看不出两人之间成型的往来",
+  "leonardo-da-vinci|tristan": "通读核对（2026-12-06）：同队而已：事件里看不出两人之间成型的往来（「私下交心」是编的）",
+  "lilith|metatron-jeanne-sloth": "通读核对（2026-12-06）：同住一栋公寓、同队而已，事件里看不出两人之间成型的往来",
   "makarios|miyamoto-musashi": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "mandricardo|nemo": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
+  "mandricardo|paris": "通读核对（2026-12-06）：同队而已：问过一次赫克托耳的事，看不出两人之间成型的往来",
   "mandricardo|sherlock-holmes": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来",
   "mandricardo|super-orion": "通读核对（2026-12-06）：同船而已：记下的事都是各自在队伍里的位置",
   "marie-antoinette|mash-kyrielight": "通读核对（2026-12-06）：同队而已：记下的事都是各自在队伍里的位置（「逗她」「脸红」是编的）",
   "mash-kyrielight|mata-hari": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "mash-kyrielight|nemo-professor": "通读核对（2026-12-06）：同舰而已，事件里看不出两人之间成型的往来（「护卫与参谋」是编的）",
+  "mash-kyrielight|orion": "通读核对（2026-12-06）：同队而已：记下的事都是各自在队伍里的位置",
+  "mash-kyrielight|paris": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "mash-kyrielight|red-hare": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "mash-kyrielight|spartacus": "通读核对（2026-12-06）：模型自己也写「几乎没有单独互动」：同队而已",
+  "mash-kyrielight|valkyrie": "通读核对（2026-12-06）：只在战场上相向，没有往来",
+  "mash-kyrielight|vlad-iii": "通读核对（2026-12-06）：先是狂化的敌人，后来是另一次现界的同阵者、隔着通讯：事件里看不出两人之间成型的往来",
+  "mash-kyrielight|wakchan": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "mash-kyrielight|william-shakespeare": "通读核对（2026-12-06）：随队的从者之一：事件里看不出同玛修两人之间成型的往来（同立香那一对）",
   "mata-hari|nezha": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "mata-hari|robin-hood": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "medea-lily|sakata-kintoki": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "medusa|roman-archaman": "通读核对（2026-12-06）：只隔着通讯同处一队：他播报，她几乎不回应，事件里看不出两人之间成型的往来",
+  "merlin|siduri": "通读核对（2026-12-06）：王身边的两个人：同在一处而已，事件里看不出两人之间成型的往来",
+  "mordred|nezha": "通读核对（2026-12-06）：一同应召、同队而已，事件里看不出两人之间成型的往来（「比谁更反叛」是编的）",
   "mordred|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "mordred|spartacus": "通读核对（2026-12-06）：一同应召、同队：追过一次出走的他，不成一段关系",
+  "muniel|nemo-marine": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "muniel|sion-eltnam-sokaris": "通读核对（2026-12-06）：同在一处而已，事件里看不出两人之间的往来",
+  "napoleon|sigurd": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "nemo-marine|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "nemo|sherlock-holmes": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "nemo|super-orion": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "nezha|rama": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "nezha|sherlock-holmes": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来",
+  "passionlip|percival": "通读核对（2026-12-06）：同阵而已：事件里看不出两人之间成型的往来（「电梯里各站一角」是编的）",
   "percival|senji-muramasa": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来（「汇报时有所隐去」「看破不说破」是编的）",
   "quetzalcoatl|roman-archaman": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间的往来（「互相打趣」是编的）",
   "rama|roman-archaman": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "rama|sherlock-holmes": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间成型的往来（同迦尔纳、荆轲、曼迪卡尔多与他的那几对）",
+  "raum|robin-hood": "通读核对（2026-12-06）：借住的剧团一员与房东：他的话是对众人说的，事件里看不出两人之间成型的往来",
   "red-hare|senji-muramasa": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "roland|sancho-panza": "通读核对（2026-12-06）：同属一个界域：分派、领命而已，事件里看不出两人之间成型的往来（「不肯先服软」是编的）",
+  "roman-archaman|siduri": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
+  "roman-archaman|tawara-touta": "通读核对（2026-12-06）：隔着通讯同处一队，事件里看不出两人之间成型的往来",
   "roman-archaman|xuanzang-sanzang": "通读核对（2026-12-06）：只隔着通讯同处一队，事件里看不出两人之间成型的往来",
+  "sakura|sion-eltnam-sokaris": "通读核对（2026-12-06）：合作一方的御主：致过一次谢，此后睡着，打交道的是美杜莎；事件里看不出两人之间成型的往来",
+  "sherlock-holmes|super-orion": "通读核对（2026-12-06）：读过两人共同的事件，没有成型的往来（生成器也判断没有）",
   "sherlock-holmes|vlad-iii": "通读核对（2026-12-06）：同队而已，事件里看不出两人之间的往来（「嫌他卖关子」没有出处）"
  },
  "orphans": {
@@ -14916,6 +17192,14 @@
   "kirei-kotomine|u-olga-marie": {
    "言峰绮礼在拉斯普京的意志离去后，仍以这副肉体与人格作为『异星之神』的使徒继续行动，对U－奥尔加玛丽保持使徒的立场。": {
     "accepted": "说的是他自己的来历，不是两人之间的事"
+   }
+  },
+  "minamoto-no-raiko|shuten-douji": {
+   "赖光生前奉朝廷之命率赖光四天王讨伐大江山的酒吞童子，以毒酒设宴将其斩首。": {
+    "accepted": "生前讨伐的旧事，包里没有哪件两人共同的事件写它；两处遇到的一处是被重组的英灵剑豪，一处是那以前活着的两人"
+   },
+   "酒吞童子被斩下的首级仍向赖光发动攻击，赖光由此与她结下生死之怨。": {
+    "accepted": "生前讨伐的旧事，包里没有哪件两人共同的事件写它；两处遇到的一处是被重组的英灵剑豪，一处是那以前活着的两人"
    }
   }
  }
