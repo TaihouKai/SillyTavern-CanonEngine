@@ -31,6 +31,7 @@ person, and stays fixed on a rebuild.
                                                           its name and aliases become aliases there
                        | {"drop": true}                   no entity at all (a place "茵蒂克丝（地点）")
                        | {"name", "kind", "description", "aliases_drop": [...], "aliases_add": [...]}
+                                                          (a dropped alias stays dropped when a merge brings it over)
                        | {"new": true, "name", "kind", "description", "aliases_add"?}   one the summaries never made:
                                                           told under another's name (an Alter split off a servant, who
                                                           then fights her). Added before the impacts are applied
@@ -374,7 +375,10 @@ def apply(pack, rv, rep=None, people=False):
         for t in c.get('texts') or []:
             if not _replace(_event_texts(e), t['old'], t['new']):
                 miss.append(f'events.{eid}.texts：「{t["old"]}」没找到')
-    # entities: edits, then merges and drops (references move over the whole pack)
+    # entities: edits, then merges and drops (references move over the whole pack). An alias dropped here stays
+    # dropped when a merge would bring it back as the merged entity's name (live, fgo-cn: 「牢房」 merged into
+    # 丹佛城塞 left its name there, and the drop was reported as not found)
+    dropped = {}
     for i, c in sorted((rv.get('entities') or {}).items()):
         ent = ents.get(i)
         if ent is None:
@@ -387,11 +391,8 @@ def apply(pack, rv, rep=None, people=False):
         if c.get('description'):
             ent['static_description'] = c['description']
         al = list(ent.get('aliases') or [])
-        for a in c.get('aliases_drop') or []:
-            if a in al:
-                al.remove(a)
-            else:
-                miss.append(f'entities.{i}.aliases_drop：没有别名「{a}」')
+        dropped[i] = {a: a in al for a in c.get('aliases_drop') or []}
+        al = [a for a in al if a not in dropped[i]]
         al += [a for a in c.get('aliases_add') or [] if a not in al and a != ent['name']]
         ent['aliases'] = [a for a in al if a != ent['name']]
     into = {i: c['merge_into'] for i, c in (rv.get('entities') or {}).items() if c.get('merge_into')}
@@ -411,12 +412,15 @@ def apply(pack, rv, rep=None, people=False):
         src, dst = ents[a], ents[b]
         al = list(dst.get('aliases') or [])
         for n in [src['name'], *(src.get('aliases') or [])]:
-            if n and n != dst['name'] and n not in al:
+            if n in dropped.get(b, {}):
+                dropped[b][n] = True
+            elif n and n != dst['name'] and n not in al:
                 al.append(n)
         dst['aliases'] = al
         for k in ('mind', 'nature'):
             if src.get(k) and not dst.get(k):
                 dst[k] = src[k]
+    miss += [f'entities.{i}.aliases_drop：没有别名「{a}」' for i, d in sorted(dropped.items()) for a, found in d.items() if not found]
     gone = {a: root(a) for a in into if a in ents and root(a) in ents and root(a) != a}
     gone.update({i: None for i in drop if i in ents})
     for a, b in gone.items():

@@ -136,6 +136,19 @@ class CorrectionsTest(unittest.TestCase):
         box = next(x for x in p['entities'] if x['id'] == 'box')
         self.assertEqual((box['name'], box['aliases']), ('箱子', ['盒子']))
 
+    def test_dropped_alias_stays_dropped_through_a_merge(self):
+        # live (fgo-cn): 「牢房」 was merged into 丹佛城塞 and left its name there as an alias; the drop came too early
+        ents = [dict(x) for x in PEOPLE] + [{'id': 'fort', 'name': '丹佛城塞', 'kind': 'place', 'aliases': ['城塞']},
+                                            {'id': 'cell', 'name': '牢房', 'kind': 'place', 'aliases': ['地牢']}]
+        p = pack([ev('a.001.b1', 1, [], ents=['ann'])], ents)
+        rv = {'entities': {'cell': {'merge_into': 'fort'}, 'fort': {'aliases_drop': ['牢房']}}}
+        self.assertEqual(corrections.apply(p, rv), [])
+        self.assertEqual(next(x for x in p['entities'] if x['id'] == 'fort')['aliases'], ['城塞', '地牢'])
+        # a drop that names nothing is still reported
+        p = pack([ev('a.001.b1', 1, [], ents=['ann'])], [dict(x) for x in ents])
+        self.assertEqual(corrections.apply(p, {'entities': {'cell': {'merge_into': 'fort'}, 'fort': {'aliases_drop': ['监狱']}}}),
+                         ['entities.fort.aliases_drop：没有别名「监狱」'])
+
     def test_wordings_everywhere_and_an_empty_part_goes(self):
         e = ev('a.001.b1', 1, [setf('ann', 'knows', '奥莉弗的秘密')], course='奥莉弗来了。')
         e['summary']['aftermath'] = '只是重复。'

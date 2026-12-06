@@ -62337,6 +62337,9 @@
   "w201.016.b3|w201.017.b2": {
    "same": false
   },
+  "w201.016.b3|w201.017.b3": {
+   "same": false
+  },
   "w201.017.b1|w201.018.b1": {
    "same": false
   },
@@ -65022,6 +65025,12 @@
     }
    ],
    "note": "恶之莫里亚蒂是魔神巴力"
+  },
+  "w201.017.b3": {
+   "unlink": [
+    "rama"
+   ],
+   "note": "自称麦克白的是和李尔王一类、照莎士比亚笔下人物做出来的幻影，只是画成罗摩的模样；不是罗摩本人"
   },
   "w201.018.b1": {
    "recast": {
@@ -69940,6 +69949,16 @@
      "entity": "nocnarea",
      "predicate": "knows"
     }
+   ],
+   "texts": [
+    {
+     "old": "奥伯龙以贤者格里姆身份前来",
+     "new": "贤者格里姆前来"
+    },
+    {
+     "old": "奥伯龙（贤者格里姆）",
+     "new": "贤者格里姆"
+    }
    ]
   },
   "w308.036.b2": {
@@ -69952,13 +69971,25 @@
      "entity": "oberon",
      "predicate": "knows"
     }
+   ],
+   "texts": [
+    {
+     "old": "奥伯龙（贤者格里姆）",
+     "new": "贤者格里姆"
+    }
    ]
   },
   "w308.036.b3": {
    "recast": {
     "oberon": "cu-chulainn"
    },
-   "note": "同诺克娜蕾交谈的贤者是格里姆（库·丘林），不是奥伯龙"
+   "note": "同诺克娜蕾交谈的贤者是格里姆（库·丘林），不是奥伯龙",
+   "texts": [
+    {
+     "old": "奥伯龙（贤者格里姆）",
+     "new": "贤者格里姆"
+    }
+   ]
   },
   "w308.037.b1": {
    "recast": {
@@ -76312,6 +76343,9 @@
    "drop": true
   },
   "amakusa-shirou": {
+   "aliases_drop": [
+    "黑幕"
+   ],
    "description": "天草四郎：岛原之乱的少年领袖天草四郎时贞，Ruler。在清算特异点寄宿于炼狱公寓「格拉纳托」，与审判长为敌：让藤丸立香一行收集『圣杯之滴』，并把自己残存的 Ruler 权限转让出去。"
   },
   "amakusa-shirou-2": {
@@ -76330,7 +76364,10 @@
   },
   "amour-karen": {
    "description": "阿摩耳〔卡莲〕：以卡莲·奥尔黛西亚为容器的爱神阿摩耳（丘比特），Ruler；说话带刺的修女。在妖精国自称「巧克力妖精」主持过大赛；在清算特异点是地狱第四圈【贪婪】的管理者，与言峰绮礼有缘。",
-   "name": "阿摩耳〔卡莲〕"
+   "name": "阿摩耳〔卡莲〕",
+   "aliases_drop": [
+    "卡莲〔阿摩耳〔卡莲〕〕"
+   ]
   },
   "amusement-park": {
    "name": "H区",
@@ -76461,10 +76498,17 @@
    "description": "奥林波斯十二机神之一，爱与美的女神：真体的歌声是扭曲灵魂的精神攻击，能让一座城区的人互相残杀。被宙斯烧掉了一面，只听他的命令。"
   },
   "apollo": {
-   "description": "泛人类史的太阳神阿波罗，以一只羊的样子附在帕里斯身边；嘴上轻浮，读得到异闻带诸神的数据。"
+   "description": "泛人类史的太阳神阿波罗，以一只羊的样子附在帕里斯身边；嘴上轻浮，读得到异闻带诸神的数据。",
+   "aliases_drop": [
+    "太阳神"
+   ]
   },
   "appian-way": {
-   "description": "罗马城外的亚壁古道及其旁的丘陵；藤丸立香与玛修转移抵达后在此遇到与联合帝国军交战的尼禄。"
+   "description": "罗马城外的亚壁古道及其旁的丘陵；藤丸立香与玛修转移抵达后在此遇到与联合帝国军交战的尼禄。",
+   "aliases_drop": [
+    "丘陵地带",
+    "丘陵"
+   ]
   },
   "arakawa-east-battlefield": {
    "description": "江户东缘荒川东岸的古战场。"
@@ -76579,7 +76623,11 @@
   },
   "artoria-pendragon-alter": {
    "aliases_drop": [
-    "牛魔王"
+    "牛魔王",
+    "骑士之王",
+    "狂猎",
+    "骑士阁下",
+    "骑士王"
    ],
    "description": "阿尔托莉雅·潘德拉贡〔Alter〕：反转成暴君一面的骑士王，漆黑的 Saber。特异点F里守着大圣杯；在新宿骑摩托救下藤丸立香并与他缔结契约，收留了白犬卡瓦斯Ⅱ世。伦敦魔雾里现界的是手持圣枪 Rhongomyniad 的另一个姿态。"
   },
@@ -76636,7 +76684,9 @@
   "asterios": {
    "aliases_drop": [
     "青牛",
-    "独角兕大王"
+    "独角兕大王",
+    "大家伙",
+    "雷光"
    ],
    "aliases_add": [
     "弥诺陶洛斯"
@@ -76645,6 +76695,11 @@
   "asterios-labyrinth": {
    "name": "弥诺陶洛斯的迷宫",
    "merge_into": "minotaur-labyrinth"
+  },
+  "astolfo": {
+   "aliases_drop": [
+    "可靠福"
+   ]
   },
   "astraea": {
    "description": "希腊的正义与天秤女神，借人的身体现界的拟似从者。拒绝升华成异闻带的神，守在自己的岛上不帮任何一方，只肯用试炼换情报。"
@@ -76893,6 +76948,9 @@
    "name": "BB",
    "aliases_add": [
     "ＢＢ宇宙"
+   ],
+   "aliases_drop": [
+    "委员长"
    ]
   },
   "bb-dubai": {
@@ -76951,6 +77009,11 @@
     "贝德维尔（卢修斯）"
    ]
   },
+  "began": {
+   "aliases_drop": [
+    "牙之氏族』首领贝根"
+   ]
+  },
   "behind-school-building": {
    "name": "拟似东京的高中",
    "merge_into": "campus"
@@ -76965,7 +77028,10 @@
    "description": "本：月球迪拜的ＡＩ，Ｉ区的御主，召唤了爱迪生·Alter；机械化军团的将军，人称本将军。"
   },
   "beni-enma": {
-   "description": "红阎魔：剪舌麻雀的英灵，阎魔亭的老板娘，小个子的剑士，说话带「啾」的口癖。"
+   "description": "红阎魔：剪舌麻雀的英灵，阎魔亭的老板娘，小个子的剑士，说话带「啾」的口癖。",
+   "aliases_drop": [
+    "老板娘"
+   ]
   },
   "beni-enma-alter": {
    "name": "红阎魔",
@@ -76977,6 +77043,12 @@
   },
   "benu-meteorite": {
    "drop": true
+  },
+  "beowulf": {
+   "aliases_drop": [
+    "屠龙",
+    "大将"
+   ]
   },
   "bertuccio": {
    "drop": true
@@ -76996,7 +77068,8 @@
   },
   "billy-the-kid": {
    "aliases_drop": [
-    "比利〔比利小子〕"
+    "比利〔比利小子〕",
+    "霹雳"
    ]
   },
   "biqu-town": {
@@ -77073,7 +77146,8 @@
   "boy": {
    "name": "播种地的少年",
    "aliases_drop": [
-    "无名少年"
+    "无名少年",
+    "反抗者少年"
    ],
    "description": "中国异闻带播种地的村童。跟匕见学识字和李白的诗，把斯巴达克斯当作榜样；知道村外森林里洞窟的位置。"
   },
@@ -77217,6 +77291,11 @@
    "name": "旧迪拜",
    "merge_into": "old-dubai"
   },
+  "caenis": {
+   "aliases_drop": [
+    "僭主"
+   ]
+  },
   "cafeteria": {
    "name": "破神同盟基地",
    "merge_into": "anti-god-alliance-base"
@@ -77249,7 +77328,9 @@
   },
   "caligula": {
    "aliases_drop": [
-    "剧院高级会员〔卡利古拉〕"
+    "剧院高级会员〔卡利古拉〕",
+    "舅父大人",
+    "伯父大人"
    ]
   },
   "calm-deinos": {
@@ -77259,7 +77340,11 @@
    "drop": true
   },
   "camazotz": {
-   "description": "卡玛佐茨：米克特兰的冥界之王，统率蝙蝠与死灵的死神，以第四冥界为巢；本是六百万年前讨伐 ORT 的卡恩王国的人类之王，靠遗忘一切活了下来，兽级的存在。"
+   "description": "卡玛佐茨：米克特兰的冥界之王，统率蝙蝠与死灵的死神，以第四冥界为巢；本是六百万年前讨伐 ORT 的卡恩王国的人类之王，靠遗忘一切活了下来，兽级的存在。",
+   "aliases_drop": [
+    "蝙蝠",
+    "死神"
+   ]
   },
   "cambridge": {
    "drop": true
@@ -77363,7 +77448,10 @@
    "merge_into": "ruins-of-karn"
   },
   "carney": {
-   "description": "通往丹佛路上的小镇与关卡。"
+   "description": "通往丹佛路上的小镇与关卡。",
+   "aliases_drop": [
+    "关卡附近"
+   ]
   },
   "carter-house": {
    "description": "塞勒姆村里卡特的宅子，阿比盖尔的家，藤丸立香一行借宿的地方。"
@@ -77476,7 +77564,10 @@
   },
   "chaldea-control-room": {
    "name": "迦勒底管制室",
-   "description": "迦勒底的中央管制室：安放迦勒底亚斯与灵子筐体，观测特异点、进行灵子转移并指挥作战的核心设施。"
+   "description": "迦勒底的中央管制室：安放迦勒底亚斯与灵子筐体，观测特异点、进行灵子转移并指挥作战的核心设施。",
+   "aliases_drop": [
+    "管制室"
+   ]
   },
   "chaldea-corridor": {
    "description": "迦勒底设施内的走廊。"
@@ -77585,7 +77676,11 @@
    "description": "遥控全部混沌机械兵的大型宝具本体，残骸上刻着「查尔斯·巴贝奇，AD.1888」。"
   },
   "chaos-tide": {
-   "description": "随提亚马特涌上陆地的黑泥之海「混沌之潮」：落入其中的生命会被改造成她的孩子。"
+   "description": "随提亚马特涌上陆地的黑泥之海「混沌之潮」：落入其中的生命会被改造成她的孩子。",
+   "aliases_drop": [
+    "提亚马特上方",
+    "提亚马特脚下"
+   ]
   },
   "charlemagne": {
    "description": "查理曼：传说里的圣骑士王，与史实的卡尔大帝并非一人。在特劳姆先以“西顿”的假名被关在复仇界域的牢里。",
@@ -77608,7 +77703,14 @@
   "charles-babbage": {
    "aliases_drop": [
     "魔术师「B",
-    "B"
+    "B",
+    "叔父大人"
+   ]
+  },
+  "charles-henri-sanson": {
+   "aliases_drop": [
+    "刽子手",
+    "大医生"
    ]
   },
   "charlotte": {
@@ -77691,6 +77793,13 @@
   "chosen-land": {
    "name": "星之内海",
    "merge_into": "inner-sea-of-the-star"
+  },
+  "christopher-columbus": {
+   "aliases_drop": [
+    "Rider先生",
+    "Rider氏",
+    "胡子大叔"
+   ]
   },
   "church-front-battlefield": {
    "name": "警防部分区",
@@ -77834,10 +77943,7 @@
   },
   "countryside-street": {
    "name": "印度异闻带南边的乡间道路",
-   "description": "从迪瓦尔村南下去疫病城镇的乡间路。",
-   "aliases_add": [
-    "乡下街道"
-   ]
+   "description": "从迪瓦尔村南下去疫病城镇的乡间路。"
   },
   "courtroom": {
    "name": "大法庭",
@@ -77886,7 +77992,13 @@
    "merge_into": "detached-palace"
   },
   "cu-chulainn": {
-   "description": "爱尔兰的光之子。序章中以Caster职阶现界于冬木的从者，精通卢恩符文与火焰魔术；第二部第六章以「贤者格里姆」之名出现。"
+   "description": "爱尔兰的光之子。序章中以Caster职阶现界于冬木的从者，精通卢恩符文与火焰魔术；第二部第六章以「贤者格里姆」之名出现。",
+   "aliases_drop": [
+    "蓝色的",
+    "穿着长袍的人",
+    "魔术师的从者",
+    "从者魔术师"
+   ]
   },
   "cu-chulainn-alter": {
    "aliases_drop": [
@@ -78080,10 +78192,10 @@
    "description": "美利坚西部合众国的首都，总统王爱迪生的城塞所在。"
   },
   "denver-fortress": {
-   "aliases_add": [
+   "description": "丹佛的城塞，爱迪生的大本营；地下有能切断魔力供给的牢房。",
+   "aliases_drop": [
     "牢房"
-   ],
-   "description": "丹佛的城塞，爱迪生的大本营；地下有能切断魔力供给的牢房。"
+   ]
   },
   "departure-point": {
    "drop": true
@@ -78235,14 +78347,20 @@
    "drop": true
   },
   "dokyo-castle-town": {
-   "description": "土气城脚下的城下町，繁华得被称作第二江户。"
+   "description": "土气城脚下的城下町，繁华得被称作第二江户。",
+   "aliases_drop": [
+    "城下町"
+   ]
   },
   "domremy": {
    "description": "法兰西东北部的村庄，贞德的故乡；第一特异点中藤丸立香与玛修灵子转移抵达之处。"
   },
   "don-quixote": {
    "description": "游侠骑士堂·吉诃德（阿隆索·吉哈诺），随从是桑丘；在特劳姆的王道界域当卡尔大帝的替身。",
-   "name": "堂·吉诃德"
+   "name": "堂·吉诃德",
+   "aliases_drop": [
+    "老爷"
+   ]
   },
   "donatella": {
    "drop": true
@@ -78336,7 +78454,10 @@
    "drop": true
   },
   "dumuzid": {
-   "description": "杜木兹：苏美尔的牧羊神，自称第三冥界的管理员，以羊的模样跟在埃列什基伽勒身边。"
+   "description": "杜木兹：苏美尔的牧羊神，自称第三冥界的管理员，以羊的模样跟在埃列什基伽勒身边。",
+   "aliases_drop": [
+    "谜之青年"
+   ]
   },
   "dumuzid-cave": {
    "name": "第三冥界索索亚乌基",
@@ -78469,6 +78590,13 @@
    "aliases_add": [
     "岩窟王基督山",
     "覆面的岩窟王"
+   ],
+   "aliases_drop": [
+    "共犯",
+    "叔叔",
+    "传教士",
+    "伴天连",
+    "黑衣从者"
    ]
   },
   "edmond-dantes-2": {
@@ -78531,6 +78659,11 @@
     "伊莉莎"
    ]
   },
+  "elizabeth-bathory": {
+   "aliases_drop": [
+    "偶像"
+   ]
+  },
   "embassy": {
    "name": "迦勒底大使馆",
    "aliases_add": [
@@ -78540,7 +78673,14 @@
   },
   "emiya": {
    "aliases_drop": [
-    "エミヤ"
+    "エミヤ",
+    "从者弓兵"
+   ]
+  },
+  "emiya-alter": {
+   "aliases_drop": [
+    "另一个Archer",
+    "卫宫先生"
    ]
   },
   "emperor-palace": {
@@ -78714,7 +78854,6 @@
    "name": "空想树旋涡",
    "description": "印度异闻带的空想树，立在毒之乳海的对岸。",
    "aliases_add": [
-    "旋涡",
     "印度异闻带的空想树"
    ]
   },
@@ -78741,9 +78880,6 @@
   },
   "farewell-gift": {
    "name": "银之臂",
-   "aliases_add": [
-    "饯别之礼"
-   ],
    "description": "贝德维尔的银色义手，梅林的饯别之礼；实为他没能归还的圣剑誓约胜利之剑，每次使用都燃烧他的灵魂。"
   },
   "farmer-woman-a": {
@@ -78751,6 +78887,11 @@
   },
   "farmland-fairy": {
    "drop": true
+  },
+  "fergus-mac-roich": {
+   "aliases_drop": [
+    "叔父"
+   ]
   },
   "ferris-wheel-area": {
    "name": "拟似东京的御台场",
@@ -78762,10 +78903,7 @@
   },
   "field-camp": {
    "name": "印度异闻带的野营地",
-   "description": "迦勒底一行在印度异闻带赶路途中过夜的营地。",
-   "aliases_add": [
-    "野外营地"
-   ]
+   "description": "迦勒底一行在印度异闻带赶路途中过夜的营地。"
   },
   "field-medical-area": {
    "name": "警防部分区",
@@ -78791,7 +78929,10 @@
     "初代山中老人",
     "王哈桑"
    ],
-   "description": "初代哈桑·萨巴赫，自称「山中老人」的剑士，只斩有违天命之人。第七特异点中以朱苏德拉之名现身。"
+   "description": "初代哈桑·萨巴赫，自称「山中老人」的剑士，只斩有违天命之人。第七特异点中以朱苏德拉之名现身。",
+   "aliases_drop": [
+    "初代"
+   ]
   },
   "first-underworld": {
    "name": "第一冥界特拉特拉乌基",
@@ -78930,7 +79071,8 @@
   "fou": {
    "aliases_drop": [
     "柏拉图",
-    "小狗狗"
+    "小狗狗",
+    "芙"
    ]
   },
   "foul-weather": {
@@ -78970,10 +79112,10 @@
    ]
   },
   "french-commander": {
-   "aliases_add": [
+   "description": "吉尔·德·雷元帅麾下的法军指挥官。",
+   "aliases_drop": [
     "指挥官"
-   ],
-   "description": "吉尔·德·雷元帅麾下的法军指挥官。"
+   ]
   },
   "front-of-flame-hall": {
    "name": "炎之馆",
@@ -79179,6 +79321,11 @@
   "gerda": {
    "description": "北欧异闻带第23村落的少女，快满十三岁。天真开朗，为给发烧的朋友采药独自出村，被藤丸立香和玛修救下。"
   },
+  "geronimo": {
+   "aliases_drop": [
+    "萨满"
+   ]
+  },
   "geryon": {
    "description": "革律翁：『神曲』里驮着但丁飞下第八圈的怪物，在清算特异点是能飞到第九圈的龙种，听喀戎调遣；会说话。",
    "kind": "other"
@@ -79213,7 +79360,11 @@
    "description": "贞德死后堕落的吉尔·德·雷，以Caster职阶现界。第一特异点中用圣杯造出龙之魔女贞德·Alter，辅佐她毁灭法兰西。"
   },
   "gilles-de-rais-saber": {
-   "description": "法兰西元帅、贞德生前的战友。第一特异点中是1431年仍在世的法军统帅，率军对抗龙之魔女；也以Saber职阶现界为从者。"
+   "description": "法兰西元帅、贞德生前的战友。第一特异点中是1431年仍在世的法军统帅，率军对抗龙之魔女；也以Saber职阶现界为从者。",
+   "aliases_drop": [
+    "元帅",
+    "吉尔·德·雷〔吉尔·德·雷（saber）〕"
+   ]
   },
   "girl-in-white": {
    "name": "岸波白野（少女）",
@@ -79281,7 +79432,11 @@
    "drop": true
   },
   "goetia": {
-   "description": "所罗门七十二柱魔神的集合体、寄居在所罗门遗体中的「人理烧却式」；以魔术王之名烧却人类史的人类恶·BeastⅠ。"
+   "description": "所罗门七十二柱魔神的集合体、寄居在所罗门遗体中的「人理烧却式」；以魔术王之名烧却人类史的人类恶·BeastⅠ。",
+   "aliases_drop": [
+    "人类恶",
+    "七十二柱魔神的总称"
+   ]
   },
   "gojo-bridge": {
    "description": "鸭川上的五条大桥；平景清从对岸一路屠戮源氏到这里。"
@@ -79376,7 +79531,6 @@
    "description": "圣杯短剑：天草四郎用七滴『圣杯之滴』炼成的无刃无尖的仪式短剑，附着他让出的Ruler权限：拿着它不受「禁止战斗」的法则限制，能往来天堂、炼狱、地狱三界，能展开结界，还能把格拉纳托整栋搬过来。",
    "name": "圣杯短剑",
    "aliases_add": [
-    "短剑",
     "可往来三界的短剑"
    ]
   },
@@ -79500,7 +79654,6 @@
    "description": "大法庭：清算特异点的中心，审判长梅塔特隆·贞德审判人类的法庭，在炼狱的尽头，门前由阿育王把守。",
    "name": "大法庭",
    "aliases_add": [
-    "法庭",
     "大法庭之门"
    ]
   },
@@ -79533,16 +79686,16 @@
   },
   "great-labyrinth": {
    "name": "珀耳塞伊斯岛的大迷宫",
-   "aliases_add": [
-    "大迷宫"
-   ],
    "description": "珀耳塞伊斯岛上弥诺陶洛斯待过的大迷宫，怪物早就不在了；最深处是赫淮斯托斯的锻造单元。"
   },
   "great-plains": {
    "description": "大平原：奇琴伊察外的平原，隔在奇琴伊察的树海与奥塞洛特尔的地盘之间。"
   },
   "great-temple": {
-   "description": "太阳王奥斯曼狄斯随埃及领土一同带来的光辉大复合神殿，他的宝座所在。"
+   "description": "太阳王奥斯曼狄斯随埃及领土一同带来的光辉大复合神殿，他的宝座所在。",
+   "aliases_drop": [
+    "奥斯曼狄斯处"
+   ]
   },
   "great-temple-passage": {
    "merge_into": "great-temple"
@@ -79663,6 +79816,11 @@
    "name": "奥林波斯·外缘部空中庭园",
    "merge_into": "olympus-outer-sky-garden"
   },
+  "hans-christian-andersen": {
+   "aliases_drop": [
+    "臭小鬼"
+   ]
+  },
   "happy-looking-dinos": {
    "drop": true
   },
@@ -79678,6 +79836,11 @@
     "山中老人之一"
    ]
   },
+  "hassan-of-the-cursed-arm": {
+   "aliases_drop": [
+    "哈桑先生"
+   ]
+  },
   "hassan-of-the-shining-star": {
    "description": "耀星哈桑：Assassin，历代山中老人之一，戴面具的年轻刺客。受人理召唤现界于藤丸立香内心的特异点拟似东京，先是冷眼审视这位御主，后来当他的护卫，最后缔结临时契约；因召唤错位，在那之前就先在 Storm Border 上现过界。",
    "aliases_drop": [
@@ -79685,7 +79848,8 @@
     "第一位转学生",
     "新面孔",
     "转学生一号哈桑",
-    "人理的英灵"
+    "人理的英灵",
+    "哈桑"
    ]
   },
   "hassan-three": {
@@ -79776,6 +79940,12 @@
     "赫淮斯托斯神殿"
    ],
    "description": "戴摩斯岛上锻造神赫淮斯托斯的神殿：先行的从者们在这里留下了全息记录，赫淮斯托斯残存的自动应答也在这里。"
+  },
+  "heracles": {
+   "aliases_drop": [
+    "天灾",
+    "大英灵"
+   ]
   },
   "heracles-island": {
    "description": "亚特兰蒂斯海上的岛，伊阿宋和德雷克落脚的地方；岛民盼着被奥林波斯选去当兵。"
@@ -79891,10 +80061,12 @@
   },
   "holy-city-main-gate": {
    "aliases_add": [
-    "卡美洛正门",
     "圣都西侧城墙"
    ],
-   "description": "圣都的正门与门前的荒野；每月的圣拔在此举行，决战时山之民与神兽的联军由此攻城。"
+   "description": "圣都的正门与门前的荒野；每月的圣拔在此举行，决战时山之民与神兽的联军由此攻城。",
+   "aliases_drop": [
+    "卡美洛正门"
+   ]
   },
   "holy-city-place": {
    "name": "圣都",
@@ -79906,10 +80078,12 @@
   },
   "holy-city-royal-castle": {
    "aliases_add": [
-    "王城",
     "圣都王座"
    ],
-   "description": "圣都中央狮子王的王城与王座之间。"
+   "description": "圣都中央狮子王的王城与王座之间。",
+   "aliases_drop": [
+    "王城"
+   ]
   },
   "holy-city-soldier-a": {
    "drop": true
@@ -79973,7 +80147,10 @@
    "description": "大江山的大鬼，守在鬼宫殿门前，听茨木童子差遣。"
   },
   "hozon-in-inshun": {
-   "description": "宝藏院流枪术的达人，僧人。在下总国以 Lancer 现界，被 Caster Limbo 改造灵基、埋入一切鏖杀之宿业，成了第七骑英灵剑豪 Lancer Purgatorio。"
+   "description": "宝藏院流枪术的达人，僧人。在下总国以 Lancer 现界，被 Caster Limbo 改造灵基、埋入一切鏖杀之宿业，成了第七骑英灵剑豪 Lancer Purgatorio。",
+   "aliases_drop": [
+    "和尚大人"
+   ]
   },
   "huitzilopochtli": {
    "name": "特诺奇蒂特兰",
@@ -80122,7 +80299,9 @@
   },
   "ishtar": {
    "aliases_drop": [
-    "不知名小姐"
+    "不知名小姐",
+    "都市神",
+    "战争女神"
    ],
    "description": "美索不达米亚的金星女神、乌鲁克的都市神；借乌鲁克巫女的身体以拟似从者之姿现界。"
   },
@@ -80133,10 +80312,10 @@
    "merge_into": "archipelago-waters"
   },
   "island-of-form": {
-   "aliases_add": [
+   "description": "地中海上的岛屿，女神斯忒诺现界之地；岸边洞窟里有她设下的考验。",
+   "aliases_drop": [
     "海岸洞窟"
-   ],
-   "description": "地中海上的岛屿，女神斯忒诺现界之地；岸边洞窟里有她设下的考验。"
+   ]
   },
   "istauki": {
    "name": "第二冥界伊斯塔乌基",
@@ -80162,7 +80341,8 @@
   "jaguar-man": {
    "aliases_drop": [
     "老虎",
-    "豹子"
+    "豹子",
+    "美洲豹"
    ]
   },
   "james-moriarty": {
@@ -80172,7 +80352,10 @@
     "莫里亚蒂（恶）",
     "詹姆斯·莫里亚蒂（恶）",
     "名流A/B/C",
-    "首领"
+    "首领",
+    "猎人",
+    "爹地",
+    "Archer先生"
    ],
    "description": "詹姆斯·莫里亚蒂：数学教授出身的「犯罪界的拿破仑」，福尔摩斯的宿敌。在新宿是与幻灵「魔弹射手」融合的新宿的Archer：抹去自己的记忆，以善的一面协助藤丸立香，其实整个新宿都是他的布局，被指证为犯人后败北。在特劳姆与清算特异点现界的是年轻时的他（Ruler）：特劳姆里自称「异星的使徒」，后来给迦勒底带路；清算特异点里没有这些记忆，在炼狱与但丁合开「M&D律师事务所」当辩护人。"
   },
@@ -80209,6 +80392,11 @@
   "jeanne-alter-summoning-site": {
    "merge_into": "dragon-witch-lair"
   },
+  "jeanne-darc": {
+   "aliases_drop": [
+    "少女阁下"
+   ]
+  },
   "jeanne-darc-swimsuit": {
    "description": "贞德（泳装）：以Archer职阶现界的泳装贞德。在月球迪拜是A区的MoonCancer「海之大天使」，推「让地球的十成化为海洋」的运动；后来不见了，都说是主动被遣返、退了选。",
    "aliases_add": [
@@ -80222,7 +80410,10 @@
    "aliases_add": [
     "杰基尔的藏身处"
    ],
-   "description": "亨利·杰基尔在伦敦的公寓，一行在第四特异点的据点；室内的灵脉上建有召唤阵。"
+   "description": "亨利·杰基尔在伦敦的公寓，一行在第四特异点的据点；室内的灵脉上建有召唤阵。",
+   "aliases_drop": [
+    "公寓"
+   ]
   },
   "jekyll-hideout": {
    "merge_into": "jekyll-apartment"
@@ -80262,7 +80453,10 @@
    "description": "播种地去安康路上的原野。"
   },
   "joan": {
-   "description": "女教皇若安：被从历史中否定的传说里的女教皇，复权界域奉她为教皇；本人并不想向泛人类史复仇。"
+   "description": "女教皇若安：被从历史中否定的传说里的女教皇，复权界域奉她为教皇；本人并不想向泛人类史复仇。",
+   "aliases_drop": [
+    "教皇"
+   ]
   },
   "john-the-baptist": {
    "drop": true
@@ -80274,10 +80468,6 @@
   },
   "jungle": {
    "name": "南方密林",
-   "aliases_add": [
-    "丛林",
-    "密林"
-   ],
    "description": "魁札尔·科亚特尔降临后覆盖美索不达米亚南部的密林，乌尔与埃里都在其中。"
   },
   "junrei-hut": {
@@ -80308,7 +80498,10 @@
    "description": "卡多克·泽姆露普斯：原迦勒底A组的御主、隐匿者之一，负责俄罗斯异闻带，从者是皇女阿纳斯塔西娅。奥林波斯之后被迦勒底收容；自特劳姆起戴着阿特拉斯院的项圈随藤丸立香出任务，成了同伴。"
   },
   "kama": {
-   "description": "迦摩：印度的爱神，又是堕落的魔王，以 Assassin 职阶现界的迦勒底从者；嘴上说不工作，却总陪在御主身边。"
+   "description": "迦摩：印度的爱神，又是堕落的魔王，以 Assassin 职阶现界的迦勒底从者；嘴上说不工作，却总陪在御主身边。",
+   "aliases_drop": [
+    "魔王"
+   ]
   },
   "kami-no-kyosho": {
    "description": "阿周那与神将、Limbo 所在的地方。"
@@ -80364,8 +80557,7 @@
    "name": "警防部分区",
    "aliases_add": [
     "警防部",
-    "警防部本部",
-    "中央区域"
+    "警防部本部"
    ]
   },
   "keijo": {
@@ -80380,7 +80572,10 @@
    "drop": true
   },
   "kiara-sesshouin": {
-   "description": "瞑生院祈荒：魔性菩萨，Alterego。在月球迪拜趁海之大天使不见占了A区当MoonCancer，以万色悠滞与梦里的不死笼络ＡＩ市民。"
+   "description": "瞑生院祈荒：魔性菩萨，Alterego。在月球迪拜趁海之大天使不见占了A区当MoonCancer，以万色悠滞与梦里的不死笼络ＡＩ市民。",
+   "aliases_drop": [
+    "菩萨"
+   ]
   },
   "kickball-arena": {
    "name": "奇琴伊察",
@@ -80411,7 +80606,10 @@
    "drop": true
   },
   "kingprotea": {
-   "description": "Kingprotea：樱系的高阶 AI 从者，会不断巨大化的少女，渴望被爱。"
+   "description": "Kingprotea：樱系的高阶 AI 从者，会不断巨大化的少女，渴望被爱。",
+   "aliases_drop": [
+    "Kingprotea？"
+   ]
   },
   "kingprotea-alter": {
    "name": "Kingprotea",
@@ -80450,10 +80648,20 @@
    "description": "以恩奇都的遗体为躯壳、自认提亚马特之子的「新人类原型」，最初自称恩奇都行事；三女神同盟的调解人，为魔术王效力。"
   },
   "kirei-kotomine": {
-   "description": "圣堂教会的神父。在这里是异星之神的使徒：格里戈里·拉斯普京的灵基附在他的肉体上成了拟似从者，在俄罗斯异闻带自称枢机主教马彻利斯；拉斯普京如愿离去后，仍用这副肉体与人格行动。"
+   "description": "圣堂教会的神父。在这里是异星之神的使徒：格里戈里·拉斯普京的灵基附在他的肉体上成了拟似从者，在俄罗斯异闻带自称枢机主教马彻利斯；拉斯普京如愿离去后，仍用这副肉体与人格行动。",
+   "aliases_drop": [
+    "检察官",
+    "神父先生",
+    "管家"
+   ]
   },
   "kirschtaria-father": {
    "drop": true
+  },
+  "kirschtaria-wodime": {
+   "aliases_drop": [
+    "黄毛小子"
+   ]
   },
   "kiyohara-munenobu": {
    "drop": true
@@ -80539,6 +80747,11 @@
   },
   "labyrinth-map-intel": {
    "drop": true
+  },
+  "ladon": {
+   "aliases_drop": [
+    "魔龙"
+   ]
   },
   "lahmu": {
    "aliases_drop": [
@@ -80633,7 +80846,10 @@
     "船内导航",
     "广播语音",
     "村里老头",
-    "村里老太"
+    "村里老太",
+    "Ｅ－Ⅵ号",
+    "技术顾问",
+    "司令官代理"
    ],
    "aliases_add": [
     "莱昂纳多·达·芬奇（Caster）",
@@ -80655,7 +80871,8 @@
   },
   "lev-lainur-flauros": {
    "aliases_drop": [
-    "海魔佛钮司"
+    "海魔佛钮司",
+    "宫廷魔术师"
    ],
    "description": "雷夫·莱诺尔·佛劳洛斯：迦勒底的教授，近未来观测透镜·示巴的发明者，负责灵子转移的准备。实为魔神柱佛劳洛斯：炸毁管制室、害死奥尔加玛丽的元凶，替魔术王办事。"
   },
@@ -80687,7 +80904,9 @@
     "芦屋道满_上半身剪影",
     "主人",
     "僧侣",
-    "邪魔外道"
+    "邪魔外道",
+    "安倍晴明（自称）",
+    "蕃神"
    ]
   },
   "lion-king": {
@@ -80735,7 +80954,11 @@
    "merge_into": "londinium"
   },
   "london": {
-   "description": "第四特异点（1888年）的伦敦城区，被致死的魔雾笼罩；雾中有自动人偶、人造生命体与混沌机械兵横行。"
+   "description": "第四特异点（1888年）的伦敦城区，被致死的魔雾笼罩；雾中有自动人偶、人造生命体与混沌机械兵横行。",
+   "aliases_drop": [
+    "公寓附近的小巷",
+    "浓雾中的某处"
+   ]
   },
   "london-city": {
    "merge_into": "london"
@@ -80751,7 +80974,8 @@
   },
   "long-sword-swordsman": {
    "aliases_drop": [
-    "浪人"
+    "浪人",
+    "食素隐士"
    ],
    "description": "妖术师在常陆的山上捡回的无名浪人，留在身边当护卫，背着晒衣杆般的长刀，自称只吃素。自报佐佐木小次郎之名，以燕返为绝技；既非英灵也非英灵剑豪。"
   },
@@ -80779,7 +81003,8 @@
   "lu-bu": {
    "aliases_drop": [
     "吕布〔虎狼〕",
-    "白马"
+    "白马",
+    "虎狼"
    ]
   },
   "lubbock": {
@@ -80851,6 +81076,9 @@
    "aliases_add": [
     "Caster的御主",
     "构筑部首席AI"
+   ],
+   "aliases_drop": [
+    "魔术师的御主"
    ]
   },
   "machiri-hideout": {
@@ -80941,6 +81169,11 @@
     "学生会长"
    ]
   },
+  "marie-antoinette": {
+   "aliases_drop": [
+    "王后殿下"
+   ]
+  },
   "marie-antoinette-alter": {
    "description": "玛丽·安托瓦内特〔Alter〕：第四试炼「绝望王权」，复仇者模样的王后。在拟似东京化名学生会长飞羽野玛丽接近藤丸立香、煽动萨列里；被卡利奥斯特罗从背后刺穿，后来反被藤丸立香从影中唤出，救了他一命。"
   },
@@ -80981,6 +81214,23 @@
   },
   "mash-dream": {
    "drop": true
+  },
+  "mash-kyrielight": {
+   "aliases_drop": [
+    "弗兰小姐（误称，见下）",
+    "玛修（制服）",
+    "女士",
+    "女孩",
+    "大姐姐",
+    "混杂品",
+    "王妃殿下",
+    "奥特瑙斯",
+    "旁白玛修",
+    "最后堡垒",
+    "我的女士",
+    "黑色的『预言之子",
+    "妖精骑士〔玛修·基列莱特（shielder）〕"
+   ]
   },
   "mash-room": {
    "drop": true
@@ -81033,6 +81283,12 @@
     "美狄亚《玛塔·哈丽》"
    ]
   },
+  "medea-lily": {
+   "aliases_drop": [
+    "美狄亚小姐",
+    "术者小姐"
+   ]
+  },
   "medea-mystic-code-and-island-intel": {
    "drop": true
   },
@@ -81040,7 +81296,11 @@
    "drop": true
   },
   "mediolanum": {
-   "description": "意大利北部的城市（今米兰）；尼禄军远征高卢途中经过，在路上遇袭。"
+   "description": "意大利北部的城市（今米兰）；尼禄军远征高卢途中经过，在路上遇袭。",
+   "aliases_drop": [
+    "行军途中的战场",
+    "梅迪奥兰至行军途中的道路"
+   ]
   },
   "mediolanum-march-road": {
    "merge_into": "mediolanum"
@@ -81052,7 +81312,8 @@
     "美杜莎（lancer）",
     "美杜莎〔lancer〕",
     "幼女",
-    "萝莉"
+    "萝莉",
+    "Assassin小姐"
    ],
    "description": "美杜莎：戈耳工三姊妹的小妹。第七特异点里是以「安娜」之名同行的幼小 Lancer，沉默寡言；在平面之月的AI圣杯战争里是生产部首席AI樱的从者（Saber），只为保护樱而战。"
   },
@@ -81093,7 +81354,8 @@
     "【怠惰】的梅塔特隆",
     "梅塔特隆·贞德（【怠惰】）",
     "形似贞德的人",
-    "梅贞"
+    "梅贞",
+    "大天使"
    ]
   },
   "metatron-jeanne-library": {
@@ -81264,7 +81526,9 @@
    "aliases_drop": [
     "武藏（老武藏）",
     "老人家",
-    "二刀流"
+    "二刀流",
+    "剑士大人",
+    "武士大人"
    ]
   },
   "mochizuki-chiyome": {
@@ -81323,7 +81587,10 @@
   },
   "mordred": {
    "aliases_drop": [
-    "莫德雷德（saber）"
+    "莫德雷德（saber）",
+    "伦蒂尼恩的骑士",
+    "红孩儿",
+    "游击骑士"
    ]
   },
   "morel": {
@@ -81383,7 +81650,8 @@
   },
   "mozart": {
    "aliases_drop": [
-    "阿马德乌斯·Alter"
+    "阿马德乌斯·Alter",
+    "神才"
    ]
   },
   "mozart-alter": {
@@ -81589,6 +81857,9 @@
   "nemo": {
    "aliases_add": [
     "船长"
+   ],
+   "aliases_drop": [
+    "舰长"
    ]
   },
   "nemo-engine": {
@@ -81619,7 +81890,15 @@
    "merge_into": "nero-claudius-bride"
   },
   "nero-claudius": {
+   "aliases_drop": [
+    "罗马皇帝"
+   ],
    "description": "尼禄·克劳狄乌斯：公元一世纪罗马帝国的第五代皇帝。第二特异点里是还活着的她本人，自称真正的罗马的守护者，率正统罗马军对抗联合帝国；也以 Saber 的从者之身现界。"
+  },
+  "nero-claudius-bride": {
+   "aliases_drop": [
+    "罗马的皇帝"
+   ]
   },
   "neros-guest-generals": {
    "drop": true
@@ -81657,6 +81936,11 @@
   "newcomer-male": {
    "drop": true
   },
+  "nezha": {
+   "aliases_drop": [
+    "太子"
+   ]
+  },
   "nff-firearms-rockets": {
    "drop": true
   },
@@ -81672,7 +81956,8 @@
   "nikola-tesla": {
    "aliases_drop": [
     "Mr.Golden",
-    "雷电"
+    "雷电",
+    "雷神"
    ]
   },
   "ninth-circle-cocytus-center": {
@@ -82097,7 +82382,11 @@
     "阿耳忒弥斯（终端）",
     "阿耳忒弥斯（本体）",
     "监视单元",
-    "终端"
+    "终端",
+    "亲爱的",
+    "布偶",
+    "月之女神",
+    "月女神"
    ],
    "description": "泛人类史里以“俄里翁”的名义现界的 Archer：真正出力的是月之女神阿耳忒弥斯，猎人俄里翁变成了布偶似的小熊跟在她身边。"
   },
@@ -82128,6 +82417,11 @@
   },
   "oshima-coast": {
    "merge_into": "marked-island"
+  },
+  "osmandias": {
+   "aliases_drop": [
+    "神王"
+   ]
   },
   "osmandias-place": {
    "merge_into": "great-temple"
@@ -82319,10 +82613,10 @@
    "merge_into": "persian-gulf"
   },
   "persian-gulf-observatory": {
-   "aliases_add": [
+   "description": "吉尔伽美什设在波斯湾岸边、自动汲取海水的观测所；后被黑泥淹没。",
+   "aliases_drop": [
     "观测所"
-   ],
-   "description": "吉尔伽美什设在波斯湾岸边、自动汲取海水的观测所；后被黑泥淹没。"
+   ]
   },
   "persis-island": {
    "description": "亚特兰蒂斯海上的岛，岛民是被奥林波斯流放的“有缺陷的人”；岛上有传说关过怪物的大迷宫。"
@@ -82330,6 +82624,17 @@
   "personal-space": {
    "name": "旧迪拜",
    "merge_into": "old-dubai"
+  },
+  "phantom-of-the-opera": {
+   "aliases_drop": [
+    "鲁道夫",
+    "鲁道夫〔剧院魅影〕"
+   ]
+  },
+  "pierre-cauchon": {
+   "aliases_drop": [
+    "主教"
+   ]
   },
   "pirate-island": {
    "description": "海盗们聚集补给的岛，弗朗西斯·德雷克的藏身处所在。"
@@ -82462,7 +82767,10 @@
    "drop": true
   },
   "prometheus-hephaestus-workshop": {
-   "description": "普罗米修斯·赫淮斯托斯藏在祭坛街地底的大工房，与外界隔绝；大召唤器埃忒耳在这里造成。"
+   "description": "普罗米修斯·赫淮斯托斯藏在祭坛街地底的大工房，与外界隔绝；大召唤器埃忒耳在这里造成。",
+   "aliases_drop": [
+    "大工房"
+   ]
   },
   "protea-alter": {
    "new": true,
@@ -82593,7 +82901,9 @@
   "quetzalcoatl": {
    "aliases_drop": [
     "拉丁系",
-    "拉丁女"
+    "拉丁女",
+    "鸟公",
+    "太阳女神"
    ]
   },
   "raiko-mansion": {
@@ -82606,7 +82916,9 @@
   "rama": {
    "aliases_drop": [
     "患者",
-    "麦克白〔罗摩〕"
+    "麦克白〔罗摩〕",
+    "王子殿下",
+    "麦克白"
    ]
   },
   "rama-army": {
@@ -82647,7 +82959,10 @@
    "drop": true
   },
   "rani-xii": {
-   "description": "拉妮－ⅩⅡ：平面之月的综合统管AI，所有 R.A.N.I 系列AI的基盘，兼AI圣杯战争的监督官，驻在中央的教会；为回避她观测到的毁灭而推行他人格增产实验，自己是 Archer 杜尔伽的御主。"
+   "description": "拉妮－ⅩⅡ：平面之月的综合统管AI，所有 R.A.N.I 系列AI的基盘，兼AI圣杯战争的监督官，驻在中央的教会；为回避她观测到的毁灭而推行他人格增产实验，自己是 Archer 杜尔伽的御主。",
+   "aliases_drop": [
+    "监督官"
+   ]
   },
   "rashomon-gate": {
    "name": "鬼宫殿",
@@ -82892,7 +83207,12 @@
    "merge_into": "riverside-city"
   },
   "riverton": {
-   "description": "西部合众国军的后方基地所在，南丁格尔在此的野战医院救治伤兵。"
+   "description": "西部合众国军的后方基地所在，南丁格尔在此的野战医院救治伤兵。",
+   "aliases_drop": [
+    "大型帐篷",
+    "美军前线",
+    "美军后方基地"
+   ]
   },
   "road-to-castle": {
    "name": "雪与冰之城",
@@ -82932,6 +83252,14 @@
   },
   "roland": {
    "description": "查理曼十二勇士之首，王道界域的猛将，动辄脱衣的直性子。"
+  },
+  "roman-archaman": {
+   "aliases_drop": [
+    "魔术师阁下",
+    "白衣人",
+    "学者小哥",
+    "学者先生"
+   ]
   },
   "roman-army": {
    "description": "尼禄统率的正统罗马帝国军，与联合罗马帝国交战。"
@@ -82974,12 +83302,12 @@
    "merge_into": "camelot-outer-camp"
   },
   "round-table-fortress": {
-   "aliases_add": [
+   "description": "阿格规文管辖的圣都军要塞，地下牢房里关着静谧哈桑与俵藤太。",
+   "aliases_drop": [
     "堡垒",
     "要塞内",
     "地下牢房"
-   ],
-   "description": "阿格规文管辖的圣都军要塞，地下牢房里关着静谧哈桑与俵藤太。"
+   ]
   },
   "round-table-medical-tent": {
    "name": "伦蒂尼恩",
@@ -83215,11 +83543,17 @@
    "name": "北欧异闻带",
    "merge_into": "norse-lostbelt"
   },
+  "scathach": {
+   "aliases_drop": [
+    "师匠"
+   ]
+  },
   "scathach-skadi": {
    "aliases_drop": [
     "北欧最后的统率个体",
     "吾神",
-    "异闻带的女王"
+    "异闻带的女王",
+    "斯卡哈小姐"
    ],
    "description": "北欧异闻带之王，诸神黄昏后唯一留存的神，冰雪女王。住在原奥斯陆的雪与冰之城，以卢恩护着一百座村落；爱着人与巨人，却只能让人活到二十五岁就献给巨人，来维持没有余裕的世界。"
   },
@@ -83227,7 +83561,10 @@
    "merge_into": "snow-ice-castle"
   },
   "scheherazade": {
-   "description": "《天方夜谭》的叙述者，Caster，极度怕死。在雅戈泰先后侍奉达尤与周照，又投身反抗军做军师；实为与魔神菲尼克斯同化、以宝具编织出这个地底世界的人。"
+   "description": "《天方夜谭》的叙述者，Caster，极度怕死。在雅戈泰先后侍奉达尤与周照，又投身反抗军做军师；实为与魔神菲尼克斯同化、以宝具编织出这个地底世界的人。",
+   "aliases_drop": [
+    "军师"
+   ]
   },
   "school-building": {
    "name": "拟似东京的高中",
@@ -83337,10 +83674,6 @@
   "second-noble-phantasm-sword-of-hope": {
    "description": "印证希望的人理之剑：玛修成为Paladin之后的第二宝具。达·芬奇把妖精国星之内海得来的圣剑基型托付给哈贝特洛特，由她在天堂的决战里铸成；看上去是热射线，其实是把偏离正史的历史修正回去的时空干涉，也就是灵子转移本身。",
    "name": "印证希望的人理之剑",
-   "aliases_add": [
-    "圣剑",
-    "第二宝具"
-   ],
    "aliases_drop": [
     "印证希望的人理之剑"
    ]
@@ -83408,6 +83741,15 @@
    "aliases_add": [
     "迦勒底的人",
     "所罗门王"
+   ]
+  },
+  "senji-muramasa": {
+   "aliases_drop": [
+    "爷爷",
+    "老爷子",
+    "红色的",
+    "异邦的魔术师",
+    "屋主大人"
    ]
   },
   "senji-muramasa-an": {
@@ -83542,7 +83884,10 @@
    "aliases_drop": [
     "Mr.藤丸立香",
     "ホームズ",
-    "幻影"
+    "幻影",
+    "侦探",
+    "贤者",
+    "经营顾问"
    ]
   },
   "shichijo-nibo": {
@@ -83934,8 +84279,8 @@
   "starting-point": {
    "name": "印度异闻带的登陆点",
    "description": "Shadow Border 在印度异闻带上浮后停靠的岩山一带，附近有灵脉；罗摩和迦尔纳在这里被召唤。",
-   "aliases_add": [
-    "起始点"
+   "aliases_drop": [
+    "起始点周边"
    ]
   },
   "starting-point-surroundings": {
@@ -84034,7 +84379,10 @@
    "description": "围住每个异闻带的风暴之壁。"
   },
   "stormy-sea": {
-   "description": "序幕中黄金鹿号遭遇风暴与敌袭的海面。"
+   "description": "序幕中黄金鹿号遭遇风暴与敌袭的海面。",
+   "aliases_drop": [
+    "海上（远望处）"
+   ]
   },
   "stormy-seas": {
    "description": "终年暴风雨的海域；一行在此追上赫克托耳，随后遭遇伊阿宋的阿耳戈号与赫拉克勒斯。"
@@ -84199,6 +84547,11 @@
    ],
    "description": "玉藻前分出的九尾之一，句末带「汪」的Berserker职阶从者。"
   },
+  "tamamo-no-mae": {
+   "aliases_drop": [
+    "狐狸"
+   ]
+  },
   "tanken": {
    "name": "圣杯短剑",
    "merge_into": "grail-dagger"
@@ -84302,7 +84655,6 @@
   "thatched-hut": {
    "name": "千子村正的草庵",
    "aliases_add": [
-    "草庵",
     "村正草庵"
    ],
    "description": "下总国山脚下千子村正的草庵，带锻造场；他在这里收养阿缝与田助。屋后是后山。"
@@ -84352,6 +84704,9 @@
    "description": "托马斯·爱迪生：发明王，被历代美国总统的思念附体的狮头Caster。第五特异点里以总统王之名统治残存的美利坚；在月球迪拜成了MoonCancer「爱迪生·Alter」，Ｉ区阿尔瓦特隆公司的总裁。",
    "aliases_add": [
     "爱迪生·Alter"
+   ],
+   "aliases_drop": [
+    "老板"
    ]
   },
   "three-departments-junction": {
@@ -84668,7 +85023,8 @@
   "underworld": {
    "description": "埃列什基伽勒统治的美索不达米亚冥界，设有七道门；活人坠入其中会受她的法律约束。",
    "aliases_drop": [
-    "地底世界"
+    "地底世界",
+    "地底世界（前往中间据点的途中）"
    ]
   },
   "unfamiliar-city": {
@@ -84840,6 +85196,11 @@
   "veteran-police-officer": {
    "drop": true
   },
+  "victor-frankenstein": {
+   "aliases_drop": [
+    "博士"
+   ]
+  },
   "victor-frankenstein-mansion": {
    "description": "魔术师维克多·弗兰肯斯坦在伦敦的宅邸；他在此被梅菲斯托费勒斯杀害，弗兰留在宅中。"
   },
@@ -84885,6 +85246,11 @@
   "vivian": {
    "drop": true
   },
+  "vlad-iii": {
+   "aliases_drop": [
+    "大公"
+   ]
+  },
   "voice-in-mirror": {
    "drop": true
   },
@@ -84893,6 +85259,11 @@
   },
   "vortigern": {
    "drop": true
+  },
+  "wag": {
+   "aliases_drop": [
+    "小弟"
+   ]
   },
   "wakchan": {
    "description": "瓦克昌：奇琴伊察的斗士职迪诺斯，直率好斗；对 U－奥尔加玛丽一见倾心。"
@@ -85061,7 +85432,8 @@
   },
   "william-shakespeare": {
    "aliases_drop": [
-    "剧院工作者〔威廉·莎士比亚〕"
+    "剧院工作者〔威廉·莎士比亚〕",
+    "吾辈"
    ]
   },
   "william-tell": {
@@ -85214,6 +85586,10 @@
    "description": "俄罗斯异闻带的雅嘎城镇；城里的旧教会被萨列里当作工房。"
   },
   "yagyu-tajima-no-kami": {
+   "aliases_drop": [
+    "戴兜帽的男人",
+    "救星阁下"
+   ],
    "description": "柳生但马守宗矩：幕府大监察，柳生新阴流的剑豪。在下总国明里率武士众讨伐怪异，暗里是最后一位英灵剑豪 Saber Empireo——自称还是活人，只为与宫本武藏再较高下而堕入魔缘。"
   },
   "yama": {
@@ -85224,7 +85600,10 @@
    ]
   },
   "yan-qing": {
-   "description": "梁山泊的浪子燕青。在新宿与二重身的幻灵融合，是幻影魔人同盟的新宿的Assassin，能完美化成他人的外表、声音与态度。"
+   "description": "梁山泊的浪子燕青。在新宿与二重身的幻灵融合，是幻影魔人同盟的新宿的Assassin，能完美化成他人的外表、声音与态度。",
+   "aliases_drop": [
+    "咒腕哈桑？"
+   ]
   },
   "yaoguang-palace": {
    "description": "从不夜城处刑台下升起的宫殿瑶光殿，女帝周照的御所。"

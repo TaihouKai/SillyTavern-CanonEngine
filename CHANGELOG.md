@@ -1,8 +1,22 @@
 # Changelog
 
+## pack-builder: the FGO relations read to the end, and every alias of the pack — 2026-12-07
+
+The last tier of the FGO relations is read: the 629 pairs that share 8 to 14 events, the same way as the tiers before (the model proposed, every proposal was read against the two people's shared events and, where a summary was not enough, the script; what stays was written by hand). 214 of them are in the pack, 415 are no relation. `tools/pack-builder/projects/fgo-cn.relations.json` now holds 662 relations out of the 1329 pairs read, with the reason for each of the 667 that are none. The new pairs have their forms of address too, checked the same way as before against the lines each one speaks: the file now carries 1089 forms in 990 views, in 487 of the pairs.
+
+Reading the forms of address showed that the pack's aliases had never been read as a whole, so they were: all 2217, against the scripts. 191 are gone (`projects/fgo-cn.review.json`). An alias was taken out when it names someone or something else (异邦的魔术师 stood on 千子村正 and is what the fairies call 藤丸立香; 奥特瑙斯 stood on 玛修 and is her armour; 反抗者少年 stood on a child of another chapter), when it is a common word or a title many carry (爷爷, 侦探, 骑士王, 罗马皇帝, 牢房, 密林: the engine takes an alias for this entity wherever the word stands), or when it is no name at all (an editing note, a label nested in itself). Names a disguise goes by, nicknames and epithets only one person carries stay.
+
+Two corrections of events came out of the same reading. The enemy that calls itself 麦克白 in Shinjuku is a phantom made after a character of Shakespeare's and only drawn with 罗摩's looks; 罗摩 is no longer in that event. Three events of the sixth Lostbelt said the sage who talks with 诺克娜蕾 was 奥伯龙 in disguise; the script has 贤者格里姆 there and never names 奥伯龙, and the text says so now.
+
+Builder change, with its test (120 tests):
+
+- **A dropped alias stays dropped when a merge brings it back.** An entity merged into another leaves its name there as an alias. `aliases_drop` was applied before the merges, so such a name could not be dropped and the drop was reported as matching nothing; it holds for the merged entity now, and a drop that names nothing is still reported.
+
+canon-lint 0 errors, 0 warnings; builder checks 0 problems. The pack stays local.
+
 ## pack-builder: forms of address in the FGO relations, taken from the scripts — 2026-12-07
 
-The 448 relations of the FGO pack now say how the two address each other: 799 forms in 730 views, in 336 of the pairs. The `address` step's proposals were not taken as they came. FGO has no page that says who calls whom what, so the model answers from its memory of the work, and a good part of what it proposed is in no line of the game. Each form was checked against the scripts instead: for every pair and each side, the lines that person speaks in the quests the two share were searched for forms built on the other's names and for titles standing as an address (御主, 前辈, 主公, 船长, 新所长 …), counted stage by stage of the relation, and read. A form is in the pack only where the speaker's own lines say it; a stage's forms are the ones said in that stage (伽内什小姐 in India, 吉娜可 in Dubai), and a name worn for a while carries its condition (「美狄亚」 while 喀耳刻 passes for her, 「新宿的Archer」 before 莫里亚蒂's name is known). The other's plain full name is never listed, so a side that only ever uses it has no form: 112 pairs have none.
+The 448 relations of the FGO pack now say how the two address each other: 799 forms in 730 views, in 336 of the pairs. The `address` step's proposals were not taken as they came. FGO has no page that says who calls whom what, so the model answers from its memory of the work, and 102 of the 348 forms it proposed are in no line the speaker says. Each form was checked against the scripts instead: for every pair and each side, the lines that person speaks in the quests the two share were searched for forms built on the other's names and for titles standing as an address (御主, 前辈, 主公, 船长, 新所长 …), counted stage by stage of the relation, and read. A form is in the pack only where the speaker's own lines say it; a stage's forms are the ones said in that stage (伽内什小姐 in India, 吉娜可 in Dubai), and a name worn for a while carries its condition (「美狄亚」 while 喀耳刻 passes for her, 「新宿的Archer」 before 莫里亚蒂's name is known). The other's plain full name is never listed, so a side that only ever uses it has no form: 112 pairs have none.
 
 The pack stays local.
 
