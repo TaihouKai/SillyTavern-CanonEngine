@@ -383,8 +383,15 @@ def attach(pack, nature_dir, also=None):
     return n
 
 
-def wiki_pages(project):
-    """The wiki pages of a wiki project (name → text), for the person's own page; {} for other sources."""
+def wiki_pages(project, pack=None):
+    """The page a person has of their own in the sources (name → text): a wiki project's wiki pages; for an Atlas
+    project the servant profiles a person gave the pack's people (these need the pack, for the names). {} otherwise."""
+    if project.get('adapter') == 'atlas':
+        from .adapters import atlas
+        pages, miss = atlas.profiles(project, pack)
+        for m in miss:
+            warn(m)
+        return pages
     pages = {}
     for k in ('fandom', 'huiji'):   # the Chinese wiki wins for a name both have
         path = (project.get('wiki') or {}).get(k)

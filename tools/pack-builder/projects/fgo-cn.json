@@ -23,6 +23,779 @@
     ],
     "merge_characters": {
       "c:玛修": "s800100"
+    },
+    "profiles": {
+      "abigail-williams": [
+        2500100
+      ],
+      "achilles": [
+        402900
+      ],
+      "alexander": [
+        401500
+      ],
+      "amakusa-shirou": [
+        900200
+      ],
+      "amour-karen": [
+        901100
+      ],
+      "anastasia": [
+        503500
+      ],
+      "angra-mainyu": [
+        1100100
+      ],
+      "anne-bonny-mary-read": [
+        400900
+      ],
+      "antonio-salieri": [
+        1100600
+      ],
+      "arash": [
+        201300
+      ],
+      "archetype-earth": [
+        2300500
+      ],
+      "arjuna": [
+        201500
+      ],
+      "arjuna-alter": [
+        703300
+      ],
+      "artoria-caster": [
+        504500
+      ],
+      "artoria-pendragon-alter": [
+        100200
+      ],
+      "artoria-pendragon-lancer": [
+        302000
+      ],
+      "asclepius": [
+        504300
+      ],
+      "ashoka": [
+        305800
+      ],
+      "ashwatthama": [
+        203300
+      ],
+      "asterios": [
+        700900
+      ],
+      "astolfo": [
+        400400,
+        104100
+      ],
+      "astraea": [
+        900800
+      ],
+      "atalanta": [
+        200500
+      ],
+      "atalante-alter": [
+        703000
+      ],
+      "attila": [
+        101800
+      ],
+      "avicebron": [
+        503600
+      ],
+      "bartholomew-roberts": [
+        403400
+      ],
+      "bb": [
+        2300100
+      ],
+      "bb-dubai": [
+        2300600
+      ],
+      "bedivere": [
+        101200
+      ],
+      "beni-enma": [
+        103700
+      ],
+      "beowulf": [
+        700800
+      ],
+      "bhima": [
+        305400
+      ],
+      "billy-the-kid": [
+        201000
+      ],
+      "boudica": [
+        401100
+      ],
+      "bradamante": [
+        303600
+      ],
+      "brynhildr": [
+        301200
+      ],
+      "caenis": [
+        304100
+      ],
+      "cagliostro": [
+        2800700
+      ],
+      "caligula": [
+        701000
+      ],
+      "carmilla": [
+        601700
+      ],
+      "charlemagne": [
+        105200
+      ],
+      "charles-babbage": [
+        501100
+      ],
+      "charles-henri-sanson": [
+        601200
+      ],
+      "charlotte-corday": [
+        603800
+      ],
+      "chen-gong": [
+        504400
+      ],
+      "chevalier-deon": [
+        102600
+      ],
+      "chiron": [
+        203000
+      ],
+      "chloe-von-einzbern": [
+        202700
+      ],
+      "christopher-columbus": [
+        402500
+      ],
+      "ciel": [
+        2300900
+      ],
+      "circe": [
+        503300
+      ],
+      "cleopatra": [
+        600800
+      ],
+      "constantine-xi": [
+        404700
+      ],
+      "cu-chulainn": [
+        502100
+      ],
+      "cu-chulainn-alter": [
+        702000
+      ],
+      "dante-alighieri": [
+        2801000
+      ],
+      "darius-iii": [
+        701100
+      ],
+      "dark-koyanskaya": [
+        2500900
+      ],
+      "david": [
+        200600
+      ],
+      "diarmuid-od-dyna": [
+        300200,
+        103500
+      ],
+      "dioscuri-castor": [
+        104200
+      ],
+      "dioscuri-pollux": [
+        104200
+      ],
+      "dobrynya-nikitich": [
+        305500,
+        404400
+      ],
+      "don-quixote": [
+        305100
+      ],
+      "durga": [
+        204800
+      ],
+      "duryodhana": [
+        704600
+      ],
+      "edmond-dantes": [
+        1100200
+      ],
+      "edward-teach": [
+        400800
+      ],
+      "elizabeth-bathory": [
+        300500
+      ],
+      "emiya": [
+        200100
+      ],
+      "emiya-alter": [
+        201600
+      ],
+      "emiya-assassin": [
+        601500
+      ],
+      "enlidu": [
+        300800
+      ],
+      "ereshkigal": [
+        303200,
+        3300200
+      ],
+      "eric-bloodaxe": [
+        701500
+      ],
+      "europa": [
+        404000
+      ],
+      "euryale": [
+        201200
+      ],
+      "fairy-knight-gawain": [
+        105000
+      ],
+      "fairy-knight-lancelot": [
+        304800
+      ],
+      "fairy-knight-tristan": [
+        204300
+      ],
+      "fangshi": [
+        1001400,
+        1101900
+      ],
+      "fergus-mac-roich": [
+        101400
+      ],
+      "fionn-mac-cumhaill": [
+        301100
+      ],
+      "first-hassan": [
+        602500
+      ],
+      "francis-drake": [
+        400300
+      ],
+      "frankenstein": [
+        700400
+      ],
+      "fujiwara-no-takako": [
+        504200
+      ],
+      "fuuma-kotarou": [
+        601900
+      ],
+      "ganesha": [
+        2300300
+      ],
+      "gawain": [
+        100700
+      ],
+      "georgios": [
+        400600
+      ],
+      "geronimo": [
+        501600
+      ],
+      "gilgamesh": [
+        501800
+      ],
+      "gilles-de-rais-caster": [
+        500200
+      ],
+      "gilles-de-rais-saber": [
+        102200
+      ],
+      "girl-in-white-dress": [
+        2300800
+      ],
+      "gorgon": [
+        1100400
+      ],
+      "gorgon-2": [
+        400100
+      ],
+      "habetrot": [
+        404200
+      ],
+      "hakuno-kishinami": [
+        2300700
+      ],
+      "hans-christian-andersen": [
+        500500
+      ],
+      "hassan-of-hundred-faces": [
+        600300
+      ],
+      "hassan-of-serenity": [
+        600900
+      ],
+      "hassan-of-the-cursed-arm": [
+        600200
+      ],
+      "hassan-of-the-shining-star": [
+        605000
+      ],
+      "hector": [
+        301600
+      ],
+      "helena-blavatsky": [
+        502300
+      ],
+      "heracles": [
+        700100
+      ],
+      "hessian-lobo": [
+        1100500
+      ],
+      "hinako-akuta": [
+        603500
+      ],
+      "hozon-in-inshun": [
+        301400
+      ],
+      "ibaraki-douji": [
+        702200
+      ],
+      "ibuki-douji": [
+        104600
+      ],
+      "illyasviel-von-einzbern": [
+        502800
+      ],
+      "irisviel-dress-of-heaven": [
+        502000
+      ],
+      "ishtar": [
+        202000
+      ],
+      "iskandar": [
+        400200
+      ],
+      "ivan-the-terrible": [
+        402800
+      ],
+      "jack-the-ripper": [
+        600500
+      ],
+      "jaguar-man": [
+        302800
+      ],
+      "james-moriarty": [
+        202300,
+        901300
+      ],
+      "jason": [
+        103800
+      ],
+      "jeanne-alter": [
+        1100300
+      ],
+      "jeanne-alter-santa-lily": [
+        302600
+      ],
+      "jeanne-darc": [
+        900100
+      ],
+      "jeanne-darc-swimsuit": [
+        203200
+      ],
+      "jekyll-hyde": [
+        600700
+      ],
+      "jing-ke": [
+        601100
+      ],
+      "joan": [
+        901600
+      ],
+      "julius-caesar": [
+        101300
+      ],
+      "kama": [
+        603700
+      ],
+      "karna": [
+        300400
+      ],
+      "kashin-koji": [
+        604900
+      ],
+      "kato-danzou": [
+        603000
+      ],
+      "kazuradrop": [
+        1001800
+      ],
+      "kiara-sesshouin": [
+        1000300,
+        2300400
+      ],
+      "kiichi-hougen": [
+        604100
+      ],
+      "kingprotea": [
+        1000900
+      ],
+      "kirei-kotomine": [
+        1001500
+      ],
+      "kiyohime": [
+        701300
+      ],
+      "koyanskaya": [
+        604200
+      ],
+      "kriemhild": [
+        704200
+      ],
+      "kukulkan": [
+        2501100
+      ],
+      "lakshmibai": [
+        103900
+      ],
+      "lancelot": [
+        102000,
+        700200
+      ],
+      "leonardo-da-vinci": [
+        500900,
+        403500
+      ],
+      "leonidas-i": [
+        300900
+      ],
+      "li-shuwen": [
+        301700
+      ],
+      "lilith": [
+        705100
+      ],
+      "limbo": [
+        1001000
+      ],
+      "lu-bu": [
+        700300
+      ],
+      "mandricardo": [
+        403900
+      ],
+      "marie-antoinette": [
+        401700
+      ],
+      "marie-antoinette-alter": [
+        1101300
+      ],
+      "martha-rider": [
+        401900,
+        900400
+      ],
+      "mash-kyrielight": [
+        800100
+      ],
+      "mata-hari": [
+        601400
+      ],
+      "medb": [
+        401300
+      ],
+      "medea": [
+        500100
+      ],
+      "medea-lily": [
+        501700
+      ],
+      "medusa": [
+        302700,
+        105600
+      ],
+      "mephistopheles": [
+        501400
+      ],
+      "merlin": [
+        500800
+      ],
+      "metatron-jeanne": [
+        901900
+      ],
+      "metatron-jeanne-sloth": [
+        901900
+      ],
+      "minamoto-no-raiko": [
+        702300
+      ],
+      "minamoto-no-tametomo": [
+        204600
+      ],
+      "miyamoto-musashi": [
+        101700
+      ],
+      "mochizuki-chiyome": [
+        602900
+      ],
+      "mordred": [
+        100900
+      ],
+      "morgan": [
+        704000
+      ],
+      "mozart": [
+        501500
+      ],
+      "musashibou-benkei": [
+        300600
+      ],
+      "mysterious-heroine-x": [
+        601800
+      ],
+      "napoleon": [
+        203100
+      ],
+      "nemo": [
+        403700
+      ],
+      "nero-claudius": [
+        100500
+      ],
+      "nero-claudius-bride": [
+        100600
+      ],
+      "nezha": [
+        303100
+      ],
+      "nightingale": [
+        701400
+      ],
+      "nikola-tesla": [
+        201100
+      ],
+      "nitocris": [
+        501200
+      ],
+      "nocnarea": [
+        2501200
+      ],
+      "nursery-rhyme": [
+        500400
+      ],
+      "oberon": [
+        2800100
+      ],
+      "oda-nobunaga": [
+        202400
+      ],
+      "odysseus": [
+        403800
+      ],
+      "okita-souji": [
+        102700
+      ],
+      "orion": [
+        200900
+      ],
+      "osakabehime": [
+        603100
+      ],
+      "osmandias": [
+        401200
+      ],
+      "paracelsus": [
+        501000
+      ],
+      "paris": [
+        203500
+      ],
+      "passionlip": [
+        1000100
+      ],
+      "penthesilea": [
+        702700
+      ],
+      "percival": [
+        304700
+      ],
+      "phantom-of-the-opera": [
+        601300
+      ],
+      "prince-of-lanling": [
+        103600
+      ],
+      "ptolemy": [
+        205000
+      ],
+      "qin-liangyu": [
+        303500
+      ],
+      "qin-shi-huang": [
+        900600
+      ],
+      "queen-of-sheba": [
+        503400
+      ],
+      "quetzalcoatl": [
+        401800
+      ],
+      "rama": [
+        101900
+      ],
+      "red-hare": [
+        403100
+      ],
+      "robin-hood": [
+        200300
+      ],
+      "roland": [
+        104300
+      ],
+      "romulus": [
+        301000
+      ],
+      "romulus-quirinus": [
+        304200
+      ],
+      "ryougi-shiki": [
+        102800
+      ],
+      "sakata-kintoki": [
+        700600
+      ],
+      "salome": [
+        703400
+      ],
+      "sasaki-kojiro": [
+        600100
+      ],
+      "scathach": [
+        301300
+      ],
+      "scathach-skadi": [
+        503900
+      ],
+      "scheherazade": [
+        503000
+      ],
+      "seishonagon": [
+        204000
+      ],
+      "self-proclaimed-chaldean": [
+        2801200
+      ],
+      "senji-muramasa": [
+        104900
+      ],
+      "sherlock-holmes": [
+        900500
+      ],
+      "shidoni": [
+        1000800
+      ],
+      "shuten-douji": [
+        602100
+      ],
+      "siegfried": [
+        100800
+      ],
+      "sigurd": [
+        103300
+      ],
+      "spartacus": [
+        700500
+      ],
+      "stheno": [
+        601000
+      ],
+      "super-orion": [
+        203800
+      ],
+      "suzuka-gozen": [
+        103000
+      ],
+      "taira-no-kagekiyo": [
+        1101000
+      ],
+      "tamamo-cat": [
+        701600
+      ],
+      "tamamo-no-mae": [
+        500300
+      ],
+      "tawara-touta": [
+        201400
+      ],
+      "tenochtitlan": [
+        2800500,
+        2301000
+      ],
+      "tezcatlipoca": [
+        604700
+      ],
+      "thomas-edison": [
+        502500
+      ],
+      "tomoe-gozen": [
+        202100
+      ],
+      "tristan": [
+        200800
+      ],
+      "u-olga-marie": [
+        4000100
+      ],
+      "ushiwakamaru": [
+        401400
+      ],
+      "valkyrie": [
+        303300
+      ],
+      "vlad-iii": [
+        700700
+      ],
+      "watanabe-no-tsuna": [
+        104700
+      ],
+      "william-shakespeare": [
+        500700
+      ],
+      "william-tell": [
+        203400
+      ],
+      "xiang-yu": [
+        703200
+      ],
+      "xuanzang-sanzang": [
+        502200
+      ],
+      "xx-alter": [
+        2501600
+      ],
+      "yagyu-tajima-no-kami": [
+        103200
+      ],
+      "yan-qing": [
+        602600
+      ],
+      "zhang-jue": [
+        505100
+      ],
+      "zhou-zhao": [
+        602700
+      ],
+      "zhuge-liang-el-melloi-ii": [
+        501900
+      ]
     }
   },
   "protagonist": {

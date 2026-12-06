@@ -1,5 +1,14 @@
 # Changelog
 
+## pack-builder: the people of the FGO pack read one by one (常态, 思考方式) — 2026-12-06
+
+The FGO pack's people now have their 常态 and 思考方式, each read by hand. The model's proposals were only that: all 338 常态 and all 253 思考方式 were read against the person's profile and the pack's events, and the decisions are in `tools/pack-builder/projects/fgo-cn.review.json` (`minds`: 215 people). 常态 changed for 171 people: perception the power does not give taken out, 21 versions dropped that were an injury or a turn of the plot, versions added where a person comes back in another form, living people rewritten without a servant's powers, three people who have none. 思考方式 changed for 34 (a name or an event of the story written away, a level set right), and 42 written whole by hand for the people of the story who are not servants and so have no page (every such person in 15 events or more, except the player's own character, an animal and an infant). 14 entity descriptions corrected on the way. The finished pack was read back against every decision: none lost. canon-lint 0 errors, 0 warnings; builder checks 0 problems. The pack and the profiles stay local.
+
+Builder changes, each with its test (119 tests):
+
+- **Servant profiles are a person's page (`atlas.profiles`).** FGO has no wiki in the project; the game's own profile of a servant is the page 常态, 思考方式, relations, forms of address and combat read. Which profile belongs to which person of the pack is written by hand (entity id → servant ids): one name is several servants, and a person of the story is not always the servant of that name. `fetch` downloads the profiles; an entity or a servant that is not there is reported.
+- **A person's decisions on people (`minds` in the review file).** `null` takes away what the model wrote for someone who has none (a 常态, one version of it, a 思考方式); a version the model left out is added when its four texts are given; `from_event` moves a version to the event where the change really is; a 思考方式 is written whole for a person who had none (deliberation, sharpness and approach given). What matches nothing is reported, as is a level the engine does not know.
+
 ## pack-builder: the FGO project rebuilt by hand to the current pack rules — 2026-12-06
 
 The FGO main-story project (`fgo-cn`) is at the pack scheme of 1.33 and later: every time checked, every state with its end, what an event changes beyond itself written out, no review marks. All 31 chapters were read event by event against the summaries and, where a decision hung on it, the scripts; the decisions are in `tools/pack-builder/projects/fgo-cn.review.json` (3721 events, 2804 ends, 1374 event corrections, 891 pairs of look-alike events decided). The pack itself is built locally from the game's scripts and is not in the repository. Result: canon-lint 0 errors, 0 warnings; builder checks 0 problems.

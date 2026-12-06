@@ -52,7 +52,8 @@ listed by the checks until it is removed (a stale decision hides nothing, but it
 """
 import os
 
-from .util import aspect, read_json, write_json
+from .mind import DELIBERATION, SHARPNESS
+from .util import aspect, aspects, read_json, write_json
 
 TEXT_FIELDS = ('background', 'trigger', 'course', 'result', 'aftermath', 'impact', 'note')
 
@@ -465,29 +466,70 @@ def apply(pack, rv, rep=None, people=False):
 
 
 def apply_people(pack, rv):
-    """The review file's fixes of 常态 and 思考方式 (attached after the build): returns the ones that matched nothing."""
+    """The review file's fixes of 常态 and 思考方式 (attached after the build): returns the ones that matched nothing.
+    minds.<id>: {"mind": {field: text} | null, "nature": {"start" | <event id>: {field: text} | null} | null}. A null
+    takes it away: the model wrote one for a person who has none (a 常态 for someone without a power, a version at an
+    event where nothing of their nature changed). A version the person does not have is added when all four of its
+    texts are given (a person writes the one the model left out); "from_event" among the fields moves a version. A
+    思考方式 is added the same way to a person who has none, when deliberation, sharpness and approach are given (the
+    model writes one only from a page of the person's own: the people of a story without one are written by hand)."""
     miss = []
     ents = {e['id']: e for e in pack['entities']}
+    at = {e['id']: n for n, e in enumerate(sorted(pack.get('events') or [], key=lambda e: (((e.get('when') or {}).get('earliest') or {}).get('day', 0), ((e.get('when') or {}).get('earliest') or {}).get('minute', 0))))}
     for i, c in sorted((rv.get('minds') or {}).items()):
         ent = ents.get(i)
         if ent is None:
             miss.append(f'minds.{i}：包里没有这个实体')
             continue
-        for k, v in (c.get('mind') or {}).items():
-            if not aspect(ent, 'mind'):
+        if 'mind' in c and c['mind'] is None:
+            if (ent.get('aspects') or {}).pop('mind', None) is None:
+                miss.append(f'minds.{i}.mind：没有思考方式')
+        given = c.get('mind') or {}
+        if given and not aspect(ent, 'mind') and ent.get('kind') == 'person' and given.get('deliberation') in DELIBERATION                 and given.get('sharpness') in SHARPNESS and str(given.get('approach') or '').strip():
+            aspects(ent)['mind'] = {}
+        for k, v in given.items():
+            if aspect(ent, 'mind') is None:
                 miss.append(f'minds.{i}.mind：没有思考方式')
                 break
-            if v:
+            if (k == 'deliberation' and v not in DELIBERATION) or (k == 'sharpness' and v not in SHARPNESS):
+                miss.append(f'minds.{i}.mind.{k}：{v} 不是可用的值')
+            elif v:
                 aspect(ent, 'mind')[k] = v
             else:
                 aspect(ent, 'mind').pop(k, None)
+        if 'nature' in c and c['nature'] is None:
+            if (ent.get('aspects') or {}).pop('nature', None) is None:
+                miss.append(f'minds.{i}.nature：没有常态')
         for when, fields in (c.get('nature') or {}).items():
-            ver = next((x for x in aspect(ent, 'nature') or [] if (x.get('from_event') or 'start') == when), None)
+            vs = aspect(ent, 'nature') or []
+            ver = next((x for x in vs if (x.get('from_event') or 'start') == when), None)
+            if ver is None and fields and all(str(fields.get(k) or '').strip() for k in ('habits', 'uses', 'others', 'limits')) and (when == 'start' or when in at):
+                ver = {'from_event': None if when == 'start' else when}
+                aspects(ent)['nature'] = vs = vs + [ver]
             if ver is None:
                 miss.append(f'minds.{i}.nature.{when}：没有这一版常态')
                 continue
-            for k, v in fields.items():
-                ver[k] = v
+            if fields is None:
+                vs.remove(ver)
+            else:
+                for k, v in fields.items():
+                    if v is None or v == '':
+                        if k in ('habits', 'uses', 'others', 'limits'):
+                            ver[k] = ''
+                        else:
+                            ver.pop(k, None)
+                    else:
+                        ver[k] = v
+        vs = aspect(ent, 'nature')
+        if vs is not None and c.get('nature'):
+            # the first version is the person at the start; the others in the story's order
+            vs.sort(key=lambda x: (x.get('from_event') is not None, at.get(x.get('from_event'), 0)))
+            if vs and vs[0].get('from_event') is not None and not any(x.get('from_event') is None for x in vs):
+                miss.append(f'minds.{i}.nature：没有开局的常态（start）')
+            if not vs:
+                ent['aspects'].pop('nature')
+        if ent.get('aspects') == {}:
+            ent.pop('aspects')
     return miss
 
 

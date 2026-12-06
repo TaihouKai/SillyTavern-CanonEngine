@@ -97,6 +97,11 @@ def fetch(project, refresh=False):
             if refresh or not os.path.exists(path):
                 log(f'downloading {r}/{name}')
                 net.get(f'{API}/{r}/{name}', path, refresh=True, timeout=300)
+    if cfg.get('profiles'):
+        path = _profile_file(project, region)
+        if refresh or not os.path.exists(path):
+            log(f'downloading {region}/nice_servant_lore.json')
+            net.get(f'{API}/{region}/nice_servant_lore.json', path, refresh=True, timeout=900)
     wars = read_json(_war_file(project, region))
     chapters = select(project, wars)
     jobs = []
@@ -112,6 +117,51 @@ def fetch(project, refresh=False):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# the servants' own profiles: the page a person of the pack has of their own
+
+def _profile_file(project, region):
+    return _raw(project, region, 'nice_servant_lore.json')
+
+
+def profile_text(svt):
+    """One servant's profile as a page: who they are (the profile texts, each once), then their skills and noble
+    phantasm by name. The battle numbers are left out: nothing of a person's nature is in them."""
+    def clean(t):
+        t = re.sub(r'\[#([^\]:]*)(?::[^\]]*)?\]', r'\1', t or '')     # [#text:ruby] -> text
+        return re.sub(r'\[[^\]]{0,12}\]', '', t).strip()                # colour and style marks
+    parts = [f'{svt.get("name", "")}（{svt.get("className", "")}）']
+    parts += uniq(c for c in (clean(m.get('comment')) for m in (svt.get('profile') or {}).get('comments') or []) if c)
+    for label, key in (('技能', 'skills'), ('职阶技能', 'classPassive'), ('宝具', 'noblePhantasms')):
+        names = uniq(' '.join(x for x in (clean(k.get('name')), k.get('rank') if key == 'noblePhantasms' else '') if x) for k in svt.get(key) or [])
+        if names:
+            parts.append(f'{label}：' + '、'.join(n for n in names if n))
+    return '\n\n'.join(parts)
+
+
+def profiles(project, pack):
+    """{name of a person of the pack: their page}, for the people a person gave a servant's profile to
+    (atlas.profiles: {entity id: [servant id, ..]} - the same name is several servants, and a person of the story is
+    not always the servant of that name, so no profile is taken by name alone). Returns ({name: text}, [what is missing])."""
+    cfg = project['atlas']
+    given = cfg.get('profiles') or {}
+    if not given or not pack:
+        return {}, []
+    lore = {s['id']: s for s in read_json(_profile_file(project, cfg.get('region', 'CN')), []) or []}
+    ents = {e['id']: e for e in pack['entities']}
+    out, miss = {}, []
+    for eid, ids in sorted(given.items()):
+        if eid not in ents:
+            miss.append(f'atlas.profiles.{eid}：包里没有这个实体')
+            continue
+        gone = [i for i in ids if i not in lore]
+        if gone:
+            miss.append(f'atlas.profiles.{eid}：没有从者 {gone} 的资料（运行 fetch）')
+        text = '\n\n'.join(profile_text(lore[i]) for i in ids if i in lore)
+        if text:
+            out[ents[eid]['name']] = text
+    return out, miss
+
+
 # characters
 
 def _servants(project):

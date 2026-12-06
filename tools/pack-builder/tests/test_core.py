@@ -170,6 +170,37 @@ class ParseTest(unittest.TestCase):
         got = {c['war']['id']: [u['quest']['id'] for u in c['units']] for c in atlas.select(project, wars)}
         self.assertEqual(got, {401: [1], 406: [2]})
 
+    def test_a_servant_profile_is_the_page_of_the_person_it_was_given_to(self):
+        # live 2026-12-06 (fgo): an Atlas project had no page for anyone, so 思考方式 had no source and 常态 was written from
+        # event titles. The same name is several servants (达·芬奇 Caster / Rider / Ruler) and the servant named 所罗门 is
+        # someone else: a profile is a person's page only where a person gave it
+        from cpb import nature
+        d = tempfile.mkdtemp(prefix='cpb-test-')
+        try:
+            path = os.path.join(d, 'p.json')
+            write_json(path, {'name': 'p', 'adapter': 'atlas', 'atlas': {'region': 'CN', 'profiles': {'vinci': [2, 3], 'ghost': [2], 'mash': [9]}}})
+            project = Project(path)
+            project.work = os.path.join(d, 'work')
+            lore = [{'id': 1, 'name': '所罗门', 'className': 'pretender', 'profile': {'comments': [{'comment': '自称此人的神秘存在。'}]}},
+                    {'id': 2, 'name': '达·芬奇', 'className': 'caster', 'profile': {'comments': [{'comment': '万能之人[#她]。'}, {'comment': '万能之人她。'}]},
+                     'skills': [{'name': '天赋睿智 EX', 'detail': '自身的宝具威力提升'}, {'name': '天赋睿智 EX'}], 'noblePhantasms': [{'name': '万能之人', 'rank': 'EX'}]},
+                    {'id': 3, 'name': '达·芬奇', 'className': 'rider', 'profile': {'comments': [{'comment': '少女的身体。'}]}}]
+            write_json(os.path.join(project.work, 'raw', 'atlas', 'CN', 'nice_servant_lore.json'), lore)
+            pack = {'entities': [{'id': 'vinci', 'name': '莱昂纳多·达·芬奇'}, {'id': 'solomon', 'name': '所罗门'}, {'id': 'mash', 'name': '玛修'}]}
+            pages, miss = atlas.profiles(project, pack)
+            self.assertEqual(list(pages), ['莱昂纳多·达·芬奇'])        # 所罗门 has the servant's name and gets nothing
+            page = pages['莱昂纳多·达·芬奇']
+            self.assertEqual(page.count('万能之人她。'), 1)                # the same text once, its marks taken out
+            self.assertIn('少女的身体。', page)                            # both servants given
+            self.assertIn('技能：天赋睿智 EX' + chr(10), page)
+            self.assertIn('宝具：万能之人 EX', page)
+            self.assertNotIn('宝具威力', page)                             # no battle numbers
+            self.assertEqual(len(miss), 2)                                 # an entity the pack does not have; a servant the data does not have
+            self.assertEqual(nature.wiki_pages(project, pack), pages)
+            self.assertEqual(nature.wiki_pages(project), {})
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
 
 class DatesTest(unittest.TestCase):
     def test_scan(self):

@@ -149,6 +149,49 @@ class CorrectionsTest(unittest.TestCase):
         self.assertNotIn('aftermath', x['summary'])
         self.assertEqual(p['entities'][0]['static_description'], '奥利芙的朋友。')
 
+    def test_a_person_takes_away_adds_and_moves_what_the_model_wrote_of_a_person(self):
+        # live 2026-12-06 (fgo): the model gave 玛修 her new armour at the wrong event, wrote a 常态 for people with no power
+        # and versions where nothing changed; a fix could only rewrite a text of a version that was there
+        def people():
+            four = {'habits': '平', 'uses': '用', 'others': '旁', 'limits': '限'}
+            return [dict(PEOPLE[0], aspects={'nature': [dict(four, from_event=None), dict(four, from_event='a.001.b2', why='变了'), dict(four, from_event='a.001.b3')],
+                                             'mind': {'approach': '做法'}}),
+                    dict(PEOPLE[1], aspects={'nature': [dict(four, from_event=None)]})]
+        evs = [ev('a.001.b1', 1, []), ev('a.001.b2', 2, []), ev('a.001.b3', 3, [])]
+        p = pack(evs, people())
+        rv = {'minds': {'ann': {'mind': None, 'nature': {'a.001.b2': None, 'a.001.b3': {'from_event': 'a.001.b1', 'why': '其实在这里'}}},
+                        PEOPLE[1]['id']: {'nature': None}}}
+        self.assertEqual(corrections.apply_people(p, rv), [])
+        ann, bob = p['entities'][0], p['entities'][1]
+        self.assertEqual([(v['from_event'], v.get('why')) for v in ann['aspects']['nature']], [(None, None), ('a.001.b1', '其实在这里')])
+        self.assertNotIn('mind', ann['aspects'])
+        self.assertNotIn('aspects', bob)
+        # a version the model left out, written whole; it takes its place in the story's order
+        p = pack(evs, people())
+        whole = {'habits': '新平', 'uses': '新用', 'others': '新旁', 'limits': '新限', 'why': '补上'}
+        self.assertEqual(corrections.apply_people(p, {'minds': {'ann': {'nature': {'a.001.b1': whole}}}}), [])
+        self.assertEqual([v['from_event'] for v in p['entities'][0]['aspects']['nature']], [None, 'a.001.b1', 'a.001.b2', 'a.001.b3'])
+        # what matches nothing is reported: a part of a version that is not there, an event the pack does not have, nothing to take away
+        p = pack(evs, people())
+        miss = corrections.apply_people(p, {'minds': {'ann': {'nature': {'a.001.b1': {'habits': '只有一条'}, 'x.9': whole}}, PEOPLE[1]['id']: {'mind': None}}})
+        self.assertEqual(len(miss), 3)
+
+    def test_a_person_writes_the_mind_of_someone_the_model_had_no_page_for(self):
+        # live 2026-12-06 (fgo): 思考方式 is written from a page of the person's own, and the people of the story who are
+        # not servants have none (罗玛尼, 戈尔德鲁夫: hundreds of events each); a fix could only change a mind that was there
+        whole = {'deliberation': 'habitual', 'sharpness': 'sharp', 'approach': '先想清楚再动手。', 'blind': '看不见自己的累。'}
+        p = pack([], [dict(x) for x in PEOPLE])
+        self.assertEqual(corrections.apply_people(p, {'minds': {'ann': {'mind': whole}}}), [])
+        self.assertEqual(p['entities'][0]['aspects']['mind'], whole)
+        # not without the three that make one, not with a word the engine does not know, and one that is there keeps its other texts
+        for part in ({'approach': '只有做法'}, dict(whole, sharpness='很聪明'), dict(whole, approach=' ')):
+            p = pack([], [dict(x) for x in PEOPLE])
+            self.assertEqual(len(corrections.apply_people(p, {'minds': {'ann': {'mind': part}}})), 1)
+            self.assertNotIn('aspects', p['entities'][0])
+        p = pack([], [dict(PEOPLE[0], aspects={'mind': dict(whole)})])
+        self.assertEqual(len(corrections.apply_people(p, {'minds': {'ann': {'mind': {'sharpness': '很聪明', 'blind': '改过的。'}}}})), 1)
+        self.assertEqual(p['entities'][0]['aspects']['mind'], dict(whole, blind='改过的。'))
+
     def test_people_fixes(self):
         ents = [dict(PEOPLE[0], aspects={'nature': [{'from_event': None, 'habits': '习惯；', 'uses': '用', 'others': '', 'limits': '限'}], 'mind': {'approach': '主杀派的做法'}})]
         p = pack([], ents)

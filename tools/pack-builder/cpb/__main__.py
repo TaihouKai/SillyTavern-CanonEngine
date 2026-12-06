@@ -153,7 +153,7 @@ def main(argv=None):
             return 2
         cl = client(gcfg, project, args)
         try:
-            mind.generate(project, cl, pk, nature.wiki_pages(project), lang=steps.lang_name(project))
+            mind.generate(project, cl, pk, nature.wiki_pages(project, pk), lang=steps.lang_name(project))
         except llm.BudgetExceeded as e:
             log(str(e))
             log('run the same command again to continue (finished results are kept)')
@@ -173,7 +173,7 @@ def main(argv=None):
             return 2
         cl = client(gcfg, project, args)
         try:
-            relations.generate(project, cl, pk, nature.wiki_pages(project), lang=steps.lang_name(project))
+            relations.generate(project, cl, pk, nature.wiki_pages(project, pk), lang=steps.lang_name(project))
         except llm.BudgetExceeded as e:
             log(str(e))
             log('run the same command again to continue (finished results are kept)')
@@ -221,7 +221,7 @@ def main(argv=None):
         else:
             cl = client(gcfg, project, args)
             try:
-                address.generate(project, cl, pk, nature.wiki_pages(project), lang=steps.lang_name(project))
+                address.generate(project, cl, pk, nature.wiki_pages(project, pk), lang=steps.lang_name(project))
             except llm.BudgetExceeded as e:
                 log(str(e))
                 log('run the same command again to continue (finished results are kept)')
@@ -239,7 +239,7 @@ def main(argv=None):
             return 2
         cl = client(gcfg, project, args)
         try:
-            nature.generate(project, cl, pk, [e['id'] for e in pk['entities'] if e.get('kind') == 'person'], nature.wiki_pages(project), lang=steps.lang_name(project))
+            nature.generate(project, cl, pk, [e['id'] for e in pk['entities'] if e.get('kind') == 'person'], nature.wiki_pages(project, pk), lang=steps.lang_name(project))
             nature.perception(project, cl, pk, lang=steps.lang_name(project))
         except llm.BudgetExceeded as e:
             log(str(e))
@@ -274,11 +274,11 @@ def main(argv=None):
             elif args.part == 'place':
                 combat.place(project, pk)
             elif args.part == 'people':
-                combat.gen_people(project, cl, pk, read_json(combat.pool_path(project), {}) or {}, nature.wiki_pages(project), lang, set(args.only.split(',')) if args.only else None)
+                combat.gen_people(project, cl, pk, read_json(combat.pool_path(project), {}) or {}, nature.wiki_pages(project, pk), lang, set(args.only.split(',')) if args.only else None)
             elif args.part == 'precedents':
                 combat.gen_precedents(project, cl, pk, lang)
             elif args.part == 'timing':
-                combat.gen_timing(project, cl, pk, read_json(combat.pool_path(project), {}) or {}, nature.wiki_pages(project), lang, set(args.only.split(',')) if args.only else None)
+                combat.gen_timing(project, cl, pk, read_json(combat.pool_path(project), {}) or {}, nature.wiki_pages(project, pk), lang, set(args.only.split(',')) if args.only else None)
             else:
                 log('combat: give --part setting|golden|place|people|precedents|timing')
                 return 2
@@ -300,7 +300,7 @@ def main(argv=None):
         pk = assemble.build(project, project.p('out', 'raw.canon.json'), raw=True)[0]
         cl = client(gcfg, project, args)
         try:
-            start.generate(project, cl, pk, nature.wiki_pages(project))
+            start.generate(project, cl, pk, nature.wiki_pages(project, pk))
         except llm.BudgetExceeded as e:
             log(str(e))
             log('run the same command again to continue (finished results are kept)')
