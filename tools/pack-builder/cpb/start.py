@@ -202,7 +202,14 @@ def place(project, by_id, events, fixes=None, rename=None):
         if oid not in by_id or by_id[oid].get('kind') != 'organization' or (r.get('none') and not (fixes.get(oid) or {}).get('add')):
             continue        # only an organization has members (a list kept for 斯芬克斯, the cat, is not one)
         fx = dict(fixes.get(oid) or {})
-        wrong = set(fx.get('drop') or [])
+        # a person's decisions name the ids of when they were made: one merged since is the entity it went into (live:
+        # fgo, 爱迪生·Alter dropped from 迦勒底's list, then merged into 爱迪生 - who was a member from his first scene on)
+        wrong = {ren(x) for x in fx.get('drop') or []}
+        fx['at'] = {ren(k): v for k, v in (fx.get('at') or {}).items()}
+        if isinstance(fx.get('add'), dict):
+            fx['add'] = {ren(k): v for k, v in fx['add'].items()}
+        elif fx.get('add'):
+            fx['add'] = [ren(k) for k in fx['add']]
         # members the page's list missed, by a person (an organization inside a larger one is a member of it too):
         # {id: event where they enter | "start" | null (their first event with it)}
         add = fx.get('add') or {}

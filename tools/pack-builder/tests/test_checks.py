@@ -121,6 +121,45 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(e2['canonical_effects'][0]['until'], {'event': 'e3'})
         self.assertEqual(marks, {})
 
+    def test_a_holding_ends_when_a_person_says_so(self):
+        # live 2026-12-06 (fgo): the grail's holder decided "until the story ends" came out lasting twice - the holder
+        # was an entity merged later (w202.017.b12), and the holding was a checked impact with its own end (w107.023.b1)
+        from cpb import assemble
+        e1, e2 = ev('e1', 1, ids=['cup', 'ann2']), ev('e2', 2)
+        e1['arc_id'] = e2['arc_id'] = 'w1'
+        e1['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 'cup', 'predicate': 'holder', 'value': 'ann2'}}]
+        rv = {'ends': {'e1|cup|holder': {'value': 'ann', 'until': 'story_end'}}, 'entities': {'ann2': {'merge_into': 'ann'}},
+              'impacts': {'e1': {'effects': [{'entity': 'ring', 'predicate': 'holder', 'value': 'ann', 'until': {'event': 'e2'}}]}, 'e2': {'effects': []}}}
+        by_id = {i: {'id': i, 'name': i} for i in ('cup', 'ring', 'ann', 'ann2')}
+        marks = {}
+        assemble.apply_impacts([e1, e2], rv, {}, marks, by_id)
+        assemble.apply_ends([e1, e2], rv, {}, marks, by_id)
+        self.assertEqual([(o['fact']['entity_id'], o['until']) for o in e1['canonical_effects']], [('cup', {'event': 'e2'}), ('ring', {'event': 'e2'})])
+        self.assertEqual(marks, {})
+
+    def test_a_hand_state_beside_the_events_own_is_kept_or_flagged(self):
+        # live 2026-12-06 (fgo w102.012.b4): the summary said 布狄卡 「获救」, a person dropped that (ends review) and wrote
+        # 「被俘」 as an impact without "replace": the hand state was left out without a word
+        from cpb import assemble
+        e1 = ev('e1', 1, ids=['bo'])
+        e1['arc_id'] = 'w1'
+        e1['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 'bo', 'predicate': 'status', 'value': '获救'}}]
+        by_id = {'bo': {'id': 'bo', 'name': '布'}}
+        imp = {'e1': {'effects': [{'entity': 'bo', 'predicate': 'status', 'value': '被俘', 'until': {'minutes': 60}}]}}
+        marks = {}
+        assemble.apply_impacts([e1], {'impacts': imp, 'ends': {'e1|bo|status': {'value': '获救', 'until': 'drop'}}}, {}, marks, by_id)
+        self.assertEqual([(o['fact']['value'], o['until']) for o in e1['canonical_effects']], [('被俘', {'minutes': 60})])
+        self.assertEqual(marks, {})
+        # the event's own state not dropped: two values for one fact are for the person to settle
+        e1['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 'bo', 'predicate': 'status', 'value': '获救'}}]
+        assemble.apply_impacts([e1], {'impacts': imp, 'ends': {}}, {}, marks, by_id)
+        self.assertEqual([o['fact']['value'] for o in e1['canonical_effects']], ['获救'])
+        self.assertEqual(list(marks), ['e1'])
+        # the same value as the event's own: nothing to settle
+        marks = {}
+        assemble.apply_impacts([e1], {'impacts': {'e1': {'effects': [{'entity': 'bo', 'predicate': 'status', 'value': '获救', 'until': 'lasting'}]}}, 'ends': {}}, {}, marks, by_id)
+        self.assertEqual(marks, {})
+
     def test_a_checked_state_replaces_the_one_the_summary_wrote_under_another_id(self):
         # live 2026-12-06 (FGO w400.001.b5): the summary's 「新·迦勒底」 is its own entity, merged into 迦勒底 by a person;
         # the checked state written for 迦勒底 ("replace") stood beside the summary's instead of in its place

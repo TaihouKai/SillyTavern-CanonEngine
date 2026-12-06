@@ -886,6 +886,16 @@ def apply_impacts(events, rv, proposals, marks_of, by_id, spirits=(), told_again
                 # it (live: fgo w400.001.b5, the summary's 「新·迦勒底」 is `novum-chaldea`, merged into `chaldea`; the
                 # checked state for `chaldea` stood beside the one it was to replace)
                 same = [o for o in ev['canonical_effects'] if (final(_target(o)[0]), _target(o)[1]) == (final(ent), pred)]
+            if same and not a.get('replace') and r and op == 'set' and not any((o.get('fact') or o).get('value') == val for o in same):
+                # a person wrote another value than the event's own. Where they also took the event's own out (the ends
+                # review: drop), theirs is the state (live: fgo w102.012.b4, 布狄卡 「被俘」 written by hand beside the
+                # summary's 「获救」 dropped - the hand state was left out without a word); else it is for them to say
+                ends_ = [rv['ends'].get(reviews.end_key(ev['id'], i, pred)) for i in (final(ent), ent)]
+                if all(any(d and d.get('until') == 'drop' and decided_for(d, (o.get('fact') or o).get('value')) for d in ends_) for o in same):
+                    a = dict(a, replace=True)
+                else:
+                    marks_of.setdefault(ev['id'], []).append(f'核对过的影响 {ent}.{pred} 与事件自己的状态不同：写 "replace" 换掉它，或删去其中一条')
+                    continue
             if same and not a.get('replace'):
                 # the event already writes this fact: a checked impact says replace to change it
                 marks_of.setdefault(ev['id'], []).append(f'影响 {ent}.{pred} 与事件已有的效果重叠') if not r else None
@@ -973,12 +983,19 @@ def apply_ends(events, rv, proposals, marks_of, by_id, told_again=()):
             ent, pred = _target(o)
             r = found(rv['ends'], ev['id'], ent, pred) if op == 'set' else None
             prop = found(proposals, ev['id'], ent, pred) if op == 'set' else None
-            if r and decided_for(r, o['fact']['value']) and pred in LASTING_PREDICATES and r.get('until') not in (None, 'drop'):
+            # a state whose value is an entity (who holds it) is decided for that entity under the id a person's merge
+            # gives it (live: fgo w202.017.b12, the grail held by a 海伦娜 merged into 海伦娜 later: the decided end was
+            # not found and the holding came out lasting)
+            held = o['fact']['value'] if op == 'set' else None
+            if r and (decided_for(r, held) or (isinstance(held, str) and decided_for(r, into.get(held)))) and pred in LASTING_PREDICATES and r.get('until') not in (None, 'drop'):
                 # a holding or an alliance that the story ends (加纳 throws the shield away): a person says when
                 o['until'] = _until(r['until'], events, ev, told_again)
                 continue
             if pred in LASTING_PREDICATES or op != 'set':
-                o['until'] = 'lasting'
+                # lasting by its nature - unless a person's checked impact says when it ends (a thing held for one
+                # story: fgo w107.023.b1, the grail in hand until the chapter ends)
+                if not (op == 'set' and o.get('_checked') and 'until' in o):
+                    o['until'] = 'lasting'
                 continue
             val = o['fact']['value']
             # how long a state holds is the ends review's to say, an impact's own until only without one (live: the

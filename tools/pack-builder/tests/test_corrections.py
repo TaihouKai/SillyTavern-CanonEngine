@@ -249,6 +249,23 @@ class BuilderTest(unittest.TestCase):
             # a cat has no members, whatever list was kept for it
             self.assertEqual(evs[2]['canonical_effects'], [])
 
+    def test_a_member_dropped_stays_out_when_merged_later(self):
+        # live 2026-12-06 (fgo): 爱迪生·Alter, dropped by a person from 迦勒底's list, was later merged into 爱迪生; the
+        # list was renamed, the drop was not, and 爱迪生 joined 迦勒底 at his first scene in the fifth singularity
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'start'))
+            with open(os.path.join(d, 'start', 'club.json'), 'w', encoding='utf-8') as f:
+                json.dump({'id': 'club', 'members': ['ann-old', 'bo-old'], 'why': 'page'}, f)
+
+            class P:
+                def p(self, *a):
+                    return os.path.join(d, *a)
+            by_id = {x['id']: x for x in PEOPLE}
+            evs = [ev('b1', 1, [], ents=['club', 'ann']), ev('b2', 2, [], ents=['club', 'bo'])]
+            init = start.place(P(), by_id, evs, {'club': {'drop': ['ann-old'], 'at': {'bo-old': 'start'}}}, {'ann-old': 'ann', 'bo-old': 'bo'})
+            self.assertEqual([e['canonical_effects'] for e in evs], [[], []])
+            self.assertEqual([f['fact'] for f in init], [{'entity_id': 'club', 'predicate': 'members', 'value': ['bo']}])
+
 
 if __name__ == '__main__':
     unittest.main()

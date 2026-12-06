@@ -27055,7 +27055,7 @@
   },
   "w103.011.b3|asterios|whereabouts": {
    "value": "已消灭",
-   "until": "story_end",
+   "until": "drop",
    "note": "核对：逐条读过"
   },
   "w103.011.b3|francis-drake|whereabouts": {
@@ -27301,9 +27301,7 @@
   },
   "w104.014.b1|sakata-kintoki|injury": {
    "value": "力竭",
-   "until": {
-    "minutes": 180
-   },
+   "until": "drop",
    "note": "核对：逐条读过"
   },
   "w104.014.b2|nikola-tesla|whereabouts": {
@@ -29851,7 +29849,7 @@
   },
   "w201.009.b3|jeanne-alter|whereabouts": {
    "value": "已消灭",
-   "until": "story_end",
+   "until": "drop",
    "note": "核对：逐条读过"
   },
   "w201.009.b3|phantom-of-the-opera|whereabouts": {
@@ -32142,11 +32140,6 @@
   },
   "w301.026.b8|antonio-salieri|status": {
    "value": "以Avenger之身奏响愤怒，宝具威力提升",
-   "until": "drop",
-   "note": "核对：逐条读过"
-  },
-  "w301.026.b8|ivan-the-terrible|status": {
-   "value": "精神被萨列里的琴声束缚",
    "until": "drop",
    "note": "核对：逐条读过"
   },
@@ -34616,7 +34609,7 @@
   },
   "w306.011.b2|orion|whereabouts": {
    "value": "已消灭（被俄里翁击坠）",
-   "until": "story_end",
+   "until": "drop",
    "note": "核对：逐条读过"
   },
   "w306.012.b4|koyanskaya|form": {
@@ -35055,9 +35048,7 @@
   },
   "w306.026.b2|nameless-boy|status": {
    "value": "不再外出，靠储备食物生活",
-   "until": {
-    "event": "w306.026.b3"
-   },
+   "until": "drop",
    "note": "核对：逐条读过"
   },
   "w306.026.b3|kirschtaria-wodime|injury": {
@@ -40586,11 +40577,6 @@
    "until": "drop",
    "note": "核对：逐条读过"
   },
-  "w405.011.b5|angra-mainyu|status": {
-   "value": "被关在壁橱中",
-   "until": "story_end",
-   "note": "核对：逐条读过"
-  },
   "w405.012.b1|edward-teach|whereabouts": {
    "value": "离开",
    "until": "drop",
@@ -41382,8 +41368,16 @@
    "note": "核对：无"
   },
   "w101.009.b6": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "jeanne-darc",
+     "predicate": "status",
+     "value": "被法军视为敌人",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w101.009.b7": {
    "effects": [],
@@ -41583,8 +41577,16 @@
    "note": "核对：无"
   },
   "w101.016.b2": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "jeanne-alter",
+     "predicate": "status",
+     "value": "战败",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w101.016.b3": {
    "effects": [
@@ -41623,8 +41625,16 @@
    "note": "核对：无"
   },
   "w102.002.b1": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "mash-kyrielight",
+     "predicate": "whereabouts",
+     "value": "公元一世纪罗马郊外的丘陵",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w102.002.b2": {
    "effects": [],
@@ -41750,8 +41760,16 @@
    "note": "核对：无"
   },
   "w102.008.b5": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "leonidas-i",
+     "predicate": "status",
+     "value": "雷夫一方的从者",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w102.009.b1": {
    "effects": [],
@@ -42054,8 +42072,16 @@
    "note": "核对：无"
   },
   "w103.005.b1": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "euryale",
+     "predicate": "status",
+     "value": "困于迷宫",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w103.005.b2": {
    "effects": [],
@@ -42122,8 +42148,16 @@
    "note": "核对：无"
   },
   "w103.007.b1": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "asterios",
+     "predicate": "injury",
+     "value": "伤口裂开",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w103.007.b2": {
    "effects": [],
@@ -42170,8 +42204,16 @@
    "note": "核对：无"
   },
   "w103.009.b3": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "asterios",
+     "predicate": "injury",
+     "value": "负伤倒地",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w103.009.b4": {
    "effects": [],
@@ -42230,8 +42272,16 @@
    "note": "核对：无"
   },
   "w103.012.b3": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "david",
+     "predicate": "status",
+     "value": "被引荐加入藤丸立香一行",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w103.013.b1": {
    "effects": [
@@ -43747,23 +43797,8 @@
    "note": "核对：无"
   },
   "w106.026.b2": {
-   "effects": [
-    {
-     "entity": "mash-kyrielight",
-     "predicate": "knows",
-     "value": "狮子王已由英灵变为神灵级存在，圣都是人理修复后的癌变",
-     "op": "set",
-     "until": "lasting"
-    },
-    {
-     "entity": "mash-kyrielight",
-     "predicate": "knows",
-     "value": "圆桌骑士无法违抗狮子王",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：逐条读过"
+   "effects": [],
+   "note": "核对：无"
   },
   "w106.026.b3": {
    "effects": [],
@@ -44493,8 +44528,16 @@
    "note": "核对：无"
   },
   "w107.015.b8": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "three-goddess-alliance",
+     "predicate": "status",
+     "value": "决裂",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w107.015.b9": {
    "effects": [],
@@ -44557,8 +44600,16 @@
    "note": "核对：无"
   },
   "w107.016.b7": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "ruined-babylon",
+     "predicate": "condition",
+     "value": "魔兽被清除",
+     "op": "set",
+     "until": "lasting"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w107.016.b8": {
    "effects": [],
@@ -44591,6 +44642,7 @@
      "predicate": "knows",
      "value": "袭来的新魔物名为拉赫穆；真正的敌人是人类恶·BeastⅡ提亚马特，她沉睡在黑海中，尚未完全觉醒",
      "until": "lasting",
+     "replace": true,
      "op": "set"
     }
    ],
@@ -44771,8 +44823,27 @@
    "note": "核对：无"
   },
   "w107.022.b3": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "mash-kyrielight",
+     "predicate": "injury",
+     "value": "昏厥",
+     "op": "set",
+     "until": {
+      "minutes": 30
+     }
+    },
+    {
+     "entity": "fujimaru-ritsuka",
+     "predicate": "injury",
+     "value": "昏厥",
+     "op": "set",
+     "until": {
+      "minutes": 30
+     }
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w107.022.b4": {
    "effects": [
@@ -48755,16 +48826,8 @@
    "note": "核对：无"
   },
   "w301.026.b2": {
-   "effects": [
-    {
-     "entity": "patxi",
-     "predicate": "knows",
-     "value": "皇女（阿纳斯塔西娅）背叛了皇帝",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：逐条读过"
+   "effects": [],
+   "note": "核对：无"
   },
   "w301.026.b3": {
    "effects": [],
@@ -50126,6 +50189,7 @@
      "predicate": "knows",
      "value": "真人（仙女雏罂）不死之身的全部秘密：五个月里做了四十八次全身检查，解析完毕",
      "until": "lasting",
+     "replace": true,
      "op": "set"
     }
    ],
@@ -60507,8 +60571,16 @@
    "note": "核对：无"
   },
   "w405.011.b5": {
-   "effects": [],
-   "note": "核对：无"
+   "effects": [
+    {
+     "entity": "angra-mainyu",
+     "predicate": "status",
+     "value": "被梅塔特隆·贞德（【怠惰】）关在格拉纳托舍监房间的壁橱里",
+     "until": "story_end",
+     "op": "set"
+    }
+   ],
+   "note": "核对：逐条读过"
   },
   "w405.011.b6": {
    "effects": [],
@@ -66477,10 +66549,6 @@
     },
     {
      "entity": "yu-meiren",
-     "predicate": "knows"
-    },
-    {
-     "entity": "qin-shi-huang",
      "predicate": "knows"
     }
    ],
