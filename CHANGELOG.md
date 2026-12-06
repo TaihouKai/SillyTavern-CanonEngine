@@ -1,5 +1,11 @@
 # Changelog
 
+## pack-builder: forms of address in the FGO relations, taken from the scripts — 2026-12-07
+
+The 448 relations of the FGO pack now say how the two address each other: 799 forms in 730 views, in 336 of the pairs. The `address` step's proposals were not taken as they came. FGO has no page that says who calls whom what, so the model answers from its memory of the work, and a good part of what it proposed is in no line of the game. Each form was checked against the scripts instead: for every pair and each side, the lines that person speaks in the quests the two share were searched for forms built on the other's names and for titles standing as an address (御主, 前辈, 主公, 船长, 新所长 …), counted stage by stage of the relation, and read. A form is in the pack only where the speaker's own lines say it; a stage's forms are the ones said in that stage (伽内什小姐 in India, 吉娜可 in Dubai), and a name worn for a while carries its condition (「美狄亚」 while 喀耳刻 passes for her, 「新宿的Archer」 before 莫里亚蒂's name is known). The other's plain full name is never listed, so a side that only ever uses it has no form: 112 pairs have none.
+
+The pack stays local.
+
 ## pack-builder: the FGO relations read down to 15 shared events — 2026-12-07
 
 The 185 pairs of the FGO pack that share 15 to 19 events are read as well, the same way: the model proposed, every proposal was read against the two people's shared events, and what stays was written by hand. 65 of them are in the pack, 120 are no relation (same party, a voice on the line, only met on the battlefield). `tools/pack-builder/projects/fgo-cn.relations.json` now holds 448 relations out of 700 pairs read, with the reason for each of the 252 that are none; the review list of people who share many events and have no relation is empty. Eight places where the pack text wrote the player's character as 她 say 他 now (`projects/fgo-cn.review.json`). canon-lint 0 errors, 0 warnings; builder checks 0 problems. Pairs sharing 8 to 14 events are not read. The pack stays local.
