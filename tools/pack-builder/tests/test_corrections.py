@@ -57,6 +57,59 @@ class CorrectionsTest(unittest.TestCase):
         # a correction that finds nothing is listed (a stale decision)
         self.assertEqual(miss, ['events.a.001.b1.texts：「不存在的字」没找到'])
 
+    def test_where_an_event_happens_can_be_given(self):
+        # live 2026-12-05: a talk aboard the ship had no place; "link" of a place only says the event concerns it
+        p = pack([ev('a.001.b1', 1, ents=['ann'])], [dict(x) for x in PEOPLE] + [{'id': 'ship', 'name': '船', 'kind': 'place', 'aliases': []}])
+        rv = {'events': {'a.001.b1': {'at': ['ship'], 'link': ['bo']}}}
+        self.assertEqual(corrections.apply(p, rv), [])
+        self.assertEqual((p['events'][0]['entity_ids'], p['events'][0]['location_ids']), (['ann', 'bo'], ['ship']))
+        rv = {'events': {'a.001.b1': {'at': ['ship', 'bo']}}}
+        self.assertEqual(corrections.apply(p, rv), ['events.a.001.b1.at：ship 不是包里的地点，或事件已在那里', 'events.a.001.b1.at：bo 不是包里的地点，或事件已在那里'])
+
+    def test_an_event_can_be_made_a_secret(self):
+        # live 2026-12-05 (fgo w305.005.b2): the reader watches a spy being summoned; the summary told it as public
+        p = pack([ev('a.001.b1', 1, ents=['ann'])], [dict(x) for x in PEOPLE])
+        rv = {'events': {'a.001.b1': {'secret': ['ann', 'bo']}}}
+        self.assertEqual(corrections.apply(p, rv), [])
+        self.assertEqual(p['events'][0]['visibility'], {'mode': 'secret', 'knower_ids': ['ann', 'bo']})
+        # who knows it is not who is in it (live 2026-12-06, fgo w404: the one who alone remembers 月球迪拜 was put in all 162 events)
+        self.assertEqual(p['events'][0]['entity_ids'], ['ann'])
+        self.assertEqual(corrections.apply(p, rv), ['events.a.001.b1.secret：事件本来就是这样'])
+        self.assertEqual(corrections.apply(p, {'events': {'a.001.b1': {'secret': []}}}), [])
+        self.assertEqual(p['events'][0]['visibility'], {'mode': 'public', 'knower_ids': []})
+        self.assertEqual(corrections.apply(p, {'events': {'a.001.b1': {'secret': ['nobody']}}})[0], 'events.a.001.b1.secret：nobody 不是包里能知情的实体')
+
+    def test_a_place_an_event_is_about_is_not_where_it_happens(self):
+        # live 2026-12-05 (fgo w305.003.b2): a meeting in Olympus on the tree of Britain being cut; "unlink" would
+        # take the state of Britain away with the place
+        e = ev('a.001.b1', 1, [setf('far', 'status', '树被砍了')], ents=['ann'])
+        e['location_ids'] = ['here', 'far']
+        p = pack([e], [dict(x) for x in PEOPLE] + [{'id': 'here', 'name': '这里', 'kind': 'place', 'aliases': []},
+                                                    {'id': 'far', 'name': '远方', 'kind': 'place', 'aliases': []}])
+        rv = {'events': {'a.001.b1': {'about': ['far']}}}
+        self.assertEqual(corrections.apply(p, rv), [])
+        self.assertEqual(p['events'][0]['location_ids'], ['here'])
+        self.assertEqual(p['events'][0]['entity_ids'], ['ann', 'far'])
+        self.assertEqual(len(p['events'][0]['canonical_effects']), 1)
+        self.assertEqual(corrections.apply(p, rv), ['events.a.001.b1.about：事件本来就不在 far'])
+
+    def test_a_new_entity_by_a_persons_word(self):
+        # the summaries told an Alter under the original's name: a person adds her, and a recast moves her events
+        e1 = ev('a.001.b1', 1, [setf('ann', 'status', '被打倒')], ents=['ann', 'bo'])
+        ents = [dict(x) for x in PEOPLE]
+        by_id = {x['id']: x for x in ents}
+        rv = {'entities': {'ann-alter': {'new': True, 'name': '安妮·Alter', 'kind': 'person', 'description': '从安妮分出的另一人。', 'aliases_add': ['黑安妮']},
+                           'ann': {'new': True, 'name': '安妮', 'kind': 'person', 'description': '已有。'}, 'zed': {'new': True, 'name': '泽'}},
+              'events': {'a.001.b1': {'recast': {'ann': 'ann-alter'}}}}
+        miss = corrections.add_entities(ents, by_id, rv, 'src')
+        self.assertEqual(sorted(m.split('：')[0] for m in miss), ['entities.ann.new', 'entities.zed.new'])
+        self.assertEqual(by_id['ann-alter']['aliases'], ['黑安妮'])
+        p = pack([e1], ents)
+        self.assertEqual(corrections.apply(p, {'entities': {'ann-alter': rv['entities']['ann-alter']}, 'events': rv['events']}), [])
+        self.assertEqual(p['events'][0]['entity_ids'], ['ann-alter', 'bo'])
+        self.assertEqual(p['events'][0]['canonical_effects'][0]['fact']['entity_id'], 'ann-alter')
+        self.assertEqual(next(x for x in p['entities'] if x['id'] == 'ann-alter')['aliases'], ['黑安妮'])
+
     def test_recast_and_entity_merge(self):
         e1 = ev('a.001.b1', 1, [setf('ann', 'status', '被认错')], ents=['ann'])
         e2 = ev('a.001.b2', 2, [chg('add', 'club', 'members', ['ann']), setf('box', 'holder', 'bo')], ents=['ann', 'box', 'bo'])
@@ -64,7 +117,8 @@ class CorrectionsTest(unittest.TestCase):
                                             {'id': 'place', 'name': '某地（地点）', 'kind': 'place', 'aliases': []}]
         e2['location_ids'] = ['place']
         p = pack([e1, e2], ents)
-        p['initial_state']['facts'] = [{'fact': {'entity_id': 'club', 'predicate': 'members', 'value': ['ann2']}}]
+        alive = lambda i: {'fact': {'entity_id': i, 'predicate': 'alive', 'value': True}, 'note': '基线'}  # noqa: E731
+        p['initial_state']['facts'] = [{'fact': {'entity_id': 'club', 'predicate': 'members', 'value': ['ann2']}}, alive('ann'), alive('ann2')]
         rv = {'events': {'a.001.b1': {'recast': {'ann': 'bo'}}},
               'entities': {'ann2': {'merge_into': 'ann'}, 'place': {'drop': True}, 'box': {'name': '箱子', 'kind': 'object', 'aliases_add': ['盒子']}}}
         self.assertEqual(corrections.apply(p, rv), [])
@@ -76,6 +130,8 @@ class CorrectionsTest(unittest.TestCase):
         ann = next(x for x in p['entities'] if x['id'] == 'ann')
         self.assertEqual(sorted(ann['aliases']), ['安妮（重复）', '小安'])
         self.assertEqual(p['initial_state']['facts'][0]['fact']['value'], ['ann'])
+        # live (fgo-cn): the two halves of one person were alive at the baseline, each on its own: said once
+        self.assertEqual([x['fact']['entity_id'] for x in p['initial_state']['facts']], ['club', 'ann'])
         self.assertEqual(p['events'][1]['location_ids'], [])
         box = next(x for x in p['entities'] if x['id'] == 'box')
         self.assertEqual((box['name'], box['aliases']), ('箱子', ['盒子']))

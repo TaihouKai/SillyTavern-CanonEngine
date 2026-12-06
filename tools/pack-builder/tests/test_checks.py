@@ -40,6 +40,176 @@ class ChecksTest(unittest.TestCase):
         assemble.apply_ends([e], rv, {}, {}, {'a': {'id': 'a'}})
         self.assertEqual([x['until'] for x in e['canonical_effects']], [{'minutes': 360}, {'minutes': 60}])
 
+    def test_a_checked_impact_is_not_dropped_by_a_proposal(self):
+        from cpb import assemble
+        e = ev('e1', 1, [st('x', 'whereabouts', '已消灭')], ids=['x'])
+        e['canonical_effects'][0]['until'] = {'minutes': 60}
+        marks = {}
+        assemble.apply_ends([e], {'ends': {}}, {'e1|x|whereabouts': {'value': '已消灭', 'until': 'drop'}}, marks, {'x': {'id': 'x'}})
+        self.assertEqual([o['until'] for o in e['canonical_effects']], [{'minutes': 60}])
+        self.assertEqual(marks, {})
+
+    def test_an_end_is_found_under_the_entity_a_recast_gives(self):
+        from cpb import assemble
+        # in this event x is read as y (events.e1.recast, applied after the ends): the checked end names y
+        e = ev('e1', 1, [st('x', 'status', '同行')], ids=['x'])
+        marks = {}
+        rv = {'ends': {'e1|y|status': {'value': '同行', 'until': 'story_end', 'note': 'read'}}, 'events': {'e1': {'recast': {'x': 'y'}}}}
+        assemble.apply_ends([e], rv, {}, marks, {'x': {'id': 'x'}, 'y': {'id': 'y'}})
+        self.assertEqual(marks, {})
+        self.assertIn('until', e['canonical_effects'][0])
+
+    def test_the_source_title_in_the_author_note_is_not_pack_text(self):
+        e = {'title': '劫狱', 'summary': {}, 'author_note': '来源脚本：0100050510（逃狱女金刚(Cool Hand Florence)）。分类理由：转折', 'canonical_effects': []}
+        self.assertEqual(dict(checks._texts_of_event(e))['作者注'], '转折')
+        e['author_note'] = '来源脚本：0100050510（逃狱女金刚(Cool Hand Florence)）'
+        self.assertNotIn('作者注', dict(checks._texts_of_event(e)))
+
+    def test_an_effect_a_correction_takes_out_asks_for_no_end(self):
+        from cpb import assemble
+        e = ev('e1', 1, [st('x', 'status', '开始关闭'), st('y', 'status', '被击灭')], ids=['x', 'y'])
+        marks = {}
+        rv = {'ends': {}, 'events': {'e1': {'drop': [{'entity': 'x', 'predicate': 'status'}]}}, 'entities': {'y': {'drop': True}}}
+        assemble.apply_ends([e], rv, {}, marks, {'x': {'id': 'x'}, 'y': {'id': 'y'}})
+        self.assertEqual(marks, {})
+
+    def test_a_recovery_asks_for_no_end(self):
+        # "已痊愈" is taken out by end_recoveries as the end of the injury before: apply_ends does not mark it
+        from cpb import assemble
+        e = ev('e1', 1, [st('x', 'status', '已痊愈')], ids=['x'])
+        marks = {}
+        assemble.apply_ends([e], {'ends': {}}, {}, marks, {'x': {'id': 'x'}})
+        self.assertEqual(marks, {})
+
+    def test_an_end_is_found_under_the_id_a_merge_gave_the_entity(self):
+        # the review and the proposals name an entity as the built pack does (after a person's merge); the events
+        # still carry the id it had before when the ends are applied
+        from cpb import assemble
+        e = ev('e1', 1, [st('old', 'condition', '毁坏'), st('old', 'status', '封锁')], ids=['old'])
+        rv = {'ends': {'e1|new|condition': {'value': '毁坏', 'until': {'minutes': 90}}}, 'entities': {'old': {'merge_into': 'new'}}}
+        marks = {}
+        assemble.apply_ends([e], rv, {'e1|new|status': {'value': '封锁', 'until': {'minutes': 30}}}, marks, {'old': {'id': 'old'}})
+        self.assertEqual([x['until'] for x in e['canonical_effects']], [{'minutes': 90}, {'minutes': 30}])
+        self.assertEqual(marks, {'e1': ['1 项状态的持续时间未经人工核对']})
+
+    def test_the_story_does_not_end_on_an_event_told_again(self):
+        # live 2026-12-06 (FGO w311): the one line of .029 is .009.b2 told again; it stood last in its chapter with no
+        # time of its own, so every "until the story ends" ended at the event it goes into, on day six
+        from cpb import assemble
+        e1, e2, e3 = ev('e1', 1, ids=['s']), ev('e2', 2), ev('e3', 3)
+        e1['arc_id'] = e2['arc_id'] = e3['arc_id'] = 'w1'
+        e1['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 's', 'predicate': 'whereabouts', 'value': '已消灭'}},
+                                   {'op': 'set', 'fact': {'entity_id': 's', 'predicate': 'status', 'value': '计划'}}]
+        rv = {'ends': {'e1|s|whereabouts': {'value': '已消灭', 'until': 'story_end'}, 'e1|s|status': {'value': '计划', 'until': 'drop'}},
+              'duplicates': {'e1|e3': {'same': True, 'keep': 'e1'}}}        # a dropped state beside it, as in the chapter
+        gone = set(assemble.duplicates_into({e['id']: e for e in (e1, e2, e3)}, rv)[0])
+        self.assertEqual(gone, {'e3'})
+        assemble.apply_ends([e1, e2, e3], rv, {}, {}, {'s': {'id': 's'}}, gone)
+        self.assertEqual(e1['canonical_effects'][0]['until'], {'event': 'e2'})
+
+    def test_a_state_of_an_event_told_again_ends_as_decided_for_the_one_kept(self):
+        # live 2026-12-06 (FGO w302): .015.b6 is .014.b10 told again and brings 苏鲁特's form there; its end, decided
+        # under the kept event (the pack a person reads has only that one), was not found and the state came out lasting
+        from cpb import assemble
+        e1, e2, e3 = ev('e1', 1, ids=['s']), ev('e2', 2, ids=['s']), ev('e3', 3)
+        e1['arc_id'] = e2['arc_id'] = e3['arc_id'] = 'w1'
+        e2['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 's', 'predicate': 'form', 'value': '真身'}}]
+        rv = {'ends': {'e1|s|form': {'value': '真身', 'until': {'event': 'e3'}}}, 'duplicates': {'e1|e2': {'same': True, 'keep': 'e1'}}}
+        told = assemble.duplicates_into({e['id']: e for e in (e1, e2, e3)}, rv)[0]
+        marks = {}
+        assemble.apply_ends([e1, e2, e3], rv, {}, marks, {'s': {'id': 's'}}, told)
+        self.assertEqual(e2['canonical_effects'][0]['until'], {'event': 'e3'})
+        self.assertEqual(marks, {})
+
+    def test_a_checked_state_replaces_the_one_the_summary_wrote_under_another_id(self):
+        # live 2026-12-06 (FGO w400.001.b5): the summary's 「新·迦勒底」 is its own entity, merged into 迦勒底 by a person;
+        # the checked state written for 迦勒底 ("replace") stood beside the summary's instead of in its place
+        from cpb import assemble
+        e1 = ev('e1', 1, ids=['new'])
+        e1['arc_id'] = 'w1'
+        e1['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 'new', 'predicate': 'status', 'value': '发动作战'}}]
+        e1['outcomes'] = [{'entity_id': 'new', 'predicate': 'status', 'value': '发动作战'}]
+        rv = {'impacts': {'e1': {'effects': [{'entity': 'org', 'predicate': 'status', 'value': '执行作战', 'until': 'lasting', 'replace': True}]}},
+              'entities': {'new': {'merge_into': 'org'}}}
+        marks = {}
+        assemble.apply_impacts([e1], rv, {}, marks, {'org': {'id': 'org', 'name': '机构'}, 'new': {'id': 'new', 'name': '新机构'}})
+        self.assertEqual([(o['fact']['entity_id'], o['fact']['value']) for o in e1['canonical_effects']], [('org', '执行作战')])
+        self.assertEqual(e1['outcomes'][0]['value'], '执行作战')
+        self.assertEqual(marks, {})
+
+    def test_one_end_decision_covers_two_states_a_merge_put_on_one_entity(self):
+        # live 2026-12-06 (FGO w403.022.b5): the two halves of one person each had a status in the summary; merged, the
+        # one decision of the review (its value, and the other under `also`) is for both, and neither stays unchecked
+        from cpb import assemble
+        e1, e2 = ev('e1', 1, ids=['a']), ev('e2', 2, ids=['a'])
+        for e in (e1, e2):
+            e['arc_id'] = 'w1'
+        e1['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 'a', 'predicate': 'status', 'value': '只剩空壳'}},
+                                   {'op': 'set', 'fact': {'entity_id': 'a', 'predicate': 'status', 'value': '得了全部魔力'}}]
+        rv = {'ends': {'e1|a|status': {'value': '得了全部魔力', 'also': ['只剩空壳'], 'until': 'drop'}}}
+        props = {'e1|a|status': {'value': '只剩空壳', 'until': 'lasting'}}
+        marks = {}
+        assemble.apply_ends([e1, e2], rv, props, marks, {'a': {'id': 'a', 'name': '甲'}})
+        self.assertEqual(e1['canonical_effects'], [])
+        self.assertEqual(marks, {})
+        self.assertFalse(assemble.decided_for({'value': 'x'}, 'y'))
+
+    def test_a_recovery_does_not_end_a_state_a_person_gave_an_end(self):
+        # live 2026-12-06 (FGO w402): 难敌 "已恢复" after a fight ended the alliance a person had checked to hold to the
+        # last battle (the latest status of his, not the one that was over); an unchecked state still ends there
+        from cpb import assemble
+        e1, e2, e3 = ev('e1', 1, ids=['a', 'b']), ev('e2', 2, ids=['a', 'b']), ev('e3', 3)
+        for e in (e1, e2, e3):
+            e['arc_id'] = 'w1'
+        e1['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 'b', 'predicate': 'status', 'value': '昏迷'}}]
+        e2['canonical_effects'] = [{'op': 'set', 'fact': {'entity_id': 'a', 'predicate': 'status', 'value': '已恢复'}},
+                                   {'op': 'set', 'fact': {'entity_id': 'b', 'predicate': 'status', 'value': '已苏醒'}}]
+        rv = {'impacts': {'e1': {'effects': [{'entity': 'a', 'predicate': 'status', 'value': '结盟同行', 'until': {'event': 'e3'}}]}}, 'ends': {}}
+        by_id = {'a': {'id': 'a', 'name': '甲'}, 'b': {'id': 'b', 'name': '乙'}}
+        assemble.apply_impacts([e1, e2, e3], rv, {}, {}, by_id)
+        assemble.apply_ends([e1, e2, e3], rv, {}, {}, by_id)
+        self.assertEqual(assemble.end_recoveries([e1, e2, e3]), 2)
+        self.assertEqual({o['fact']['entity_id']: o['until'] for o in e1['canonical_effects']}, {'b': {'event': 'e2'}, 'a': {'event': 'e3'}})
+        self.assertEqual(e2['canonical_effects'], [])
+        self.assertFalse(any('_checked' in o for o in e1['canonical_effects']))
+
+    def test_a_summoned_being_is_destroyed_not_killed(self):
+        # live 2026-12-05 (FGO): an impact proposal "黑胡子.alive false" left a servant dead for good, and the ends
+        # proposal dropped his 已消灭 as "not gone for good": the game never knew the defeated one was gone
+        from cpb import assemble, ends
+        e1, e2 = ev('e1', 1, ids=['s', 'h']), ev('e2', 2, ids=['s'])
+        e1['arc_id'] = e2['arc_id'] = 'w1'
+        props = {'e1': {'add': [{'entity': 's', 'predicate': 'alive', 'value': False, 'until': 'lasting'}, {'entity': 'h', 'predicate': 'alive', 'value': False, 'until': 'lasting'}]}}
+        by_id = {'s': {'id': 's', 'name': '从者'}, 'h': {'id': 'h', 'name': '人'}}
+        assemble.apply_impacts([e1, e2], {'impacts': {}}, props, {}, by_id, {'s'})
+        self.assertEqual([(x['fact']['entity_id'], x['fact']['predicate'], x['fact']['value'], x['until']) for x in e1['canonical_effects']],
+                         [('s', 'whereabouts', '已消灭', {'event': 'e2'}), ('h', 'alive', False, 'lasting')])
+
+        class P(Project):
+            def p(self, *a):
+                return os.path.join(self.dir, *a)
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            pr = P()
+            pr.dir = d
+            pr.path = os.path.join(d, 't.json')
+            json.dump(['s'], open(os.path.join(d, 'spirits.json'), 'w'))
+            json.dump({'e0|s|whereabouts': {'value': '已消灭（战败）', 'until': 'drop', 'why': 'reappears later'}}, open(os.path.join(d, 'ends.json'), 'w'))
+            e0 = ev('e0', 0, ids=['s'])       # its 已消灭 was dropped by an earlier proposal: no longer among its effects
+            gone = {'e9|s|status': {'value': 'x', 'until': 'lasting'}, 'e1|nobody|status': {'value': 'x', 'until': 'lasting'}}
+            json.dump({'e0|s|whereabouts': {'value': '已消灭（战败）', 'until': 'drop', 'why': 'reappears later'}, **gone}, open(os.path.join(d, 'ends.json'), 'w'))
+            pack = {'entities': list(by_id.values()), 'events': [e0, e1, e2]}
+
+            class NoModel:
+                ledger = type('L', (), {'summary': lambda self: ''})()
+
+                def run_many(self, jobs, label):
+                    assert not jobs, 'decided in code, no model call'
+                    return {}
+            got = ends.generate(pr, NoModel(), pack)
+        self.assertEqual({k: v['until'] for k, v in got.items()}, {'e0|s|whereabouts': 'story_end', 'e1|s|whereabouts': 'story_end'})
+
     def test_windows_against_their_source_and_lint_warnings(self):
         # live 2026-11-14: 40 windows "as the sources give them" did not start at the stated time; 14 lint warnings were left
         import datetime as dt

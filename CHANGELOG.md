@@ -1,5 +1,18 @@
 # Changelog
 
+## pack-builder: the FGO project rebuilt by hand to the current pack rules — 2026-12-06
+
+The FGO main-story project (`fgo-cn`) is at the pack scheme of 1.33 and later: every time checked, every state with its end, what an event changes beyond itself written out, no review marks. All 31 chapters were read event by event against the summaries and, where a decision hung on it, the scripts; the decisions are in `tools/pack-builder/projects/fgo-cn.review.json` (3721 events, 2804 ends, 1374 event corrections, 891 pairs of look-alike events decided). The pack itself is built locally from the game's scripts and is not in the repository. Result: canon-lint 0 errors, 0 warnings; builder checks 0 problems.
+
+Builder changes made on the way, each with its test (113 tests):
+
+- **Atlas scripts.** A quest that offers an earlier quest's story again (nine lines in ten the same) is not read twice. Who speaks is read from what the script calls them, not from the figure: a shared figure draws several people, a stray label on a servant's figure is no name, a hidden 「？？？」 line takes the name its figure is given in the same script, and 「？？？」 itself is nobody's name. A quest filed under another chapter's map can be moved (`atlas.quest_war`); people the adapter would join stay apart with `atlas.distinct_characters`.
+- **Corrections.** `entities.<id>.new` adds an entity the summaries never made; `events.<id>.at` / `about` say where an event happens or what place it is only about; `secret` makes an event a secret of the people named without putting them at the scene. A baseline fact two merged entities both had is said once. Place frames are worked out after the corrections.
+- **Ends and impacts.** A decision is found under the id the pack ends up with (a person's merge or recast), before an older proposal under the earlier id; an impact with `replace` takes out the event's own state also when that state was written for an entity merged later; a recovery in a summary no longer cuts short an end a person decided; two states that a merge puts on one entity and predicate are decided once; the proposals of entities and events that are gone are pruned.
+- **One event told twice.** "Until the story ends" does not end at an event that is another one told again; a state the retelling brings to the kept event ends as decided for the kept event.
+- **Times.** The pack covers its events as they finally are, a day either side, and the baseline is where that starts (a scene of long ago a person dated lay before the baseline). A person's words on a time stay when the window happens to be the builder's first guess, so a hand estimate always reads as one. The project's `timeline.anchors` now carry the hand calendar's first day of every chapter.
+- **Checks.** `checks.latin_ok` lists the setting's own Latin words; other English in Chinese text is reported.
+
 ## 1.54.1 — 2026-12-01 (pack 7.1.1)
 
 - **A reply that runs past midnight no longer fails as "time moves backwards".** Reported: the story was at 19:25, the reply ran to 02:40 the next morning, and the reviewer wrote 02:40 on the same day; the turn was stopped as story time going back, on every reroll and every branch. A time the reviewer gives on the clock's own day more than half a day before the clock (its scene end, or a time the reply reaches) is now read as the next day; a time given on an earlier day stays a past day. The reviewer is also told that a time after midnight is on the next day.

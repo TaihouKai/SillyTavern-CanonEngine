@@ -49,7 +49,7 @@ class Report:
         self.items[kind].append(text)
 
 
-def group_candidates(described, rep, chars=None, pages=None):
+def group_candidates(described, rep, chars=None, pages=None, distinct=()):
     """Which described candidates are one entity: [(representative key, [keys])], heaviest first.
 
     Joined: the model's same_as links; a name-only candidate whose name one source character already uses; and
@@ -60,6 +60,13 @@ def group_candidates(described, rep, chars=None, pages=None):
     with different figure sets from chapter to chapter (Mash had five). Two servants are never joined.
     """
     chars = chars or {}
+    distinct = [frozenset(p) for p in distinct]
+
+    def kept_apart(xs, ys):
+        """A person found these two to be different ones (the review file's "apart")."""
+        xs, ys = set(xs), set(ys)
+        return any((p & xs) and (p & ys) for p in distinct)
+
     units_of = {k: set((chars.get(k) or {}).get('units') or []) for k in described}
     keys = [k for k, d in described.items() if not d.get('skip')]
     parent = {k: k for k in keys}
@@ -80,15 +87,23 @@ def group_candidates(described, rep, chars=None, pages=None):
         servants = [k for k in xs | ys if k.startswith('s') and k[1:].isdigit()]
         return bool(ux) and bool(uy) and not (ux & uy) and len(servants) <= 1
 
-    def union(a, b, why, figure_ok=False):
+    def union(a, b, why, figure_ok=False, sure=False):
         ra, rb = find(a), find(b)
         if ra == rb:
             return
-        if sourced(ra) and sourced(rb) and not (figure_ok and apart(sourced(ra), sourced(rb))):
+        if distinct and kept_apart([k for k in keys if find(k) == ra], [k for k in keys if find(k) == rb]):
+            return
+        if sourced(ra) and sourced(rb) and not sure and not (figure_ok and apart(sourced(ra), sourced(rb))):
             return
         parent[rb] = ra
         rep.add('merged', f'{described[a]["name"]}（{a}）＝{described[b]["name"]}（{b}）：{why}')
 
+    # the source adapter's own finding (a character the script names by a servant's own name is that servant): the
+    # two share scenes, drawn with one figure here and another there
+    for k in keys:
+        s = (chars.get(k) or {}).get('same_as')
+        if s and s in parent and s != k:
+            union(s, k, f'名字“{(chars.get(k) or {}).get("name")}”是该从者自己的名字', sure=True)
     for k in keys:
         s = described[k].get('same_as')
         if s and s in parent and s != k:
@@ -101,7 +116,7 @@ def group_candidates(described, rep, chars=None, pages=None):
             if lab and n >= 20 and n > owner.get(lab, (None, 0))[1]:
                 owner[lab] = (k, n)
     for k in keys:
-        if not (k.startswith('f') and k[1:].isdigit()):
+        if not k.startswith('c:'):
             continue
         o = owner.get(names.clean(described[k]['name']))
         if o and o[0] != k:
@@ -190,6 +205,13 @@ def build_entities(project, c, rep):
     """The pack's entities, and a resolver from names to their ids."""
     described = read_json(project.p('entities.json'), {}) or {}
     generic = GENERIC_ALIASES | {g.lower() for g in project.get('generic_aliases', [])}
+    # a hidden speaker's mask (「？？？」) is no name: no entity is called so and nobody has it as an alias (live
+    # 2026-12-05: sixty people who each spoke once as 「？？？」 were joined into one through an entity 「？？？」)
+    for d in described.values():
+        if names.hidden(d.get('name')):
+            d['skip'] = True
+        d['aliases'] = [a for a in d.get('aliases') or [] if not names.hidden(a)]
+        d['names'] = {n: v for n, v in (d.get('names') or {}).items() if not names.hidden(n)}
     chars = c['characters']
     prot = project.get('protagonist', {})
     ents, key_id = [], {}
@@ -200,8 +222,6 @@ def build_entities(project, c, rep):
         if not base:
             if key.startswith('s') and key[1:].isdigit():
                 base = f'svt-{key[1:]}'
-            elif key.startswith('f') and key[1:].isdigit():
-                base = f'npc-{key[1:]}'
             else:
                 base = f'e-{len(used_ids) + 1}'
         i, out = 2, base
@@ -219,7 +239,13 @@ def build_entities(project, c, rep):
     # one wiki's pages (the Chinese one for a wiki project): the same entity has a page in each
     wk = project.get('wiki') or {}
     pages = read_json(os.path.join(ROOT, wk['huiji']), {}) if wk.get('huiji') else {}
-    groups = group_candidates(described, rep, c.get('characters') or {}, pages)
+    # pairs a person found to be different ones ("apart" in the review file: "c:奥尔加玛丽|c:U－奥尔加玛丽": why)
+    apart = [frozenset(k.split('|')) for k in (reviews.load(project).get('apart') or {})]
+
+    def kept_apart(xs, ys):
+        xs, ys = set(xs), set(ys)
+        return any((p & xs) and (p & ys) for p in apart)
+    groups = group_candidates(described, rep, c.get('characters') or {}, pages, apart)
     # candidates of one kind and one name are one entity (live: 史提尔·马格努斯 twice, 英国清教 three times, each
     # described in another batch); the one the story names most keeps its description. A servant's figures stay apart
     # (one name, several classes)
@@ -228,7 +254,7 @@ def build_entities(project, c, rep):
     for g in sorted(groups, key=lambda g: -weight(g)):
         d = described[g[0]]
         k = (norm_name(d['name']), d['kind'])
-        if k in one and not any(chars.get(x, {}).get('servant') for x in g[1] + one[k][1]):
+        if k in one and not any(chars.get(x, {}).get('servant') for x in g[1] + one[k][1]) and not kept_apart(g[1], one[k][1]):
             one[k][1].extend(g[1])
             rep.add('merged', f'{d["name"]}（{g[0]}）与同名同类的 {described[one[k][0]]["name"]}（{one[k][0]}）合并')
             continue
@@ -257,7 +283,7 @@ def build_entities(project, c, rep):
             ha = {norm_name(a) for k in h[1] for a in described[k].get('aliases', [])}
             same = gn == hn or (d['kind'] == e['kind'] and (hn in ga or gn in ha))
             pg, ph = page_of_group(g), page_of_group(h)
-            if not same or (pg and ph and pg != ph):
+            if not same or (pg and ph and pg != ph) or kept_apart(g[1], h[1]):
                 continue
             pk = page_kind(pg or ph, pages)
             # the kind its page says, else a thing or a group over a "person" by its name (卡提纳正统 is a sword)
@@ -460,14 +486,22 @@ def page_lead(project, title):
     return first[:200]
 
 
-def resolve(res, base, key_id, name):
+def resolve(res, base, key_id, name, cast=None):
+    """The entity a name of a summary stands for. `cast`: the source characters whose figures are in the unit the
+    summary is of. A bare name that several of them share (one person as two servants: 吉尔·德·雷 the marshal and
+    the Caster, 玛尔达 the Rider and the Ruler) is the one who is in the unit, when just one of them is."""
     i = res.get(name)
-    if i:
-        return i
-    k = base.get(name)
-    if k and k in key_id:
-        return key_id[k]
-    return None
+    if not i:
+        k = base.get(name)
+        i = key_id[k] if k and k in key_id else None
+    if cast:
+        n = names.clean(name)
+        if not names.CLASS_TAG.search(n):
+            who = {key_id[k] for k in base.bearers.get(n, ()) if k in key_id}
+            here = {key_id[k] for k in base.bearers.get(n, ()) if k in key_id and k in cast}
+            if len(who) > 1 and len(here) == 1 and i not in here and (i is None or i in who):
+                return next(iter(here))
+    return i
 
 
 def value_for(pred, v, res, base, key_id):
@@ -671,6 +705,23 @@ def era_year(era):
     return (-y if m.group(1).upper().startswith('B') else y), m.group(3) or ''
 
 
+def place_frames(events, ents):
+    """Time frames of places: a place used only by the events of one frame belongs to it (the engine then knows a
+    scene there is in that frame); places also used at home or in several frames stay in the main frame."""
+    used = collections.defaultdict(set)
+    for e in events:
+        for l in e['location_ids']:
+            used[l].add(e.get('frame_id'))
+    for ent in ents:
+        if ent['kind'] != 'place':
+            continue
+        fs = used.get(ent['id'])
+        if fs and len(fs) == 1 and None not in fs:
+            ent['frame_id'] = next(iter(fs))
+        else:
+            ent.pop('frame_id', None)
+
+
 def chapter_frame(project, ch, fr):
     """A chapter set in another time or world gets a time frame (the engine's frames): its local era is in the data
     and is not the home side's present. Local dates are not known day by day, so the clock is a label."""
@@ -736,33 +787,71 @@ def _target(o):
     return f['entity_id'], f['predicate']
 
 
-def _story_end(events, ev):
-    """The last event of an event's story (by time)."""
+def _story_end(events, ev, told_again=()):
+    """The last event of an event's story (by time). Not one that is another event told again (`told_again`): it goes into
+    the event it repeats, wherever that one stands, and it has no time of its own (FGO w311: the one line of .029
+    stood last in its chapter, so every "until the story ends" ended on day six, at .009.b2)."""
     at = lambda x: x['when']['earliest']['day'] * 1440 + x['when']['earliest']['minute']  # noqa: E731
-    mine = [x for x in events if x.get('arc_id') == ev.get('arc_id')]
+    mine = [x for x in events if x.get('arc_id') == ev.get('arc_id') and x['id'] not in told_again]
     return max(mine, key=at)['id'] if mine else None
 
 
-def _until(u, events, ev):
+def _until(u, events, ev, told_again=()):
     """A review or proposal "until" as the pack writes it ("story_end": the last event of the story)."""
     if u == 'story_end':
-        last = _story_end(events, ev)
+        last = _story_end(events, ev, told_again)
         return {'event': last} if last and last != ev['id'] else 'lasting'
     return u
 
 
-def apply_impacts(events, rv, proposals, marks_of, by_id):
+def _merged_into(rv):
+    """entity id -> the id a person's merges give it in the end (review `entities` merge_into, followed through)."""
+    into = {a: c['merge_into'] for a, c in (rv.get('entities') or {}).items() if c.get('merge_into')}
+    for a in list(into):
+        seen_ = {a}
+        while into[a] in into and into[a] not in seen_:
+            seen_.add(into[a])
+            into[a] = into[into[a]]
+    return into
+
+
+def cover(pack):
+    """The pack covers its events at the times they finally have - a person's times among them (a scene of long ago, told
+    late, lies before every first guess; a part told twice and dropped no longer counts) - from the day before the first
+    to the day after the last; the baseline is where the coverage starts."""
+    if not pack['events']:
+        return
+    first = min(e['when']['earliest']['day'] for e in pack['events'])
+    last = max(e['when']['latest']['day'] for e in pack['events'])
+    pack['coverage']['start'] = {'day': first - 1, 'minute': 0}
+    pack['coverage']['end'] = {'day': last + 1, 'minute': 1439}
+    pack['initial_state']['at'] = dict(pack['coverage']['start'])
+
+
+def apply_impacts(events, rv, proposals, marks_of, by_id, spirits=(), told_again=()):
     """Adds what an event changes beyond itself (checked in the review file, else proposed, marked)."""
     lookup = {}
     for e in by_id.values():
         for n in [e.get('name')] + list(e.get('aliases') or []):
             if n:
                 lookup.setdefault(n, e['id'])
+    from . import impacts as _impacts
+    into = _merged_into(rv)
     for ev in events:
+        cast = ((rv.get('events') or {}).get(ev['id']) or {}).get('recast') or {}
+
+        def final(i):
+            # the id an entity has in the built pack: a person's recast in this event, then the merges (both are
+            # applied after this; a checked impact is written for the built pack's id)
+            i = cast.get(i, i)
+            return into.get(i, i)
         r = rv['impacts'].get(ev['id'])
-        adds = r['effects'] if r else [dict(a, entity=lookup.get(a.get('entity'), a.get('entity'))) for a in (proposals.get(ev['id']) or {}).get('add', [])]
+        prop = proposals.get(ev['id'])
+        if prop and prop.get('of', _impacts.told(ev)) != _impacts.told(ev):
+            prop = None         # a proposal of the event as it was told before (its unit was summarized again)
+        adds = r['effects'] if r else [dict(a, entity=lookup.get(a.get('entity'), a.get('entity'))) for a in (prop or {}).get('add', [])]
         if not r:
-            marks_of.setdefault(ev['id'], []).append('影响未经人工核对' if ev['id'] in proposals else '影响尚未分析（运行 impacts）')
+            marks_of.setdefault(ev['id'], []).append('影响未经人工核对' if prop else '影响尚未分析（运行 impacts）')
         for a in adds:
             ent = a.get('entity')
             if ent not in by_id:
@@ -780,11 +869,23 @@ def apply_impacts(events, rv, proposals, marks_of, by_id):
                     continue
                 val = ids if a['predicate'] == 'members' else ids[0]
             pred = a['predicate']
+            until = a.get('until', 'lasting')
+            if pred == 'alive' and val is False and ent in spirits:
+                # a summoned being's "death" is its being destroyed: gone for the rest of this story, not dead
+                # (the same rule the summaries' own effects go by: FactState.checked)
+                pred, val, until = 'whereabouts', '已消灭', 'story_end' if until == 'lasting' else until
             if pred == 'condition':
                 pred, val = physical(pred, val)
             eff = {'op': op, 'fact': {'entity_id': ent, 'predicate': pred, 'value': val}} if op == 'set' else {'op': op, 'entity_id': ent, 'predicate': pred, 'value': val}
-            eff['until'] = _until(a.get('until', 'lasting'), events, ev)
+            eff['until'] = _until(until, events, ev, told_again)
+            if r:
+                eff['_checked'] = True      # a person said how long it holds (end_recoveries reads this and takes it off)
             same = [o for o in ev['canonical_effects'] if _target(o) == (ent, pred)]
+            if a.get('replace'):
+                # ... and what it replaces is the event's own state of that entity under whatever id the summary gave
+                # it (live: fgo w400.001.b5, the summary's 「新·迦勒底」 is `novum-chaldea`, merged into `chaldea`; the
+                # checked state for `chaldea` stood beside the one it was to replace)
+                same = [o for o in ev['canonical_effects'] if (final(_target(o)[0]), _target(o)[1]) == (final(ent), pred)]
             if same and not a.get('replace'):
                 # the event already writes this fact: a checked impact says replace to change it
                 marks_of.setdefault(ev['id'], []).append(f'影响 {ent}.{pred} 与事件已有的效果重叠') if not r else None
@@ -792,26 +893,63 @@ def apply_impacts(events, rv, proposals, marks_of, by_id):
             if same:
                 ev['canonical_effects'] = [o for o in ev['canonical_effects'] if o not in same]
                 for o in ev.get('outcomes') or []:
-                    if (o['entity_id'], o['predicate']) == (ent, pred) and o.get('op', 'set') == op:
+                    if (final(o['entity_id']), o['predicate']) == (final(ent), pred) and o.get('op', 'set') == op:
                         o['value'] = val
             ev['canonical_effects'].append(eff)
             if ent not in ev['entity_ids']:
                 ev['entity_ids'].append(ent)
 
 
-def apply_ends(events, rv, proposals, marks_of, by_id):
+def decided_for(r, val):
+    """A person's end decision `r` (review `ends`) is for the state with this value: its `value`, or one under `also` -
+    another state of the same event that the one decision covers, because a merge of entities put both on one entity
+    and predicate (live: fgo w403.022.b5, the two halves of 岩窟王 each with a status, one entity in the end)."""
+    return bool(r) and (r.get('value') == val or val in (r.get('also') or []))
+
+
+def apply_ends(events, rv, proposals, marks_of, by_id, told_again=()):
     """Gives every effect its "until": lasting by its nature, else the review file's decision for that value, else the
     model's proposal (marked), else lasting (marked)."""
     ids = {e['id'] for e in events}
+    # a decision or a proposal names an entity as the built pack does: by the id a person's merge gave it (review
+    # `entities` merge_into, applied after this). Live: 中央管制室 merged into 迦勒底管制室, and the checked end of its
+    # 毁坏, written for the pack's id, was not found
+    into = _merged_into(rv)
+
+    def found(table, ev_id, ent, pred):
+        # ... and by the entity a person read it as in this event (review `events.<id>.recast`, applied after this too)
+        cast = ((rv.get('events') or {}).get(ev_id) or {}).get('recast') or {}
+        # the id the built pack ends up with comes first: a decision is written for that one, and an older proposal
+        # under the id the name went to before (月球迪拜: a safehouse told as another story's place) must not win
+        for i in (into.get(cast.get(ent)), cast.get(ent), into.get(ent), ent):
+            r = table.get(reviews.end_key(ev_id, i, pred)) if i else None
+            if r is not None:
+                return r
+        # an event told again goes into the one kept (below), and the states it carries there are read, and decided, as
+        # that event's (live: fgo w302.015.b6 into w302.014.b10 - 苏鲁特's 真身现界, decided under the kept event, came out lasting)
+        kept = told_again.get(ev_id) if isinstance(told_again, dict) else None
+        return found(table, kept, ent, pred) if kept else None
+
+    # what a person's corrections take out next (review `events.<id>.drop`, an entity dropped): no end to decide
+    out_ents = {a for a, c in (rv.get('entities') or {}).items() if c.get('drop')}
+
+    def going(ev, o):
+        ent, pred = _target(o)
+        return ent in out_ents or any(d.get('entity') == ent and d.get('predicate') == pred and (not d.get('op') or d['op'] == o.get('op', 'set'))
+                                      for d in ((rv.get('events') or {}).get(ev['id']) or {}).get('drop') or [])
+
     for ev in events:
         unchecked = undecided = 0
         # a state a person found wrong (the summary misread the source): out, with its outcome
         def decided(o):
-            k = reviews.end_key(ev['id'], *_target(o))
-            r = rv['ends'].get(k)
-            if r and r.get('value') == o['fact']['value']:
+            r = found(rv['ends'], ev['id'], *_target(o))
+            if decided_for(r, o['fact']['value']):
                 return r, True
-            p = proposals.get(k)
+            if 'until' in o:
+                # a checked impact says how long it holds: the model's proposal for that state does not take it out
+                # (live: fgo w103.015.b6, 魔神佛钮司 已消灭 written by hand, dropped by a proposal made after it)
+                return None, False
+            p = found(proposals, ev['id'], *_target(o))
             return (p, False) if p and p.get('value') == o['fact']['value'] else (None, False)
         drop = [o for o in ev['canonical_effects'] if o.get('op', 'set') == 'set' and (decided(o)[0] or {}).get('until') == 'drop']
         proposed_drops = sum(1 for o in drop if not decided(o)[1])
@@ -833,11 +971,11 @@ def apply_ends(events, rv, proposals, marks_of, by_id):
             if op == 'unset':
                 continue
             ent, pred = _target(o)
-            key = reviews.end_key(ev['id'], ent, pred) if op == 'set' else None
-            r = rv['ends'].get(key) if key else None
-            if r and r.get('value') == o['fact']['value'] and pred in LASTING_PREDICATES and r.get('until') not in (None, 'drop'):
+            r = found(rv['ends'], ev['id'], ent, pred) if op == 'set' else None
+            prop = found(proposals, ev['id'], ent, pred) if op == 'set' else None
+            if r and decided_for(r, o['fact']['value']) and pred in LASTING_PREDICATES and r.get('until') not in (None, 'drop'):
                 # a holding or an alliance that the story ends (加纳 throws the shield away): a person says when
-                o['until'] = _until(r['until'], events, ev)
+                o['until'] = _until(r['until'], events, ev, told_again)
                 continue
             if pred in LASTING_PREDICATES or op != 'set':
                 o['until'] = 'lasting'
@@ -845,13 +983,22 @@ def apply_ends(events, rv, proposals, marks_of, by_id):
             val = o['fact']['value']
             # how long a state holds is the ends review's to say, an impact's own until only without one (live: the
             # impact's "lasting" kept 麦野 倒下 a year on, though the ends review had made it six hours)
-            if r and r.get('value') == val:
-                o['until'] = _until(r['until'], events, ev)
+            if decided_for(r, val):
+                o['until'] = _until(r['until'], events, ev, told_again)
+                o['_checked'] = True
                 continue
             if 'until' in o:        # a checked impact brings its own
                 continue
-            if (proposals.get(key) or {}).get('value') == val:
-                o['until'] = _until(proposals[key]['until'], events, ev)
+            if going(ev, o):
+                o['until'] = 'lasting'
+                continue
+            if pred in ('injury', 'status') and RECOVERED.match(str(val or '')):
+                # a recovery is the end of the earlier state, not a state (end_recoveries takes it out next): it has
+                # no end of its own to decide (live: fgo w103.008.b1, 阿斯忒里俄斯 已痊愈 left the event marked)
+                o['until'] = 'lasting'
+                continue
+            if (prop or {}).get('value') == val:
+                o['until'] = _until(prop['until'], events, ev, told_again)
                 unchecked += 1
             else:
                 o['until'] = 'lasting'
@@ -874,6 +1021,9 @@ def end_recoveries(events):
     the injury did not, and it took the place of what else the event did to the same person (live 2026-11-14:
     biohacker.b44, 上条 burnt in the event, recorded only as "已痊愈" from the malaria before). The earlier state of
     the same person and predicate now ends at this event (when it did not end earlier), and the recovery goes.
+    Not a state whose end a person decided (`_checked`, set where the review file's ends and impacts are applied, taken
+    off here): a summary's "已恢复" names no state, and the latest one of that person need not be the one that is over
+    (live: fgo w402.016.b3, 难敌 patched up after a fight ended his alliance, checked to hold to the last battle).
     Returns how many were turned into ends."""
     T = lambda e: e['when']['earliest']['day'] * 1440 + e['when']['earliest']['minute']  # noqa: E731
     at = {e['id']: T(e) for e in events}
@@ -900,12 +1050,15 @@ def end_recoveries(events):
                 u = prev[1].get('until')
                 ends = (at.get(u['event'], 10 ** 12) if isinstance(u, dict) and 'event' in u else
                         at[prev[0]['id']] + u['minutes'] if isinstance(u, dict) and 'minutes' in u else 10 ** 12)
-                if ends > at[e['id']]:
+                if ends > at[e['id']] and not prev[1].get('_checked'):
                     prev[1]['until'] = {'event': e['id']}
         if len(keep) != len(e['canonical_effects']):
             gone = {(o.get('fact') or {}).get('entity_id', '') + '|' + (o.get('fact') or {}).get('predicate', '') for o in e['canonical_effects'] if o not in keep}
             e['canonical_effects'] = keep
             e['outcomes'] = [o for o in e.get('outcomes') or [] if f"{o.get('entity_id')}|{o.get('predicate')}" not in gone or not RECOVERED.match(str(o.get('value') or ''))]
+    for e in events:
+        for o in e['canonical_effects']:
+            o.pop('_checked', None)
     return n
 
 
@@ -958,13 +1111,18 @@ def plain_text(pack):
     return n
 
 
-def merge_duplicates(pack, rv, marks_of):
-    """One event told twice (a chapter retold in a later part of its story, or in another story) is one event: a
-    person decided it (review file `duplicates`: {"a|b": {"same": true, "keep": id, "carry": true}}); the other one goes,
-    and what it adds is kept on the one that stays: its people and places, its links and the ends that pointed at it,
-    and the states it sets that the kept one does not ("carry", the default; false when a person found them wrong).
-    Returns {gone: kept}."""
-    by_id = {e['id']: e for e in pack['events']}
+def scene_places(beat, spot, where):
+    """Where a beat happens: the places it names. The unit's spot on the chapter's map is only where the unit is
+    entered: it stands in when the beat names no place of its own (a scene elsewhere is not at the spot too), and never
+    for a beat at home (the control room, between two transfers). `where` gives a place name's entity ids."""
+    locs = [i for pl in beat['places'] for i in where(pl)]
+    if not locs and not beat.get('home') and spot:
+        locs = where(spot)
+    return locs
+
+
+def duplicates_into(by_id, rv, marks_of=None):
+    """The events the review file calls another event told again: ({gone: kept}, {gone: carry its states})."""
     into, carry = {}, {}
     for k, d in sorted((rv.get('duplicates') or {}).items()):
         a, b = k.split('|')
@@ -972,7 +1130,8 @@ def merge_duplicates(pack, rv, marks_of):
             continue
         keep = d.get('keep')
         if keep not in (a, b):
-            marks_of.setdefault(a, []).append(f'重复：{k} 没写保留哪一个')
+            if marks_of is not None:
+                marks_of.setdefault(a, []).append(f'重复：{k} 没写保留哪一个')
             continue
         into[b if keep == a else a] = keep
         carry[b if keep == a else a] = d.get('carry', True)
@@ -983,7 +1142,17 @@ def merge_duplicates(pack, rv, marks_of):
             x = into[x]
         return x
     into = {x: root(x) for x in into}
-    into = {x: k for x, k in into.items() if x != k}
+    return {x: k for x, k in into.items() if x != k}, carry
+
+
+def merge_duplicates(pack, rv, marks_of):
+    """One event told twice (a chapter retold in a later part of its story, or in another story) is one event: a
+    person decided it (review file `duplicates`: {"a|b": {"same": true, "keep": id, "carry": true}}); the other one goes,
+    and what it adds is kept on the one that stays: its people and places, its links and the ends that pointed at it,
+    and the states it sets that the kept one does not ("carry", the default; false when a person found them wrong).
+    Returns {gone: kept}."""
+    by_id = {e['id']: e for e in pack['events']}
+    into, carry = duplicates_into(by_id, rv, marks_of)
     target = lambda o: ((o.get('fact') or o)['entity_id'], (o.get('fact') or o)['predicate'], o.get('op', 'set'))  # noqa: E731
     for x, k in into.items():
         g, e = by_id[x], by_id[k]
@@ -1122,6 +1291,20 @@ def mark_shared_windows(events, rv, marks_of):
                                                     else '时间：原文没有钟点，需要分配一个时间')
 
 
+def reviewed_time(old, x, origin_d):
+    """The time a person gave an event (review file `times`), in place of the builder's first guess `old`. A bare
+    confirmation (核对) of the window the builder had leaves the builder's own words; what a person says of the time is
+    theirs even when the window is the one first guessed (live: fgo, 8 hand estimates that met the first guess once the
+    chapter anchors were the hand calendar's read as plain clock times, not as estimates)."""
+    lo, hi = reviews.to_tick(origin_d, x['from']), reviews.to_tick(origin_d, x['to'])
+    same = (old['precision'], old['lo'], old['hi']) == (x['precision'], lo, hi)
+    note = x.get('note', '')
+    return {'precision': x['precision'], 'lo': lo, 'hi': hi, 'review': None, 'checked': True,
+            'part': old.get('part') if same else None, 'note': '' if same and note.startswith('核对') else note,
+            # a story whose sources give no dates has even its checked times from the editor
+            'basis': x.get('basis')}
+
+
 def when_label(clock, cx, dated):
     """An event's time as people read it: the time when the sources give it, else what they give (a part of a day, a
     day, a month, years), never a made-up hour."""
@@ -1184,7 +1367,14 @@ def build(project, out_path=None, raw=False):
     lang = cfg_pack.get('language', 'zh-CN')
     ents, res, key_id, base, spirits = build_entities(project, c, rep)
     by_id = {e['id']: e for e in ents}
-    R = lambda n: resolve(res, base, key_id, n)  # noqa: E731
+    write_json(project.p('spirits.json'), sorted(spirits))     # for the ends step: who is destroyed, not killed
+    # the figures in each unit: who a shared name is there
+    cast_of = collections.defaultdict(set)
+    for k_, ch_ in (c.get('characters') or {}).items():
+        for u_ in ch_.get('units') or []:
+            cast_of[u_].add(ch_.get('merged_into') or k_)
+    now = {'cast': None}
+    R = lambda n: resolve(res, base, key_id, n, now['cast'])  # noqa: E731
 
     def RR(n):
         """The ids a name of the summary stands for: its entity, or each of a few people named together."""
@@ -1213,7 +1403,19 @@ def build(project, out_path=None, raw=False):
     loose = set()
     squeezed = set()
     rv = reviews.load(project)
+    # an entity a person adds (the summaries told it under another's name): there before anything names it
+    added_miss = [] if raw else corrections.add_entities(ents, by_id, rv, (ents[0].get('source_refs') or [None])[0] if ents else None)
     marks_of = {}
+    # where a beat happens, by a person's word (review events.<id>.home): the summary called a scene in someone's
+    # flat in the singularity "the home base", or missed that a scene is back at the base
+    home_miss = []
+    for bs in beats_by_ch.values():
+        for b in bs:
+            fix = (rv.get('events') or {}).get(b['id']) or {}
+            if 'home' in fix:
+                if bool(b.get('home')) == bool(fix['home']):
+                    home_miss.append(f'events.{b["id"]}.home：摘要里本来就是 {bool(fix["home"])}')
+                b['home'] = bool(fix['home'])
     if project.get('arcs'):
         # each chapter has dates of its own (the sources' chronology): a beat with a date sits there, the ones between
         # follow their cues; chapters running at the same time interleave (live: 超电磁炮 and 禁书目录 in one July)
@@ -1253,11 +1455,7 @@ def build(project, out_path=None, raw=False):
     origin_d = dt.date.fromisoformat(project['timeline']['origin_date'])
     for bid, x in rv['times'].items():
         if bid in cert:
-            old = cert[bid]
-            lo, hi = reviews.to_tick(origin_d, x['from']), reviews.to_tick(origin_d, x['to'])
-            same = (old['precision'], old['lo'], old['hi']) == (x['precision'], lo, hi)
-            cert[bid] = {'precision': x['precision'], 'lo': lo, 'hi': hi, 'review': None, 'checked': True,
-                         'part': old.get('part') if same else None, 'note': '' if same else x.get('note', '')}
+            cert[bid] = reviewed_time(cert[bid], x, origin_d)
     at_first = {x: i for i, x in enumerate(order)}
     # an event told twice goes into the one kept (review `duplicates`): its links are of that one, at its time
     kept = {}
@@ -1299,6 +1497,7 @@ def build(project, out_path=None, raw=False):
         prev_title = None
         for b in beats_by_ch[cid]:
             bid = b['id']
+            now['cast'] = cast_of.get(unit_of[bid])
             ev = ed['events'].get(bid) or {'class': 'SOFT', 'why': '', 'required': '', 'outcomes': [], 'hook': ''}
             cls = ev['class']
             # a title several events share says where it belongs: the chapter's short name, then the unit
@@ -1332,11 +1531,11 @@ def build(project, out_path=None, raw=False):
                 motives.append({'who': m['who'], 'entity_ids': [mid] if mid else [], 'motive': m['motive']})
                 if mid:
                     eids.append(mid)
-            locs = []
-            for pl in b['places'] + ([units[unit_of[bid]]['place']] if units[unit_of[bid]]['place'] else []):
+            def where(pl):
                 i = R(f'{pl}（地点）') or R(pl)
-                if i and i in place_ids:
-                    locs.append(i)
+                return [i] if i and i in place_ids else []
+
+            locs = scene_places(b, units[unit_of[bid]]['place'], where)
             # changes -> facts
             facts = collections.OrderedDict()
 
@@ -1412,7 +1611,7 @@ def build(project, out_path=None, raw=False):
                 lab += f'；文中：{b["time"]["stated"]}'
             when = {'earliest': {'day': s // 1440, 'minute': s % 1440}, 'latest': {'day': e // 1440, 'minute': e % 1440},
                     'precision': 'minute' if s == e and cx['precision'] == 'range' else cx['precision'], 'label': lab,
-                    'basis': 'documented' if bid in dated or cx.get('checked') else 'editorial',
+                    'basis': cx.get('basis') or ('documented' if bid in dated or cx.get('checked') else 'editorial'),
                     'notes': cx.get('note') or ('日期出自资料。' if bid in dated else '按剧情先后与文中的时间提示推定。')}
             marks = [f'时间：{cx["review"]}'] if cx.get('review') else []
             if not cx.get('checked'):
@@ -1496,21 +1695,12 @@ def build(project, out_path=None, raw=False):
     # deaths that do not hold (cpb/deaths.py: decided by the model, applied here)
     back, n_back = deaths.apply(events, project.p('deaths.json'), rep, ents) if not raw else (set(), 0)
     by_id.update({e['id']: e for e in ents if e['id'] not in by_id})
-    # time frames: a place used only by the events of one frame belongs to it (the engine then knows a scene there is in
-    # that frame); places also used at home or in several frames stay in the main frame
-    place_frames = collections.defaultdict(set)
-    for e in events:
-        for l in e['location_ids']:
-            place_frames[l].add(e.get('frame_id'))
-    for ent in ents:
-        fs = place_frames.get(ent['id'])
-        if ent['kind'] == 'place' and fs and len(fs) == 1 and None not in fs:
-            ent['frame_id'] = next(iter(fs))
+    place_frames(events, ents)
     used_frames = {e.get('frame_id') for e in events}
     frame_list = [f for f in frames.values() if f['id'] in used_frames]
 
     preds = [dict(p) for p in PREDICATES]
-    first = min(win[b][0] for b in order)
+    first = min(win[b][0] for b in order)        # first guesses: cover() sets them from the events at the end
     last = max(win[b][1] for b in order)
     start = (first // 1440 - 1) * 1440
     end = (last // 1440 + 1) * 1440 + 1439
@@ -1553,10 +1743,11 @@ def build(project, out_path=None, raw=False):
     # what an event changes beyond itself that its summary tells and its effects missed: a person's checked list
     # (the review file), else the model's proposal (impacts.json), marked until a person checks it
     pack = spelled(project, pack)
-    apply_impacts(pack['events'], rv, read_json(project.p('impacts.json'), {}) or {}, marks_of, by_id)
+    told_again = duplicates_into({e['id']: e for e in pack['events']}, rv)[0]        # {gone: kept}: they go into the event they repeat, below
+    apply_impacts(pack['events'], rv, read_json(project.p('impacts.json'), {}) or {}, marks_of, by_id, spirits, told_again)
     # every effect says how long it holds (the pack lint refuses one that does not): lasting by its nature, else a
     # person's decision (the review file), else the model's proposal (ends.json), marked until a person checks it
-    apply_ends(pack['events'], rv, read_json(project.p('ends.json'), {}) or {}, marks_of, by_id)
+    apply_ends(pack['events'], rv, read_json(project.p('ends.json'), {}) or {}, marks_of, by_id, told_again)
     # who leaves with a death or a dissolution, a leader handed over: over the effects as they finally are (the
     # checked impacts among them); what this adds is a change of who belongs, which lasts
     n_rec = end_recoveries(pack['events'])
@@ -1570,7 +1761,11 @@ def build(project, out_path=None, raw=False):
         rep.add('plain_text', f'{n_plain} 处正文把做包用的说法（事件编号、beat、arc）换成了标题与中文')
     # a person's corrections of what the summaries and models got wrong (cpb/corrections.py), over the plain text
     if not raw:
-        corrections.write_misses(project, after_miss + corrections.apply(pack, rv, rep))
+        corrections.write_misses(project, added_miss + home_miss + after_miss + corrections.apply(pack, rv, rep))
+        # ... and where a place is: a person's recasts and merges change which frames' events use it
+        # (live: the Crypters' conference of the third lostbelt, recast to the place of the first one's, left that
+        # place in the first lostbelt's frame)
+        place_frames(pack['events'], pack['entities'])
         # 开局状态 over the corrected pack: who is who (merged, recast), who is linked where and who is dead are a
         # person's by now (live 2026-11-14: 海原理事长, recast into the event where she calls, still joined in December)
         merged_into = {a: c['merge_into'] for a, c in (rv.get('entities') or {}).items() if c.get('merge_into')}
@@ -1587,6 +1782,7 @@ def build(project, out_path=None, raw=False):
     for e in pack['events']:
         if marks_of.get(e['id']):
             e['review'] = '；'.join(marks_of[e['id']])
+    cover(pack)
     # 战斗: none until a person has verified it (the build attaches projects/<project>.combat.json over this)
     pack.setdefault('combat', {'none': 'combat data not verified yet'})
     out_path = out_path or project.p('out', f'{pack["pack_id"]}.canon.json')

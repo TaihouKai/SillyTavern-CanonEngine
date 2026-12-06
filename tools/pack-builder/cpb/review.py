@@ -4,7 +4,8 @@ such a pack) whatever has no decision yet. Nothing a person decided is lost on a
 through.
 
   times:   event id -> {"from": "YYYY-MM-DD HH:MM", "to": "YYYY-MM-DD HH:MM", "precision": ..., "note": ...}
-           the event's window as checked (precision: minute, range, part_of_day, day, days, month, year)
+           the event's window as checked (precision: minute, range, part_of_day, day, days, month, year); "basis":
+           "editorial" when the date itself is the editor's (a story whose sources give no dates)
   ends:    "<event id>|<entity id>|<predicate>" -> {"value": ..., "until": "lasting" | {"minutes": n} | {"event": id} | "drop", "note": ...}
            how long what the event writes holds (decided for that value: another value is undecided again); "drop":
            the state is wrong (the summary misread the source) and leaves the event
@@ -14,6 +15,8 @@ through.
            build's checks
   duplicates: "a|b" -> {"same": bool, "keep": id, "carry": bool}: one event told twice (merged), or not
   events, entities, texts, minds: corrections of what the summaries and models got wrong (cpb/corrections.py)
+  apart:   "<source key>|<source key>" -> why: two candidates the build joined (the report's 合并为同一实体的候选 gives
+           their keys: c:…, n:…, p:…, s…) that are different ones; they are never joined
   start:   organization id -> {"drop": [ids], "at": {id: event id}}: who the start model put in it wrongly (a former
            member, one it only met), or when someone enters it (cpb/start.py)
 """
@@ -29,7 +32,7 @@ def path(project):
     return os.path.splitext(project.path)[0] + '.review.json'
 
 
-SECTIONS = ('times', 'ends', 'impacts', 'warnings', 'duplicates', 'events', 'entities', 'minds', 'start', 'added_events')
+SECTIONS = ('times', 'ends', 'impacts', 'warnings', 'duplicates', 'events', 'entities', 'minds', 'start', 'added_events', 'apart')
 
 
 def load(project):

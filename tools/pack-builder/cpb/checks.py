@@ -253,7 +253,7 @@ def section(project, pack, lint_res=None):
     res.append(('problem', '没有出处的确切时间', '记为确切时间（minute/range）的，文中必须有时刻，或核对文件里写明来由', invented_precision(pack, notes)))
     res.append(('problem', '疑似同一件事记了两次', '时间相近、人物相同、标题或经过相似；在核对文件 duplicates 里决定：同一件（合并）或不是', undecided_duplicates(pack, rv.get('duplicates') or {})))
     from . import corrections
-    res += text_problems(pack, corrections.read_misses(project))
+    res += text_problems(pack, corrections.read_misses(project), (project.get('checks') or {}).get('latin_ok') or ())
     from . import relations as rels
     golden = rels.load_golden(project) if hasattr(project, 'path') else None
     if golden is not None:
@@ -479,7 +479,10 @@ def _texts_of_event(e):
     out += [('动机', m.get('motive') or '') for m in s.get('motives') or []]
     out += [('要求', e.get('required_description') or ''), ('hook', (e.get('participation') or {}).get('hook') or ''), ('时间', (e.get('when') or {}).get('label') or '')]
     out += [('角色', c.get('role') or '') for c in e.get('cast') or []]
-    out += [('作者注', e.get('author_note') or '')]
+    # the author's note leads with the source reference (script ids and the unit's title as the source writes it:
+    # 「逃狱女金刚(Cool Hand Florence)」); only the reason after it is the pack's own text
+    note = e.get('author_note') or ''
+    out += [('作者注', note.split('。分类理由：', 1)[1] if '。分类理由：' in note else '' if note.startswith(('来源', 'Source')) else note)]
     out += [(f'效果 {(_f(x)).get("predicate")}', (_f(x)).get('value')) for x in e.get('canonical_effects') or []
             if isinstance((_f(x)).get('value'), str) and (_f(x)).get('predicate') not in ('members', 'leader', 'holder', 'ally')]
     return [(k, t) for k, t in out if t]
@@ -508,14 +511,15 @@ def latin_words(text, ok):
     return [w for w in re.findall(r"[A-Za-z][A-Za-z']*(?:-[A-Za-z]+)*", bare) if len(w) >= 3 and w not in ok and w.upper() not in ok]
 
 
-def text_problems(pack, misses=()):
-    """[(kind, title, what, lines)] of the whole-pack read's kinds."""
+def text_problems(pack, misses=(), latin_ok=()):
+    """[(kind, title, what, lines)] of the whole-pack read's kinds. latin_ok: the terms this project's setting
+    writes in Latin letters (the project file's checks.latin_ok)."""
     E = {e['id']: e for e in pack['entities']}
     N = lambda i: E.get(i, {}).get('name', i)  # noqa: E731
     kind = lambda i: E.get(i, {}).get('kind')  # noqa: E731
     evs = sorted(pack['events'], key=_at)
     at = {e['id']: _at(e) for e in evs}
-    ok = set(LATIN_OK)
+    ok = set(LATIN_OK) | set(latin_ok)
     for x in pack['entities']:
         for n in [x['name'], *(x.get('aliases') or [])]:
             ok.update(re.findall(r"[A-Za-z][A-Za-z']*(?:-[A-Za-z]+)*", n or ''))

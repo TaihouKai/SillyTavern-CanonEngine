@@ -63,6 +63,7 @@ def parse(script_id, text, protagonist='主人公', gender='female', cjk=True):
     speaker = None      # None = outside a message; '' = narration
     slot = None
     sfig = None         # the figure in the speaker's slot when the message opens
+    slab = ''           # and the script's own label of that figure
     buf = []
     choice = None       # {'options': [...], 'cur': n}
 
@@ -72,7 +73,7 @@ def parse(script_id, text, protagonist='主人公', gender='female', cjk=True):
         ps.items.append(item)
 
     def flush():
-        nonlocal speaker, slot, buf, sfig
+        nonlocal speaker, slot, buf, sfig, slab
         if speaker is None:
             return
         line = ctx['br'].join(x for x in (_inline(b, ctx) for b in buf) if x)
@@ -80,8 +81,8 @@ def parse(script_id, text, protagonist='主人公', gender='female', cjk=True):
             if speaker == '':
                 emit({'t': 'narr', 'text': line})
             else:
-                emit({'t': 'say', 'who': speaker, 'fig': sfig, 'text': line})
-        speaker, slot, buf, sfig = None, None, [], None
+                emit({'t': 'say', 'who': speaker, 'fig': sfig, 'lab': slab, 'text': line})
+        speaker, slot, buf, sfig, slab = None, None, [], None, ''
 
     for raw in text.splitlines():
         line = raw.rstrip('\r')
@@ -130,6 +131,7 @@ def parse(script_id, text, protagonist='主人公', gender='female', cjk=True):
         if m and speaker is None:
             slot = m.group(1)
             sfig = ps.cast.get(slot, {}).get('figure') if slot else None
+            slab = ps.cast.get(slot, {}).get('label') or '' if slot else ''
             who = _inline(m.group(2), ctx)
             speaker = who
             if who:
@@ -153,12 +155,12 @@ def parse(script_id, text, protagonist='主人公', gender='female', cjk=True):
 
 
 def render(items, names, protagonist='主人公'):
-    """Readable text for the model and for people. names(figure, label) -> display name."""
+    """Readable text for the model and for people. names(figure, label, the script's label of the figure) -> display name."""
     out = []
     for it in items:
         pre = f'（选项{it["option"]}）' if it.get('option') else ''
         if it['t'] == 'say':
-            out.append(f'{pre}{names(it.get("fig"), it["who"])}：{it["text"]}')
+            out.append(f'{pre}{names(it.get("fig"), it["who"], it.get("lab") or "")}：{it["text"]}')
         elif it['t'] == 'narr':
             out.append(f'{pre}{it["text"]}')
         elif it['t'] == 'choice':

@@ -53,13 +53,15 @@ def select(project, wars):
             else:
                 ids.append(x)
     ids = [i for i in uniq(ids) if i in by_id and i not in exclude]
-    chapters = []
+    # a quest the data files under another chapter than the one its story belongs to (the hub chapter holds an
+    # epilogue of one chapter and the prologue of the next): project atlas.quest_war {quest id: war id}
+    moved = {int(q): int(w) for q, w in (cfg.get('quest_war') or {}).items()}
+    found = collections.defaultdict(dict)
     for wid in ids:
-        w = by_id[wid]
-        quests = {}
-        for sp in w.get('spots', []):
+        for sp in by_id[wid].get('spots', []):
             for q in sp.get('quests', []):
-                if q['type'] not in types or q['id'] in quests:
+                home = moved.get(q['id'], wid)
+                if q['type'] not in types or q['id'] in found[home]:
                     continue
                 scripts = []
                 for ph in q.get('phaseScripts', []):
@@ -67,7 +69,14 @@ def select(project, wars):
                         scripts.append({'id': s['scriptId'], 'url': s['script'], 'phase': ph['phase']})
                 scripts = sorted({s['id']: s for s in scripts}.values(), key=lambda s: s['id'])
                 if scripts:
-                    quests[q['id']] = {'quest': q, 'spot': sp.get('name') or q.get('spotName') or '', 'scripts': scripts}
+                    found[home][q['id']] = {'quest': q, 'spot': sp.get('name') or q.get('spotName') or '', 'scripts': scripts}
+    for q, w in moved.items():
+        if w not in by_id or q not in found[w]:
+            warn(f'atlas.quest_war: quest {q} or war {w} is not in the data')
+    chapters = []
+    for wid in ids + sorted(w for w in set(moved.values()) if w in by_id and w not in exclude and w not in ids):
+        w = by_id[wid]
+        quests = found[wid]
         units = sorted(quests.values(), key=lambda u: (u['scripts'][0]['id'], u['quest']['id']))
         # the war's own opening script (startType "script") comes first
         if w.get('script') and str(w.get('scriptId') or '') not in ('NONE', '', '0') and not any(s['id'] == w['scriptId'] for u in units for s in u['scripts']):
@@ -119,13 +128,125 @@ def _servants(project):
     return out
 
 
-def figure_key(fig, servants):
-    """A stable character key for a figure id: the servant it belongs to, or the NPC figure family."""
+def figure_servant(fig, servants):
+    """(character key, servant) of a servant's figure, or (None, None): any other figure is drawn for whoever the
+    script says (npc_key)."""
     for sid in (fig // 10, (fig // 1000) * 100, fig // 100 * 10):
         s = servants.get(sid)
         if s and s.get('type') in ('normal', 'heroine'):
             return f's{sid}', s
-    return f'f{fig // 1000}', None
+    return None, None
+
+
+STAGING = re.compile(r'特效|dummy|演出|通讯|通信|初始化|^扩大|剪影|^深褐色$|^[0-9０-９A-Za-z]{1,2}$', re.I)
+
+
+def staged_name(lab):
+    """The name in a script's own label of a figure ("贝里尔_黑狼_剪影", "？？？_吉娜可", "神父（剪影）", "摩耳斯人3"), or ''
+    when it names nobody ("特效用dummy1", "1"). The label is the writers' note on who the figure is: the player is
+    not shown it."""
+    parts = [x.strip() for x in (lab or '').split('_') if x.strip()]
+    if len(parts) > 1 and is_mask(parts[0]):
+        parts = parts[1:]
+    n = parts[0] if parts else ''
+    n = re.sub(r'[（(](?:剪影|演出用|扩大用?|[？?])[）)]$|人影用$|扩大用?$', '', n).strip()
+    n = re.sub(r'(?<=[^\W\d_A-Za-z])[0-9０-９]+$', '', n)
+    return '' if not n or is_mask(n) or STAGING.search(n) else n
+
+
+def npc_name(who, lab=''):
+    """Who speaks a line drawn with a figure that is no servant's: the name the line gives, or, when the line hides it
+    ("？？？"), the script's own label of the figure. A game draws a chapter's people from one sheet of figures and
+    reuses a figure for several of them (live: one sheet held 奥伯龙, 欧若拉, 伍德沃斯 and the soldiers of four clans,
+    and as one "character" 奥伯龙 was given every one of their names and their deaths), so the figure is not who it
+    is: the name is."""
+    from ..names import clean
+    return clean(who) if not is_mask(who) else staged_name(lab)
+
+
+def npc_key(who, lab=''):
+    n = npc_name(who, lab)
+    return f'c:{n}' if n else None
+
+
+def own_names(labels):
+    """The names a servant's figure goes by: its labels without the staging ones and the hidden ones, each with its
+    share ({name: (count, share)})."""
+    c = collections.Counter()
+    for lab, n in labels.items():
+        name = staged_name(lab)
+        if name:
+            c[name] += n
+    total = sum(c.values())
+    return {name: (n, n / total) for name, n in c.items()}
+
+
+def same_person(chars, apart=()):
+    """{npc key: servant key}: a character the script only names (drawn with no servant's figure, or with none) whose
+    name is one servant's own name — that servant's figure goes by it at least three times, a fifth of its names —
+    and no other servant's. The game draws one person with a servant's figure in one scene and with another figure
+    (or none) in the next: 达·芬奇, 莫里亚蒂, 安徒生. A name two servants go by (吉尔, 玛尔达) stays whoever the figure
+    says. apart: keys a person found to be someone else (project atlas.distinct_characters)."""
+    owners = collections.defaultdict(list)
+    for k, c in chars.items():
+        if c.get('servant') and not c.get('merged_into'):
+            for name, (n, share) in own_names(c['labels']).items():
+                if n >= 3 and share >= 0.2:
+                    owners[name].append(k)
+    out = {}
+    for k, c in chars.items():
+        if k.startswith('c:') and not c.get('merged_into') and k not in apart:
+            o = owners.get(c['name']) or []
+            if len(o) == 1:
+                out[k] = o[0]
+    return out
+
+
+def the_one(names):
+    """The name a counter of names agrees on (nine uses in ten), or ''."""
+    if not names:
+        return ''
+    n, k = names.most_common(1)[0]
+    return n if k >= 0.9 * sum(names.values()) else ''
+
+
+def name_hidden(parsed, servants):
+    """Names a hidden speaker whose figure the script labels "？？？" as well (the story keeps who it is for later, and
+    so do the writers' notes): with the name the same script gives that very figure elsewhere (the reveal in the
+    scene), else with the one name that very figure has in the whole story. A figure that draws several people stays
+    hidden. The name is written into the line's label of its figure, and into the script's labels of the figure."""
+    def npc(fig):
+        return fig and not figure_servant(fig, servants)[0]
+
+    everywhere, per_script = collections.defaultdict(collections.Counter), {}
+    for sid, ps in parsed.items():
+        here = per_script[sid] = collections.defaultdict(collections.Counter)
+        for it in ps.items:
+            if it['t'] == 'say' and npc(it.get('fig')):
+                n = npc_name(it['who'], it.get('lab'))
+                if n:
+                    here[it['fig']][n] += 1
+        for fig, labs in ps.figures.items():
+            if npc(fig):
+                for n in {staged_name(lab) for lab in labs} - {''}:
+                    here[fig][n] += 1
+        for fig, c in here.items():
+            everywhere[fig].update(c)
+    named = 0
+    for sid, ps in parsed.items():
+        got = {}
+        for it in ps.items:
+            if it['t'] == 'say' and npc(it.get('fig')) and not npc_name(it['who'], it.get('lab')):
+                fig = it['fig']
+                if fig not in got:
+                    got[fig] = the_one(per_script[sid].get(fig)) or the_one(everywhere.get(fig))
+                if got[fig]:
+                    it['lab'] = got[fig]
+                    named += 1
+        for fig, n in got.items():
+            if n:
+                ps.figures.setdefault(fig, set()).add(n)
+    return named
 
 
 def is_mask(label):
@@ -204,6 +325,28 @@ def apply_years(text, mapping, other=None):
 # ---------------------------------------------------------------------------------------------------------------
 # corpus
 
+REPEAT_SHARE = 0.9
+
+
+def repeated_units(texts):
+    """{unit id: (the earlier unit it repeats, share)}: a unit nearly all of whose lines an earlier unit already has.
+    texts: {unit id: text} in story order. Only lines long enough to be a line of their own count ("……" is anyone's)."""
+    lines = {uid: {l for l in t.split('\n') if len(l) > 12} for uid, t in texts.items()}
+    out, kept = {}, []
+    for uid, ls in lines.items():
+        best = None
+        if ls:
+            for k in kept:
+                share = len(ls & lines[k]) / len(ls)
+                if share >= REPEAT_SHARE and (best is None or share > best[1]):
+                    best = (k, round(share, 3))
+        if best:
+            out[uid] = best
+        else:
+            kept.append(uid)
+    return out
+
+
 def build_corpus(project):
     cfg = project['atlas']
     region = cfg.get('region', 'CN')
@@ -226,9 +369,8 @@ def build_corpus(project):
     if ymap:
         log('year alignment (this server -> %s): %s' % (cfg.get('year_region'), ', '.join(f'{a}->{b}' for a, b in sorted(ymap.items()))))
 
-    # pass 1: parse every script, collect figure labels
+    # pass 1: parse every script
     parsed = {}
-    labels = collections.defaultdict(collections.Counter)     # key -> label counts
     for ch in chapters:
         for u in ch['units']:
             for s in u['scripts']:
@@ -239,22 +381,29 @@ def build_corpus(project):
                 yreg = cfg.get('year_region')
                 other = read_text(_script_file(project, yreg, s['id'])) if yreg and yreg != region else None
                 raw = apply_years(raw, ymap, other)
-                ps = atlas_script.parse(s['id'], raw, pname, gender, cjk)
-                parsed[s['id']] = ps
-                for fig, labs in ps.figures.items():
-                    k, _ = figure_key(fig, servants)
-                    for lab in labs:
-                        labels[k][lab] += 1
-                for it in ps.items:
-                    if it['t'] == 'say' and it.get('fig'):
-                        k, _ = figure_key(it['fig'], servants)
-                        labels[k][it['who']] += 1
+                parsed[s['id']] = atlas_script.parse(s['id'], raw, pname, gender, cjk)
+    log(f'hidden speakers named from their figure: {name_hidden(parsed, servants)} lines')
+    # who speaks: a servant's figure is the servant, any other figure whoever the script names
+    labels = collections.defaultdict(collections.Counter)     # key -> label counts
+    for ps in parsed.values():
+        for fig, labs in ps.figures.items():
+            k, _ = figure_servant(fig, servants)
+            for lab in labs:
+                # a figure that is brought in and named by the script's label only (its lines give no figure)
+                n = lab if k else staged_name(lab)
+                if n:
+                    labels[k or f'c:{n}'][n] += 1
+        for it in ps.items:
+            if it['t'] == 'say' and it.get('fig'):
+                k = figure_servant(it['fig'], servants)[0] or npc_key(it['who'], it.get('lab'))
+                if k:
+                    labels[k][it['who']] += 1
 
     chars = {}
     for k, c in labels.items():
         real = [(l, n) for l, n in c.most_common() if not is_mask(l)]
         svt = servants.get(int(k[1:])) if k.startswith('s') else None
-        name = svt['name'] if svt else (real[0][0] if real else c.most_common(1)[0][0])
+        name = svt['name'] if svt else k[2:] if k.startswith('c:') else (real[0][0] if real else c.most_common(1)[0][0])
         chars[k] = {'key': k, 'name': name, 'labels': dict(c), 'servant': ({'id': svt['id'], 'class': svt.get('className'), 'collectionNo': svt.get('collectionNo'),
                     'otherName': svt.get('otherName')} if svt else None), 'units': [], 'lines': 0,
                     # a servant is a summoned spirit (Mash, a demi-servant, is a living human)
@@ -269,6 +418,12 @@ def build_corpus(project):
             for l, n in chars[k]['labels'].items():
                 chars[v]['labels'][l] = chars[v]['labels'].get(l, 0) + n
             chars[k]['merged_into'] = v
+    # a character the script only names, by a servant's own name, is that servant (the entities are joined at build;
+    # the text is rendered as before)
+    apart = set(project['atlas'].get('distinct_characters') or []) | {f'c:{g}' for g in project.get('generic_aliases') or []}
+    for k, v in same_person(chars, apart).items():
+        chars[k]['same_as'] = v
+    log(f'named like one servant: {sum(1 for c in chars.values() if c.get("same_as"))} characters')
     # a label that only one character uses identifies it (for speakers without a slot)
     owners = collections.defaultdict(set)
     for k, c in labels.items():
@@ -277,33 +432,30 @@ def build_corpus(project):
                 owners[l].add(chars[k].get('merged_into') or k)
     label_owner = {l: next(iter(ks)) for l, ks in owners.items() if len(ks) == 1}
 
-    def key_of(fig, label):
-        k = figure_key(fig, servants)[0] if fig else label_owner.get(label)
+    def key_of(fig, label, lab=''):
+        k = (figure_servant(fig, servants)[0] or npc_key(label, lab)) if fig else label_owner.get(label)
         while k in chars and chars[k].get('merged_into'):
             k = chars[k]['merged_into']
-        return k
+        return k if k in chars else None
 
-    def display(fig, label):
-        k = key_of(fig, label)
-        if not k or k not in chars:
-            return label
-        c = chars[k]
-        if c['servant']:
+    def display(fig, label, lab=''):
+        k = key_of(fig, label, lab)
+        c = chars.get(k)
+        if c and c['servant']:
             canon = c['name']
             return canon if (label == canon or not label) else f'{label}〔{canon}〕'
-        # an NPC figure is often reused for several unnamed people: keep the label, unmask it only
-        if is_mask(label):
-            real = [l for l, _ in collections.Counter(c['labels']).most_common() if not is_mask(l)]
-            return f'{label}〔{real[0]}〕' if real else label
+        # any other figure: the line's own name; a hidden one with the name the script's label of the figure gives
+        if fig and is_mask(label):
+            n = npc_name(label, lab)
+            return f'{label}〔{n}〕' if n else label
         return label
 
-    out_chapters, out_units = [], []
-    for ci, ch in enumerate(chapters):
-        w = ch['war']
-        cid = f'w{w["id"]}'
-        unit_ids = []
+    # every unit's text first: a quest the game offers again with another choice or another fight (a branch of one
+    # scene, a replay) tells the same story a second time, and would be summarized as events of its own
+    rendered = {}
+    for ch in chapters:
+        cid = f'w{ch["war"]["id"]}'
         for ui, u in enumerate(ch['units']):
-            q = u['quest']
             uid = f'{cid}.{ui + 1:03d}'
             blocks, present, speakers = [], collections.Counter(), collections.Counter()
             for s in u['scripts']:
@@ -311,18 +463,36 @@ def build_corpus(project):
                 if not ps:
                     continue
                 for fig in ps.shown:
-                    labs = ps.figures.get(fig) or ['']
-                    k = key_of(fig, sorted(labs)[0])
-                    if k:
-                        present[k] += 1
+                    # a figure on screen: its servant, or whoever the script's labels of it name
+                    for lab in sorted(ps.figures.get(fig) or ['']):
+                        k = key_of(fig, '', lab)
+                        if k:
+                            present[k] += 1
+                            break
                 for it in ps.items:
                     if it['t'] == 'say':
-                        k = key_of(it.get('fig'), it['who'])
+                        k = key_of(it.get('fig'), it['who'], it.get('lab') or '')
                         if k:
                             speakers[k] += 1
                             present[k] += 0
                 blocks.append(atlas_script.render(ps.items, display, pname))
-            text = '\n——场景切换——\n'.join(b for b in blocks if b)
+            rendered[uid] = ('\n——场景切换——\n'.join(b for b in blocks if b), present, speakers)
+    repeats = repeated_units({uid: r[0] for uid, r in rendered.items()})
+    out_chapters, out_units, out_repeats = [], [], []
+    for ch in chapters:
+        w = ch['war']
+        cid = f'w{w["id"]}'
+        unit_ids = []
+        for ui, u in enumerate(ch['units']):
+            q = u['quest']
+            # a unit keeps its number whatever is left out before it
+            uid = f'{cid}.{ui + 1:03d}'
+            text, present, speakers = rendered[uid]
+            title = apply_years(q.get('name') or '', ymap, other_qname.get(q['id']))
+            if uid in repeats:
+                out_repeats.append({'id': uid, 'of': repeats[uid][0], 'share': repeats[uid][1], 'title': title, 'quest_id': q['id'],
+                                    'scripts': [s['id'] for s in u['scripts']], 'chars': len(text)})
+                continue
             for k in present:
                 if k in chars:
                     chars[k]['units'].append(uid)
@@ -331,7 +501,7 @@ def build_corpus(project):
             war_names = (w.get('name') or '') + (w.get('longName') or '')
             place = spot if spot and spot not in war_names and '序章' not in spot else ''
             unit = {
-                'id': uid, 'chapter': cid, 'order': ui + 1, 'title': apply_years(q.get('name') or '', ymap, other_qname.get(q['id'])), 'sub': q.get('chapterSubStr') or '',
+                'id': uid, 'chapter': cid, 'order': ui + 1, 'title': title, 'sub': q.get('chapterSubStr') or '',
                 'quest_id': q['id'], 'quest_type': q.get('type'), 'place': place, 'scripts': [s['id'] for s in u['scripts']],
                 'present': [k for k, _ in present.most_common() if k in chars],
                 'speakers': {k: n for k, n in speakers.most_common() if k in chars},
@@ -340,15 +510,20 @@ def build_corpus(project):
             write_text(project.p('text', cid, f'{uid}.txt'), text)
             out_units.append(unit)
             unit_ids.append(uid)
+        if not unit_ids:
+            continue
         title = apply_years((w.get('longName') or w.get('name') or cid).replace('\n', ' '), ymap)
-        out_chapters.append({'id': cid, 'order': ci + 1, 'source_id': w['id'], 'title': title, 'name': apply_years(w.get('name') or '', ymap),
+        out_chapters.append({'id': cid, 'order': len(out_chapters) + 1, 'source_id': w['id'], 'title': title, 'name': apply_years(w.get('name') or '', ymap),
                              'era': apply_years(w.get('age') or '', ymap), 'units': unit_ids, 'event': bool(w.get('eventId'))})
+    for r in out_repeats:
+        log(f'  {r["id"]} 「{r["title"]}」 repeats {r["of"]} ({r["share"]:.0%} of its lines): left out')
     corpus = {
         'source': {'adapter': 'atlas', 'region': region, 'year_region': cfg.get('year_region'), 'year_map': {str(k): v for k, v in ymap.items()},
                    'year_pairs': {str(k): {str(a): b for a, b in v.items()} for k, v in ystats.items()}},
         'protagonist': {'name': pname, 'gender': gender},
         'chapters': out_chapters,
         'units': out_units,
+        'repeats': out_repeats,
         'characters': chars,
     }
     write_json(project.p('corpus.json'), corpus)

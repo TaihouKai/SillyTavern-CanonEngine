@@ -8,12 +8,21 @@
     "exclude_wars": [
       503
     ],
+    "quest_war": {
+      "4000327": 403,
+      "4000600": 406
+    },
     "quest_types": [
       "main"
     ],
     "download_workers": 6,
+    "distinct_characters": [
+      "c:少女",
+      "c:哈桑",
+      "c:埃列什基伽勒"
+    ],
     "merge_characters": {
-      "f98001": "s800100"
+      "c:玛修": "s800100"
     }
   },
   "protagonist": {
@@ -28,7 +37,7 @@
   },
   "pack": {
     "pack_id": "fgo-chronicle",
-    "pack_version": "0.1.0",
+    "pack_version": "1.0.0",
     "title": "Fate/Grand Order 编年史（主线）",
     "language": "zh-CN",
     "description": "FGO 主线剧情的编年史。事件按迦勒底一侧经历的时间排列；特异点、异闻带等地的当地年代写在每个事件的时间说明里。由 canon-pack-builder 从 Atlas Academy 的国服剧情脚本生成，年份按日服惯例。",
@@ -38,28 +47,254 @@
     "default": "迦勒底",
     "chapter_frames": {}
   },
+  "checks": {
+    "latin_ok": [
+      "Grand",
+      "Order",
+      "First",
+      "Lord",
+      "Chaldeas",
+      "Clarent",
+      "Rhongomyniad",
+      "Hard",
+      "Work",
+      "Malkuth",
+      "Extra",
+      "hPa",
+      "Dingir",
+      "Mega",
+      "Gorgeous",
+      "Golden",
+      "Huge",
+      "Bear",
+      "Analyze",
+      "Lost",
+      "Livre",
+      "d'Ivon",
+      "Yog-Sothoth",
+      "Paper",
+      "Moon",
+      "Zero",
+      "Sail",
+      "Lostbelt",
+      "Pretender",
+      "Ordeal",
+      "Call",
+      "NFF",
+      "MoonCancer",
+      "BOSS",
+      "SAKURA",
+      "Mooncell",
+      "GPU",
+      "KOYAAN",
+      "SKAYA",
+      "Dyad",
+      "cross",
+      "Great",
+      "Attractor",
+      "kill",
+      "Driver",
+      "Melt",
+      "Ego",
+      "Foreigner",
+      "Ghost",
+      "Liner",
+      "Traum",
+      "SIN",
+      "Meltryllis",
+      "Violet"
+    ]
+  },
   "timeline": {
     "origin_date": "2015-07-30",
     "origin_note": "第0天 = 2015年7月30日（编辑选定：脚本只说第一部始于2015年（冬木：“この2015年において”），未给出日期；取日服开服日作为显示日期）。",
     "gap_days": 14,
     "anchors": [
       {
+        "chapter": "w100",
+        "start": "2015-07-30 13:00",
+        "basis": "editorial",
+        "note": "序章与冬木：脚本只说 2015 年；第1天取起算日，13:00 起（走廊醒来「现在不是早晨，也没到晚上」）。人工排定。"
+      },
+      {
+        "chapter": "w101",
+        "start": "2015-08-08 06:00",
+        "basis": "editorial",
+        "note": "第一特异点：文中没有日期；接在序章之后，五天。人工排定。"
+      },
+      {
+        "chapter": "w102",
+        "start": "2015-09-05 08:00",
+        "basis": "editorial",
+        "note": "第二特异点：文中没有日期；十六天（行军、归途按文中的日夜数）。人工排定。"
+      },
+      {
+        "chapter": "w103",
+        "start": "2015-10-17 05:00",
+        "basis": "editorial",
+        "note": "第三特异点：文中没有日期；八天。人工排定。"
+      },
+      {
+        "chapter": "w104",
+        "start": "2015-12-12 03:00",
+        "basis": "editorial",
+        "note": "第四特异点：文中没有日期；三天（「下午两点」抵达伦敦）。人工排定。"
+      },
+      {
+        "chapter": "w105",
+        "start": "2016-03-26 05:00",
+        "basis": "editorial",
+        "note": "第五特异点：文中没有日期；按行军的日夜数。人工排定。"
+      },
+      {
+        "chapter": "w106",
+        "start": "2016-07-23 04:10",
+        "basis": "editorial",
+        "note": "第六特异点：文中没有日期；按文中的日夜与「一周后」等间隔数。人工排定。"
+      },
+      {
+        "chapter": "w107",
+        "start": "2016-11-18 06:00",
+        "basis": "editorial",
+        "note": "第七特异点：文中没有日期；「转移以来第三天」「到今天正好二十天」等按文中数，结束在终局特异点之前。人工排定。"
+      },
+      {
         "chapter": "w108",
-        "start": "2016-12-30 08:00",
+        "start": "2016-12-30 04:00",
         "basis": "documented",
-        "note": "终局特异点：迦勒底中心部将于2016年12月31日被确定（日服脚本），决战在此之前。"
+        "note": "终局特异点：整章是一天，返回的是「2016年12月31日的迦勒底」，决战在前一天。"
+      },
+      {
+        "chapter": "w201",
+        "start": "2017-02-22 10:00",
+        "basis": "editorial",
+        "note": "亚种特异点Ⅰ：文中几乎没有时刻；结尾「这个月只剩没几天了」，五天（2月22日—26日）。人工排定。"
+      },
+      {
+        "chapter": "w202",
+        "start": "2017-06-24 10:00",
+        "basis": "editorial",
+        "note": "亚种特异点Ⅱ：文中没有日期与时刻；八天。人工排定。"
+      },
+      {
+        "chapter": "w203",
+        "start": "2017-10-14 09:00",
+        "basis": "editorial",
+        "note": "亚种并行世界：文中只有「宽永十六年」与昼夜；八天。人工排定。"
+      },
+      {
+        "chapter": "w204",
+        "start": "2017-11-25 09:00",
+        "basis": "editorial",
+        "note": "亚种特异点Ⅳ：各节标题「滞留于塞勒姆的第2天…第8天」；迦勒底一侧的日期为人工排定。"
       },
       {
         "chapter": "w300",
-        "start": "2017-12-26 08:00",
+        "start": "2017-12-26 09:00",
         "basis": "documented",
-        "note": "第二部序章标题：2017年12月26日（日服年份）。"
+        "note": "第二部序章：2017年12月26日、27日、31日都是文中写明的。"
       },
       {
         "chapter": "w301",
-        "start": "2018-04-01 08:00",
+        "start": "2018-04-01 03:00",
         "basis": "documented",
-        "note": "第一章：在虚数空间漂流后上浮，回到地表时已是2018年4月初（日服年份）。"
+        "note": "Lostbelt No.1：在虚数空间漂流后上浮时是「2018年4月初」，以4月1日为第1天。"
+      },
+      {
+        "chapter": "w302",
+        "start": "2018-04-24 10:00",
+        "basis": "editorial",
+        "note": "Lostbelt No.2：接在离开俄罗斯异闻带（2018-04-23）的次日。人工排定。"
+      },
+      {
+        "chapter": "w303",
+        "start": "2018-05-15 12:00",
+        "basis": "editorial",
+        "note": "Lostbelt No.3：接在北欧之后；「距离进入彷徨海 两周以后」等按文中数。人工排定。"
+      },
+      {
+        "chapter": "w304",
+        "start": "2018-08-02 16:00",
+        "basis": "editorial",
+        "note": "Lostbelt No.4：「自你们从中国异闻带返回后，已经过去了数月」；异闻带一到六都落在 2018 年（迦勒底之门的片头是12月31日，终章是2019年12月12日「这两年来」）。人工排定。"
+      },
+      {
+        "chapter": "w305",
+        "start": "2018-09-08 09:00",
+        "basis": "editorial",
+        "note": "Lostbelt No.5 亚特兰蒂斯：文中没有日期。人工排定。"
+      },
+      {
+        "chapter": "w306",
+        "start": "2018-09-23 16:30",
+        "basis": "editorial",
+        "note": "Lostbelt No.5 奥林波斯：紧接亚特兰蒂斯结束的当天。人工排定。"
+      },
+      {
+        "chapter": "w307",
+        "start": "2018-10-11 01:00",
+        "basis": "editorial",
+        "note": "地狱界曼荼罗 平安京：文中没有迦勒底一侧的日期。人工排定。"
+      },
+      {
+        "chapter": "w308",
+        "start": "2018-11-06 06:30",
+        "basis": "editorial",
+        "note": "Lostbelt No.6：文中没有迦勒底一侧的日期；结束在12月31日（迦勒底之门）之前。人工排定。"
+      },
+      {
+        "chapter": "w309",
+        "start": "2018-12-27 09:00",
+        "basis": "editorial",
+        "note": "迦勒底之门：片头「世界时钟 20XX年 12月31日」「PM9:30 船坞内」是文中写明的；第1天是此前的一节，人工排定。"
+      },
+      {
+        "chapter": "w310",
+        "start": "2019-03-20 09:00",
+        "basis": "editorial",
+        "note": "死想显现界域：文中没有日期；此前舰艇「长期潜伏在了北极圈」。人工排定。"
+      },
+      {
+        "chapter": "w311",
+        "start": "2019-04-13 11:35",
+        "basis": "editorial",
+        "note": "Lostbelt No.7：接在特劳姆结束的当天。人工排定。"
+      },
+      {
+        "chapter": "w400",
+        "start": "2019-05-07 10:00",
+        "basis": "editorial",
+        "note": "Ordeal Call 序：文中没有日期；接在南美异闻带（2019-05-05）之后。人工排定。"
+      },
+      {
+        "chapter": "w402",
+        "start": "2019-06-18 13:30",
+        "basis": "editorial",
+        "note": "Ordeal Call Ⅰ：文中没有日期；序之后约三周。人工排定。"
+      },
+      {
+        "chapter": "w403",
+        "start": "2019-07-23 06:00",
+        "basis": "editorial",
+        "note": "Ordeal Call Ⅱ：文中没有日期；Ⅰ之后约一个月。人工排定。"
+      },
+      {
+        "chapter": "w404",
+        "start": "2019-08-12 07:30",
+        "basis": "editorial",
+        "note": "Ordeal Call Ⅲ：文中没有日期；在月球迪拜十八天，按文中数。人工排定。"
+      },
+      {
+        "chapter": "w405",
+        "start": "2019-10-21 05:30",
+        "basis": "editorial",
+        "note": "Ordeal Call Ⅳ：文中只有转移的 13:00；四十四天，按文中数，结束在终章之前。人工排定。"
+      },
+      {
+        "chapter": "w406",
+        "start": "2019-12-12 13:00",
+        "basis": "documented",
+        "note": "终章 序：开头「白纸化地球时间 2019年12月12日 13:00」是文中写明的。"
       }
     ]
   },
@@ -107,5 +342,42 @@
     "狂化骑兵",
     "狂化魔术师",
     "狂化暗匿者"
+  ],
+  "groups": [
+    {
+      "id": "india-lostbelt",
+      "name": "印度异闻带",
+      "kind": "place",
+      "aliases": [],
+      "description": "异闻带 No.4「创世灭亡轮回」：吞下印度全部神性的阿周那独自为神的印度。世界以十天为一轮重复四个由伽（四天、三天、两天、一天），每到最后一个由伽的终点，神就把世界斩断重造，被判为「不完美」的人和物连同别人对它的记忆一起消失。"
+    },
+    {
+      "id": "hephaestus",
+      "name": "亚特兰蒂斯的赫淮斯托斯",
+      "kind": "person",
+      "aliases": [],
+      "description": "大西洋异闻带的锻造神赫淮斯托斯留在亚特兰蒂斯的残骸：一万四千年前在奥林波斯十二机神的内战里败北，头脑单元被切走、数据被奥林波斯夺去，只剩戴摩斯岛神殿里的自动应答和珀耳塞伊斯岛大迷宫深处的锻造单元。说话像机械的广播，却认定停滞的奥林波斯应当被抹除，把情报和神造兵装交给泛人类史的英雄。"
+    },
+    {
+      "id": "nameless-boy",
+      "name": "桥底的少年",
+      "kind": "person",
+      "aliases": [],
+      "description": "通往降临科学院的大桥底下独自过活的少年，没有名字，话也说不全，靠一枚旧吊坠的隐身魔术不被任何人看见。十五岁的基尔什塔利亚·沃戴姆遇刺垂危时，是他把人拖回桥底的置物间，分给他发霉的面包。"
+    },
+    {
+      "id": "abe-no-seimei",
+      "name": "阴阳师安倍晴明",
+      "kind": "person",
+      "aliases": [],
+      "description": "平安京最强的阴阳师，京城的大结界是他铺的。天览圣杯战争期间人不在京城，以浮在空中的文字和书信远远地给源氏与迦勒底一方出主意。"
+    },
+    {
+      "id": "douman-of-heian",
+      "name": "平安京的芦屋道满",
+      "kind": "person",
+      "aliases": [],
+      "description": "宽弘五年平安京的阴阳师：安倍晴明不在时实际掌管阴阳寮，任宫中护卫。灵魂被『异星之神』的使徒 Alterego Limbo 吞噬，Limbo 借他的身份当上天览圣杯战争的第七位术者。"
+    }
   ]
 }

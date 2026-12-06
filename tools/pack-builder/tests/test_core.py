@@ -53,7 +53,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(ch['options'], ['听得到', '他听不清'])
         self.assertEqual(says[2]['option'], 2)
         self.assertEqual([i for i in ps.items if i['t'] == 'narr'][0]['text'], '城市在燃烧。')
-        text = atlas_script.render(ps.items, lambda f, l: l, '立香')
+        text = atlas_script.render(ps.items, lambda f, l, lab: l, '立香')
         self.assertIn('【立香的可选回应】1. 听得到 ／ 2. 他听不清', text)
         self.assertIn('（选项2）玛修：（只在选项2）', text)
 
@@ -66,11 +66,109 @@ class ParseTest(unittest.TestCase):
         # counts differ: fall back to the learned map
         self.assertEqual(atlas.apply_years('2018年', {2018: 2017}, '２０１７年と２０１８年'), '2017年')
 
-    def test_figure_key(self):
+    def test_figure_servant(self):
         svts = {800100: {'type': 'heroine', 'name': '玛修·基列莱特'}, 100100: {'type': 'normal', 'name': '阿尔托莉雅'}}
-        self.assertEqual(atlas.figure_key(8001000, svts)[0], 's800100')
-        self.assertEqual(atlas.figure_key(1001100, svts)[0], 's100100')     # a costume figure
-        self.assertEqual(atlas.figure_key(98003003, svts)[0], 'f98003')     # an NPC's expression variant
+        self.assertEqual(atlas.figure_servant(8001000, svts)[0], 's800100')
+        self.assertEqual(atlas.figure_servant(1001100, svts)[0], 's100100')     # a costume figure
+        self.assertIsNone(atlas.figure_servant(98003003, svts)[0])              # no servant's figure
+
+    def test_npc_is_who_the_script_names(self):
+        # one sheet of figures draws several people: the name is who it is, not the figure
+        self.assertEqual(atlas.npc_key('欧若拉', '欧若拉'), 'c:欧若拉')
+        self.assertEqual(atlas.npc_key('奥伯龙', '奥伯龙2'), 'c:奥伯龙')
+        # a hidden name: the script's own label of the figure
+        self.assertEqual(atlas.npc_key('？？？', '贝里尔_黑狼_剪影'), 'c:贝里尔')
+        self.assertEqual(atlas.npc_key('？？？', '？？？_吉娜可'), 'c:吉娜可')
+        self.assertEqual(atlas.npc_key('？？？', '神父（剪影）'), 'c:神父')
+        self.assertEqual(atlas.npc_key('？？？', '摩耳斯人3'), 'c:摩耳斯人')
+        # a label that names nobody
+        for lab in ('特效用dummy1', '1', '通讯用', '？？？_演出用', ''):
+            self.assertIsNone(atlas.npc_key('？？？', lab), lab)
+
+    def test_say_carries_the_figure_label(self):
+        ps = atlas_script.parse('x', '[charaSet A 1098209000 1 欧若拉]\n＠A：？？？\n是谁在那里。\n[k]\n', '藤丸立香', 'male', True)
+        say = [x for x in ps.items if x['t'] == 'say'][0]
+        self.assertEqual((say['who'], say['fig'], say['lab']), ('？？？', 1098209000, '欧若拉'))
+        text = atlas_script.render(ps.items, lambda fig, who, lab: f'{who}〔{atlas.npc_name(who, lab)}〕')
+        self.assertIn('？？？〔欧若拉〕：是谁在那里。', text)
+
+
+    def test_hidden_speaker_named_by_its_figure(self):
+        # the reveal in the same script names the hidden line; a figure that draws two people stays hidden
+        one = atlas_script.parse('a', '[charaSet A 98019000 1 ？？？]\n＠A：？？？\n我心爱的人啊。\n[k]\n＠A：伊阿宋\n太好了。\n[k]\n', '立香', 'male', True)
+        two = atlas_script.parse('b', '[charaSet A 98700000 1 ？？？]\n＠A：？？？\n谁。\n[k]\n＠A：士兵\n是。\n[k]\n＠A：村民\n啊。\n[k]\n', '立香', 'male', True)
+        far = atlas_script.parse('c', '[charaSet B 98019000 1 ？？？]\n＠B：？？？\n另一处。\n[k]\n', '立香', 'male', True)
+        self.assertEqual(atlas.name_hidden({'a': one, 'b': two, 'c': far}, {}), 2)
+        self.assertEqual(one.items[0]['lab'], '伊阿宋')
+        self.assertEqual(far.items[0]['lab'], '伊阿宋')        # the one name that very figure has anywhere
+        self.assertEqual(two.items[0]['lab'], '？？？')
+
+    def test_a_shared_name_is_whoever_is_in_the_unit(self):
+        corpus = {'characters': {
+            's1': {'name': '吉尔·德·雷（saber）', 'servant': {'id': 1}, 'labels': {'吉尔': 14}, 'units': ['w1.009']},
+            's2': {'name': '吉尔·德·雷（caster）', 'servant': {'id': 2}, 'labels': {'吉尔': 12}, 'units': ['w1.001']}}}
+        base = names.from_corpus(corpus, {})
+        key_id = {'s1': 'gilles-saber', 's2': 'gilles-caster'}
+        res = names.Resolver()
+        self.assertEqual(base.get('吉尔·德·雷（Caster）'), 's2')
+        self.assertEqual(base.get('吉尔·德·雷〔caster〕'), 's2')
+        self.assertEqual(assemble.resolve(res, base, key_id, '吉尔·德·雷'), 'gilles-saber')
+        self.assertEqual(assemble.resolve(res, base, key_id, '吉尔·德·雷', {'s2'}), 'gilles-caster')
+        self.assertEqual(assemble.resolve(res, base, key_id, '吉尔', {'s2'}), 'gilles-caster')
+        self.assertEqual(assemble.resolve(res, base, key_id, '吉尔·德·雷', {'s1', 's2'}), 'gilles-saber')    # both there: no telling
+        self.assertEqual(assemble.resolve(res, base, key_id, '吉尔·德·雷（Saber）', {'s2'}), 'gilles-saber')  # the class is written
+
+    def test_another_servants_name_on_a_figure_is_that_servants_voice(self):
+        # live 2026-12-05: the emperor has no figure in his court scenes and speaks over Mash's three times in the
+        # story; Mash is in those units, so every scene of his court was hers
+        corpus = {'characters': {
+            's1': {'name': '玛修·基列莱特（shielder）', 'servant': {'id': 1}, 'labels': {'玛修': 2183, '祖政': 3}, 'units': ['w3.006']},
+            's2': {'name': '祖政', 'servant': {'id': 2, 'otherName': '始皇帝'}, 'labels': {'祖政': 2}, 'units': ['w4.001']},
+            's3': {'name': '安东尼奥·萨列里', 'servant': {'id': 3}, 'labels': {'萨列里': 99, '阿马德乌斯·Alter': 5}, 'units': ['w3.017']},
+            's4': {'name': '沃尔夫冈·阿马德乌斯·莫扎特', 'servant': {'id': 4}, 'labels': {'阿马德乌斯': 50, '阿马德乌斯·Alter': 8}, 'units': []}}}
+        base = names.from_corpus(corpus, {})
+        key_id = {'s1': 'mash', 's2': 'emperor', 's3': 'salieri', 's4': 'mozart'}
+        res = names.Resolver()
+        self.assertEqual(assemble.resolve(res, base, key_id, '祖政', {'s1'}), 'emperor')
+        # a name that is nobody's official one stays with whoever of its bearers is in the unit
+        self.assertEqual(assemble.resolve(res, base, key_id, '阿马德乌斯·Alter', {'s3'}), 'salieri')
+
+    def test_stray_label_on_a_servants_figure_is_no_name(self):
+        corpus = {'characters': {
+            's1': {'name': '斯卡哈', 'servant': {'id': 1}, 'labels': {'斯卡哈': 13, '双足飞龙': 1, '师匠': 4}, 'units': []},
+            'c:双足飞龙': {'name': '双足飞龙', 'labels': {'双足飞龙': 1}, 'units': []}}}
+        r = names.from_corpus(corpus, {})
+        self.assertEqual(r.get('双足飞龙'), 'c:双足飞龙')
+        self.assertEqual(r.get('师匠'), 's1')
+        self.assertEqual(r.get('斯卡哈'), 's1')
+
+    def test_named_by_a_servants_own_name(self):
+        # live 2026-12-05: 达·芬奇 drawn with her servant figure in some scenes and another figure in most was two people
+        def ch(k, name, labels, servant=None):
+            return {'key': k, 'name': name, 'labels': labels, 'servant': servant}
+        chars = {'s1': ch('s1', '莱昂纳多·达·芬奇', {'特效用dummy': 259, '达·芬奇': 133, '船内导航': 33, '奥菲莉娅': 1, '？？？': 9}, {'id': 1}),
+                 's2': ch('s2', '吉尔·德·雷（saber）', {'吉尔': 14}, {'id': 2}), 's3': ch('s3', '吉尔·德·雷（caster）', {'吉尔': 12}, {'id': 3}),
+                 'c:达·芬奇': ch('c:达·芬奇', '达·芬奇', {'达·芬奇': 600}), 'c:奥菲莉娅': ch('c:奥菲莉娅', '奥菲莉娅', {'奥菲莉娅': 40}),
+                 'c:船内导航': ch('c:船内导航', '船内导航', {'船内导航': 17}), 'c:吉尔': ch('c:吉尔', '吉尔', {'吉尔': 5})}
+        # a figure used once for someone else, a voice on her figure, and a name two servants go by stay apart
+        self.assertEqual(atlas.same_person(chars), {'c:达·芬奇': 's1'})
+        self.assertEqual(atlas.same_person(chars, {'c:达·芬奇'}), {})
+
+    def test_repeated_units(self):
+        lines = [f'人物{i}：这是第{i}句足够长的台词，用来比较两个关卡。' for i in range(40)]
+        texts = {'w1.001': '\n'.join(lines[:20]), 'w1.002': '\n'.join(lines[:19] + ['另一条选项之后多出来的一句长台词在这里。']),
+                 'w1.003': '\n'.join(lines[20:])}
+        # 19 of the 20 lines of w1.002 are in w1.001: the same story offered again
+        self.assertEqual(atlas.repeated_units(texts), {'w1.002': ('w1.001', 0.95)})
+
+    def test_quest_filed_under_another_war(self):
+        def quest(i, script):
+            return {'id': i, 'type': 'main', 'name': f'q{i}', 'phaseScripts': [{'phase': 1, 'scripts': [{'scriptId': script, 'script': 'u'}]}]}
+        wars = [{'id': 401, 'name': 'hub', 'spots': [{'name': 's', 'quests': [quest(1, '0400000010'), quest(2, '0400060010')]}]},
+                {'id': 406, 'name': 'next', 'spots': []}]
+        project = {'atlas': {'wars': [401], 'quest_types': ['main'], 'quest_war': {'2': 406}}}
+        got = {c['war']['id']: [u['quest']['id'] for u in c['units']] for c in atlas.select(project, wars)}
+        self.assertEqual(got, {401: [1], 406: [2]})
 
 
 class DatesTest(unittest.TestCase):
@@ -115,6 +213,17 @@ class NamesTest(unittest.TestCase):
         self.assertEqual(r.get('玛修'), 's1')
         self.assertEqual(r.get('玛修·基列莱特'), 's1')
         self.assertEqual(r.get('温基'), 'f1')
+
+
+class PlaceFramesTest(unittest.TestCase):
+    def test_a_place_of_two_frames_is_in_neither(self):
+        # live 2026-12-05: a conference recast to the place an earlier chapter's has stayed in that chapter's frame
+        ents = [{'id': 'hall', 'kind': 'place', 'frame_id': 'frame.a'}, {'id': 'cave', 'kind': 'place'},
+                {'id': 'base', 'kind': 'place', 'frame_id': 'frame.a'}, {'id': 'who', 'kind': 'person'}]
+        events = [{'location_ids': ['hall', 'base'], 'frame_id': 'frame.a'}, {'location_ids': ['hall', 'cave'], 'frame_id': 'frame.b'},
+                  {'location_ids': ['base']}]
+        assemble.place_frames(events, ents)
+        self.assertEqual([e.get('frame_id') for e in ents], [None, 'frame.b', None, None])
 
 
 class TimelineTest(unittest.TestCase):
@@ -222,6 +331,15 @@ class TimelineTest(unittest.TestCase):
         self.assertIn('第 1/2 件', marks['a'][0])
         self.assertIn('第 2/2 件', marks['b'][0])
 
+    def test_the_pack_covers_its_events_as_they_finally_are(self):
+        # live (fgo-cn): a scene of 2004 a person dated lay before the baseline; a part dropped as told twice kept the end years late
+        w = lambda a, b: {'earliest': {'day': a, 'minute': 600}, 'latest': {'day': b, 'minute': 30}}  # noqa: E731
+        pack = {'coverage': {'start': {'day': -1, 'minute': 0}, 'end': {'day': 900, 'minute': 1439}, 'notes': 'n'}, 'initial_state': {'at': {'day': -1, 'minute': 0}, 'facts': []},
+                'events': [{'id': 'a', 'when': w(0, 0)}, {'id': 'old', 'when': w(-4183, -4183)}, {'id': 'z', 'when': w(40, 41)}]}
+        assemble.cover(pack)
+        self.assertEqual(pack['coverage'], {'start': {'day': -4184, 'minute': 0}, 'end': {'day': 42, 'minute': 1439}, 'notes': 'n'})
+        self.assertEqual(pack['initial_state']['at'], {'day': -4184, 'minute': 0})
+
     def test_a_recovery_ends_the_state_before_it(self):
         # live: biohacker.b44 recorded 上条 as "injury 已痊愈" (the malaria before) while he was burnt in that very event
         w = lambda t: {'earliest': {'day': 0, 'minute': t}, 'latest': {'day': 0, 'minute': t + 10}}  # noqa: E731
@@ -265,6 +383,21 @@ class TimelineTest(unittest.TestCase):
         cx = {'precision': 'range', 'lo': 19 * 60, 'hi': 19 * 60 + 30}
         self.assertEqual(assemble.when_label(Clock, dict(cx, note='编辑推定（原文没有确切时刻，按先后排定）：很长的理由'), False), '约D0 19:00（编辑推定）')
         self.assertEqual(assemble.when_label(Clock, dict(cx, note='9月8日晚上'), False), 'D0 19:00（9月8日晚上）')   # a person's words on the time stay
+
+    def test_a_hand_estimate_that_meets_the_first_guess_is_still_an_estimate(self):
+        # live 2026-12-06 (fgo-cn): with the chapter anchors on the hand calendar, 8 hand times were the very window first
+        # guessed; their note was dropped and the label read as a plain clock time
+        import datetime as dt
+        class Clock:
+            label = staticmethod(lambda t: f'D{t // 1440} {t % 1440 // 60:02d}:{t % 60:02d}')
+        old = {'precision': 'range', 'lo': 13 * 60, 'hi': 13 * 60 + 30, 'review': '只知道先后'}
+        x = {'from': '2015-07-30 13:00', 'to': '2015-07-30 13:30', 'precision': 'range', 'basis': 'editorial', 'note': '编辑推定：原作没有给出日期与钟点'}
+        cx = assemble.reviewed_time(old, x, dt.date(2015, 7, 30))
+        self.assertEqual((cx['lo'], cx['hi'], cx['review'], cx['basis']), (13 * 60, 13 * 60 + 30, None, 'editorial'))
+        self.assertEqual(assemble.when_label(Clock, cx, False), '约D0 13:00（编辑推定）')
+        # a bare confirmation of the builder's window leaves the builder's words; of another window it is the person's
+        self.assertEqual(assemble.reviewed_time(old, dict(x, note='核对：按资料'), dt.date(2015, 7, 30))['note'], '')
+        self.assertEqual(assemble.reviewed_time(old, dict(x, to='2015-07-30 13:40', note='核对：按资料'), dt.date(2015, 7, 30))['note'], '核对：按资料')
 
     def test_a_stated_time_is_the_start_and_ends_before_what_follows(self):
         # live: "17:00" placed at 17:01 behind the beat before it; 病毒提前启动 20:00–20:30 and 头部中枪 at 20:12, which it enables
@@ -378,6 +511,26 @@ class GroupingTest(unittest.TestCase):
         self.assertIn(('s500200',), groups)
         self.assertIn(('f98005', 'n:奥尔加玛丽·阿尼姆斯菲亚'), groups)
         self.assertFalse(any('n:士兵们' in g for g in groups))
+        # a person's word keeps two apart whatever the names say; the source's own finding joins two that share scenes
+        groups = {tuple(sorted(ks)) for _, ks in assemble.group_candidates(d, assemble.Report(), distinct=[('f98005', 'n:奥尔加玛丽·阿尼姆斯菲亚')])}
+        self.assertIn(('f98005',), groups)
+        d2 = {'s1': {'name': '达·芬奇', 'id': 'da-vinci', 'kind': 'person', 'aliases': [], 'names': {}, 'weight': 5},
+              'c:达·芬奇': {'name': '莱昂纳多', 'id': 'leonardo', 'kind': 'person', 'aliases': [], 'names': {}, 'weight': 9}}
+        chars = {'s1': {'units': ['w1.001'], 'labels': {}}, 'c:达·芬奇': {'units': ['w1.001'], 'labels': {}, 'same_as': 's1', 'name': '达·芬奇'}}
+        self.assertEqual([sorted(ks) for _, ks in assemble.group_candidates(d2, assemble.Report(), chars)], [['c:达·芬奇', 's1']])
+
+
+class ScenePlacesTest(unittest.TestCase):
+    def test_the_map_spot_stands_in_only_for_a_scene_without_a_place(self):
+        ids = {'神塔': ['tower'], '冥界': ['underworld']}
+        where = lambda pl: ids.get(pl, [])  # noqa: E731
+        # a scene elsewhere is not at the unit's map spot too
+        self.assertEqual(assemble.scene_places({'places': ['冥界']}, '神塔', where), ['underworld'])
+        # no place of its own (or none the pack knows): the spot
+        self.assertEqual(assemble.scene_places({'places': []}, '神塔', where), ['tower'])
+        self.assertEqual(assemble.scene_places({'places': ['途中']}, '神塔', where), ['tower'])
+        # a scene at home is never at the spot
+        self.assertEqual(assemble.scene_places({'places': [], 'home': True}, '神塔', where), [])
 
 
 class PipelineTest(unittest.TestCase):

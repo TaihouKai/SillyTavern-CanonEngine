@@ -8,9 +8,21 @@ person, and stays fixed on a rebuild.
                                    wrong; for members, "value" lists who is taken out of that change
                          "unlink": [entity ids],          an entity the event does not concern (linked by a name)
                          "link": [entity ids],            one it does concern and missed
+                         "at": [place ids],               where it happens, when the summary named no place or
+                                                          missed one (a talk aboard; "link" of a place says the
+                                                          event concerns it, not that it happens there)
+                         "about": [place ids],            a place it is about and does not happen at (a meeting
+                                                          elsewhere on what became of Britain): no longer a
+                                                          location, still concerned, its effects kept
                          "knowers_drop": [entity ids],    not among those who know its secret
+                         "secret": [entity ids],          the event is a secret and these know it (the summary told
+                                                          it as if all knew: a spy's summoning the reader watches);
+                                                          [] makes a secret public again
                          "recast": {"from id": "to id"},  one entity read as another: every reference moves
                          "texts": [{"old", "new"}],       text of this event (title, summary, hook, roles, required)
+                         "home": true|false,              where it happens: at the home base (the main timeline) or
+                                                          in the chapter's own frame; the summary had it wrong
+                                                          (applied before the times are laid: cpb/assemble.py)
                          "after_drop": [event ids],       a link "that one leads to this" the summary got wrong
                                                           (applied where links become edges, before the windows
                                                           are narrowed by them: cpb/assemble.py)
@@ -19,6 +31,11 @@ person, and stays fixed on a rebuild.
                                                           its name and aliases become aliases there
                        | {"drop": true}                   no entity at all (a place "茵蒂克丝（地点）")
                        | {"name", "kind", "description", "aliases_drop": [...], "aliases_add": [...]}
+                       | {"new": true, "name", "kind", "description", "aliases_add"?}   one the summaries never made:
+                                                          told under another's name (an Alter split off a servant, who
+                                                          then fights her). Added before the impacts are applied
+                                                          (add_entities, from cpb/assemble.py), so a person's impacts
+                                                          and recasts can name it; nothing is linked to it by itself
   texts:    [{"old", "new", "in"?: [event or entity ids], "people"?: true}]  a wording fixed wherever it is (events,
                                                           arcs, entity descriptions; "people": in 常态, 思考方式 and 关系,
                                                           which are attached after the build)
@@ -198,6 +215,26 @@ def move_refs(e, a, b):
             e[lst] = out
 
 
+def add_entities(ents, by_id, rv, source=None):
+    """The review file's new entities (entities.<id>.new, see the module doc) put into the entity list and its index;
+    returns what could not be added."""
+    miss = []
+    for i, c in sorted((rv.get('entities') or {}).items()):
+        if not c.get('new'):
+            continue
+        if i in by_id:
+            miss.append(f'entities.{i}.new：包里已有这个实体')
+            continue
+        if not c.get('name') or not c.get('kind') or not str(c.get('description') or '').strip():
+            miss.append(f'entities.{i}.new：要有 name、kind 和 description')
+            continue
+        e = {'id': i, 'name': c['name'], 'aliases': [a for a in c.get('aliases_add') or [] if a != c['name']], 'kind': c['kind'],
+             'static_description': c['description'], 'source_refs': [source] if source else []}
+        ents.append(e)
+        by_id[i] = e
+    return miss
+
+
 def add_events(pack, rv, events, ents):
     """The review file's added_events put into the pack (see the module doc); returns what could not be added."""
     import datetime as dt
@@ -306,6 +343,27 @@ def apply(pack, rv, rep=None, people=False):
                 miss.append(f'events.{eid}.link：{a} 不存在或已在事件里')
                 continue
             e['entity_ids'].append(a)
+        for a in c.get('at') or []:
+            if a not in ents or ents[a]['kind'] != 'place' or a in e['location_ids']:
+                miss.append(f'events.{eid}.at：{a} 不是包里的地点，或事件已在那里')
+                continue
+            e['location_ids'].append(a)
+        for a in c.get('about') or []:
+            if a not in e['location_ids']:
+                miss.append(f'events.{eid}.about：事件本来就不在 {a}')
+                continue
+            e['location_ids'] = [x for x in e['location_ids'] if x != a]
+            if a not in e['entity_ids']:
+                e['entity_ids'].append(a)
+        if 'secret' in c:
+            kn = [a for a in c['secret'] if a in ents and ents[a]['kind'] != 'place']
+            for a in c['secret']:
+                if a not in kn:
+                    miss.append(f'events.{eid}.secret：{a} 不是包里能知情的实体')
+            if (e.get('visibility') or {}).get('mode', 'public') == ('secret' if kn else 'public') and (e.get('visibility') or {}).get('knower_ids', []) == kn:
+                miss.append(f'events.{eid}.secret：事件本来就是这样')
+            # who knows is not who is in it: someone told later, or the one who alone remembers, is not put in the event
+            e['visibility'] = {'mode': 'secret', 'knower_ids': kn} if kn else {'mode': 'public', 'knower_ids': []}
         vis = e.get('visibility') or {}
         for a in c.get('knowers_drop') or []:
             if a not in (vis.get('knower_ids') or []):
@@ -371,7 +429,9 @@ def apply(pack, rv, rep=None, people=False):
                     continue
                 f['entity_id'] = b
             f['value'] = _rename_value(f['predicate'], f['value'], a, b) if b else f['value']
-            facts.append(x)
+            # two entities that are one had the same baseline fact each: it is said once
+            if not any(y['fact'] == f for y in facts):
+                facts.append(x)
         pack['initial_state']['facts'] = facts
     pack['entities'] = [x for x in pack['entities'] if x['id'] not in gone]
     ents = {e['id']: e for e in pack['entities']}

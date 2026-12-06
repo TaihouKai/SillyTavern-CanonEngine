@@ -25,6 +25,9 @@ USER = """Work: {work}
 {items}"""
 
 
+GONE = '已消灭'
+
+
 def _at(e):
     w = e['when']['earliest']
     return w['day'] * 1440 + w['minute']
@@ -35,6 +38,7 @@ def todo(pack, review):
     in the review file for its value."""
     chrono = sorted(pack['events'], key=_at)
     pos = {e['id']: i for i, e in enumerate(chrono)}
+    name_of = {e['id']: e['name'] for e in pack.get('entities') or []}
     last_of_arc = {}
     for e in chrono:
         last_of_arc[e.get('arc_id')] = e['id']
@@ -48,8 +52,11 @@ def todo(pack, review):
                 continue
             k = end_key(ev['id'], f['entity_id'], f['predicate'])
             r = review['ends'].get(k)
-            if r and r.get('value') == f['value']:
-                continue
+            if r and (r.get('value') == f['value'] or f['value'] in (r.get('also') or [])):
+                continue        # decided (`also`: a second state of the event the same decision covers, see assemble.decided_for)
+            if any(a.get('entity') in (f['entity_id'], name_of.get(f['entity_id'])) and a.get('predicate') == f['predicate'] and a.get('value') == f['value'] and a.get('until')
+                   for a in ((review.get('impacts') or {}).get(ev['id']) or {}).get('effects') or []):
+                continue        # a checked impact that says how long it holds: nothing to ask
             nxt = [x for x in chrono[pos[ev['id']] + 1:] if f['entity_id'] in x['entity_ids']][:NEXT]
             last = last_of_arc.get(ev.get('arc_id'))
             if last and last != ev['id'] and last not in [x['id'] for x in nxt]:
@@ -81,8 +88,32 @@ def generate(project, client, pack):
     known = read_json(path, {}) or {}
     review = load_review(project)
     names = {e['id']: (e['name'], e.get('kind')) for e in pack['entities']}
-    items = [x for x in todo(pack, review) if not (known.get(x[0]) and known[x[0]].get('value') == x[1])]
-    log(f'ends: {len(items)} states to decide')
+    # a proposal for an entity or an event the pack no longer has (entities re-grouped, a unit summarized again) is
+    # nobody's: out (a state a proposal drops stays known by its key, so the key alone cannot tell)
+    ent_ids, ev_ids = {e['id'] for e in pack['entities']}, {e['id'] for e in pack['events']}
+    gone = [k for k in known if k.split('|')[0] not in ev_ids or k.rsplit('|', 2)[1] not in ent_ids]
+    for k in gone:
+        del known[k]
+    if gone:
+        log(f'ends: {len(gone)} proposals of entities or events that are no longer in the pack removed')
+    items = todo(pack, review)
+    # decided in code, not by the model: a summoned being that is destroyed is gone for the rest of this story (and
+    # may be summoned again in another); the model called it "not gone for good" and dropped the state, so the game
+    # never knew the defeated one was gone
+    spirits = set(read_json(project.p('spirits.json'), []) or [])
+    coded = 0
+    for k, val, ev, ent, pred, nxt in items:
+        if ent in spirits and pred == 'whereabouts' and str(val).startswith(GONE):
+            known[k] = {'value': val, 'until': 'story_end', 'why': '代码：被召唤者被消灭后，在本故事内不再存在'}
+            coded += 1
+    for k, v in known.items():
+        # the same for a proposal kept from an earlier run (a dropped state is no longer in the built pack)
+        _, ent, pred = k.rsplit('|', 2)
+        if ent in spirits and pred == 'whereabouts' and str(v.get('value')).startswith(GONE) and v.get('until') == 'drop':
+            known[k] = {'value': v['value'], 'until': 'story_end', 'why': '代码：被召唤者被消灭后，在本故事内不再存在'}
+            coded += 1
+    items = [x for x in items if not (known.get(x[0]) and known[x[0]].get('value') == x[1])]
+    log(f'ends: {len(items)} states to decide ({coded} decided in code: destroyed summoned beings)')
 
     def text(x):
         k, val, ev, ent, pred, nxt = x

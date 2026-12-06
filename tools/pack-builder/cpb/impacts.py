@@ -54,6 +54,14 @@ def _text(ev, names):
     return '\n   '.join(parts)
 
 
+def told(ev):
+    """A short mark of what the event tells (title, result, aftermath, impact), to know a proposal's event again."""
+    import hashlib
+    s = ev.get('summary') or {}
+    text = '|'.join([ev.get('title') or ''] + [str((s.get(k) if isinstance(s, dict) else '') or '') for k in ('result', 'aftermath', 'impact')])
+    return hashlib.sha1(text.encode('utf-8')).hexdigest()[:12]
+
+
 def check(n):
     def c(obj):
         items = obj.get('items') if isinstance(obj, dict) else None
@@ -75,7 +83,9 @@ def generate(project, client, pack):
     path = project.p('impacts.json')
     known = read_json(path, {}) or {}
     names = {e['id']: e['name'] for e in pack['entities']}
-    items = [ev for ev in pack['events'] if ev['id'] not in known]
+    # a proposal is of the event as it was told then: an event told anew since (its unit summarized again) is checked
+    # again (live 2026-12-05: 807 proposals of re-summarized units would have been laid on other events of the same id)
+    items = [ev for ev in pack['events'] if ev['id'] not in known or known[ev['id']].get('of', told(ev)) != told(ev)]
     log(f'impacts: {len(items)} events to check')
     system = SYSTEM.format(predicates='\n'.join(f'- {k}: {v}' for k, v in PREDICATES.items()))
     batches = [items[i:i + BATCH] for i in range(0, len(items), BATCH)]
@@ -83,7 +93,7 @@ def generate(project, client, pack):
     def one(b):
         body = '\n'.join(f'{n}. {_text(ev, names)}' for n, ev in enumerate(b, 1))
         r = client.call('impacts', VERSION, system, USER.format(work=pack.get('title', project.name), items=body), check(len(b)), max_tokens=4000)
-        return {ev['id']: {'add': it.get('add') or []} for ev, it in zip(b, r['items'])}
+        return {ev['id']: {'add': it.get('add') or [], 'of': told(ev)} for ev, it in zip(b, r['items'])}
 
     res = client.run_many([(str(i), (lambda b=b: one(b))) for i, b in enumerate(batches)], 'impacts')
     for r in res.values():
