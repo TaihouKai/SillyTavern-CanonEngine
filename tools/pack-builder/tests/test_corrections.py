@@ -213,6 +213,8 @@ class ChecksTest(unittest.TestCase):
         for x in ents:
             x.setdefault('static_description', '社团里的人。')
         ents[0]['aspects'] = {'nature': [{'from_event': None, 'habits': '习惯；', 'uses': '用。', 'others': '', 'limits': '同时因为他太强。'}]}
+        ents.append({'id': 'dante', 'name': '但丁', 'kind': 'person', 'static_description': '诗人。',     # a name that starts like a connective
+                     'aspects': {'mind': {'approach': '但丁先看清对方的来意。'}}})
         out = {t: ls for _, t, _, ls in checks.text_problems(pack(evs, ents), ['texts：「x」没找到'])}
         self.assertEqual(len(out['谓词与实体种类不符']), 3)       # members on a cat, alive on a club, holder of itself
         self.assertEqual(len(out['没死过的人「复活」']), 1)       # ann, not bo (born)

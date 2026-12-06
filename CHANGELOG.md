@@ -1,5 +1,14 @@
 # Changelog
 
+## pack-builder: the relations of the FGO pack read pair by pair — 2026-12-06
+
+The FGO pack now carries relations between people, each read by hand: `tools/pack-builder/projects/fgo-cn.relations.json`. The model proposed for the 515 pairs that share 20 events or more; every proposal was read against the two people's shared events. 383 pairs are in the pack (382 of them changed by hand, most written whole), 132 were found to be no relation (two people in the same party, or one of them only a voice on the line). What the reading took out: stages that were a talk, a rescue or a farewell and not a change of the relation; a later summoning of a servant treated as the same person with the earlier one's memories; lines, forms of address and inner thoughts the events do not have; the player's character written as 她. A last pass re-read the texts taken over early against the rules settled later. canon-lint 0 errors, 0 warnings; builder checks 0 problems. Pairs sharing fewer than 20 events are not read yet. The pack stays local.
+
+Builder changes, each with its test (119 tests):
+
+- **A name that starts like a connective is not a sentence that lost its first half.** The check for broken text took 「但丁…」 for a sentence starting with 「但」; a text that starts with a name of the pack is whole.
+- **Pairs a person read and found no relation in are decided.** The review list of people who share many events and have no relation leaves out the pairs in the verified file's `rejected`.
+
 ## pack-builder: the people of the FGO pack read one by one (常态, 思考方式) — 2026-12-06
 
 The FGO pack's people now have their 常态 and 思考方式, each read by hand. The model's proposals were only that: all 338 常态 and all 253 思考方式 were read against the person's profile and the pack's events, and the decisions are in `tools/pack-builder/projects/fgo-cn.review.json` (`minds`: 215 people). 常态 changed for 171 people: perception the power does not give taken out, 21 versions dropped that were an injury or a turn of the plot, versions added where a person comes back in another form, living people rewritten without a servant's powers, three people who have none. 思考方式 changed for 34 (a name or an event of the story written away, a level set right), and 42 written whole by hand for the people of the story who are not servants and so have no page (every such person in 15 events or more, except the player's own character, an animal and an infant). 14 entity descriptions corrected on the way. The finished pack was read back against every decision: none lost. canon-lint 0 errors, 0 warnings; builder checks 0 problems. The pack and the profiles stay local.

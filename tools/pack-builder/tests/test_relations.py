@@ -177,6 +177,10 @@ class RelationsTest(unittest.TestCase):
         got = {t: ls for _, t, _, ls in res}
         self.assertEqual(got['关系的阶段不在两人共同的事件上'], ['安妮–麦野沈利：solo 里没有麦野沈利'])
         self.assertEqual(got['共同事件很多却没有关系的人物对'], ['安妮–博文：16 件'])
+        # a pair a person read and found no relation in is decided: not listed again
+        E = {x['id']: x for x in PEOPLE}
+        self.assertEqual(checks.pairs_without_relation(evs, E, {}), [(('ann', 'bo'), 16)])
+        self.assertEqual(checks.pairs_without_relation(evs, E, {}, {('ann', 'bo')}), [])
         # the relations' texts are read like the rest (a word left in English, a cut-off sentence)
         pack['relations'][0]['stages'][1]['views'][0]['sees'] = '恨她，trust 不再'
         pack['relations'][0]['stages'][0]['together'] = '她一开口他就，'

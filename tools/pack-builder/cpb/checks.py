@@ -59,6 +59,18 @@ class _Replay:
         return self.facts.get((ent, pred))
 
 
+def pairs_without_relation(evs, E, rels, read_none=(), least=15):
+    """[((a, b), shared events)]: people who share many events and have no relation in the pack, most shared first.
+    Not the pairs a person read and found no relation in (the verified file's `rejected`): those were decided."""
+    shared = collections.Counter()
+    for e in evs:
+        ps = sorted({i for i in e['entity_ids'] if E.get(i, {}).get('kind') == 'person'})
+        for x, a in enumerate(ps):
+            for b in ps[x + 1:]:
+                shared[(a, b)] += 1
+    return [(k, n) for k, n in shared.most_common() if n >= least and k not in rels and k not in read_none]
+
+
 def run(project, pack):
     """[(kind "problem"/"review", title, what it means, [lines])]."""
     E = {e['id']: e for e in pack['entities']}
@@ -210,18 +222,15 @@ def run(project, pack):
     add('review', '没有任何相关实体的事件', '背景历史可以如此；故事内的事件不该', [f'{e["id"]} {e["title"]}' for e in evs if not e['entity_ids']])
 
     # relations: each stage starts at an event both take part in; the pairs that share many events and have none
-    shared = collections.Counter()
-    for e in evs:
-        ps = sorted({i for i in e['entity_ids'] if E.get(i, {}).get('kind') == 'person'})
-        for x, a in enumerate(ps):
-            for b in ps[x + 1:]:
-                shared[(a, b)] += 1
     by_ev = {e['id']: set(e['entity_ids']) for e in evs}
     rels = {tuple(sorted(r['people'])): r for r in pack.get('relations') or []}
     off = [f'{N(a)}–{N(b)}：{s["from_event"]} 里没有{"、".join(N(x) for x in (a, b) if x not in by_ev.get(s["from_event"], set()))}'
            for (a, b), r in rels.items() for s in r['stages'] if s.get('from_event') and not {a, b} <= by_ev.get(s['from_event'], set())]
     add('problem', '关系的阶段不在两人共同的事件上', '阶段从两人都在的事件开始（关系变的那件事）', off)
-    add('review', '共同事件很多却没有关系的人物对', '共同出现 15 件以上：模型判断没有真正的往来（或没生成）；看一眼', [f'{N(a)}–{N(b)}：{n} 件' for (a, b), n in shared.most_common() if n >= 15 and (a, b) not in rels])
+    from .relations import load_golden
+    read_none = {tuple(sorted(k.split('|'))) for k in ((load_golden(project) if hasattr(project, 'path') else None) or {}).get('rejected') or {}}
+    add('review', '共同事件很多却没有关系的人物对', '共同出现 15 件以上，包里没有两人的关系，已核对关系文件 rejected 里也没有「读过、不是关系」的记录（没生成，或没读）：看一眼',
+        [f'{N(a)}–{N(b)}：{n} 件' for (a, b), n in pairs_without_relation(evs, E, rels, read_none)])
 
     # the version: a pack that differs from the one released (project pack.release) has a higher version — set by
     # hand in pack.pack_version (major: a format an older engine does not read, or a change of meaning; minor: content)
@@ -577,6 +586,12 @@ def text_problems(pack, misses=(), latin_ok=()):
     out.append(('problem', '把治疗写成了伤', '「已包扎」「经…处理」「已稳定」是旧伤的结束或伤后情况，不是新的伤', treated))
     research, latin, cut = [], [], []
 
+    named = tuple(n for x in pack['entities'] for n in [x.get('name')] + list(x.get('aliases') or []) if n)
+
+    def dangling(t):
+        # a sentence that starts with a connective has lost its first half; a name that starts with that character (但丁) has not
+        return bool(DANGLING.match(t)) and not t.startswith(named)
+
     def scan(label, t):
         m = RESEARCH.search(t)
         if m:
@@ -597,7 +612,7 @@ def text_problems(pack, misses=(), latin_ok=()):
         for k, t in texts:
             scan(f'{x["id"]} {x["name"]} {k}', t)
         for k, t in texts:
-            if k != '描述' and (CUT_OFF.search(t.strip()) or DANGLING.match(t.strip())):
+            if k != '描述' and (CUT_OFF.search(t.strip()) or dangling(t.strip())):
                 cut.append(f'{x["id"]} {x["name"]} {k}：…{t.strip()[-24:]}')
         for v in aspect(x, 'nature') or []:
             filled = [k for k in NATURE_FIELDS if (v.get(k) or '').strip()]
@@ -610,7 +625,7 @@ def text_problems(pack, misses=(), latin_ok=()):
             w = s.get('from_event') or '开局'
             for k, x in relation_texts(s, N):
                 scan(f'{tag}({w}).{k}', x)
-                if not k.endswith('.address') and (CUT_OFF.search(x.strip()) or DANGLING.match(x.strip())):
+                if not k.endswith('.address') and (CUT_OFF.search(x.strip()) or dangling(x.strip())):
                     cut.append(f'{tag}({w}).{k}：…{x.strip()[-24:]}')
     out.append(('problem', '正文里有研究过程的话', '待核对、见维基、考据……是做包时的笔记，GM 读到会当成剧情；改成定论或删去', research))
     out.append(('problem', '中文正文里夹着英文词', '英文资料的原词没译出来；设定里本就写作英文的名称（实体名里有的）不算', latin))
