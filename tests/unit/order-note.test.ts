@@ -11,7 +11,7 @@ import { layout, packGraph } from '../../src/core/ui/graph';
 
 describe('order of events that share a window', () => {
   it('ON1 an event of unknown time names the events it follows that have not happened yet; a known time needs none', () => {
-    const p = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+    const p = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
     const day = (e: any) => { e.when = { ...e.when, earliest: { day: 2, minute: 720 }, latest: { day: 2, minute: 1079 }, precision: 'part_of_day', label: 'Day 2, afternoon' }; };
     day(p.events.find((e: any) => e.id === 'council-broadcast'));
     day(p.events.find((e: any) => e.id === 'harbor-festival'));

@@ -10,7 +10,7 @@ import { makeEngine, tick } from './fake';
 import { ROOT, ordinary } from './helpers';
 
 function membersPack() {
-  const p = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+  const p = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
   const refs = p.entities[0].source_refs;
   p.predicates.push({ id: 'members', description: 'members of an organization', value_type: 'entity_set' });
   p.entities.push(

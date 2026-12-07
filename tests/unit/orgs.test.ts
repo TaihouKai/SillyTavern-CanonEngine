@@ -11,7 +11,7 @@ import { validatePackText } from '../../src/core/domain/pack';
 import { factAt } from '../../src/core/domain/reducer';
 import { memberships } from '../../src/core/runtime/integration';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 type X = ReturnType<typeof makeEngine>;
 
 /** The demo pack with members/leader: the Council is Sol (leader) and Ren; on day 4 Ren leaves it and Sol hands it to Ren

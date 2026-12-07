@@ -8,7 +8,7 @@ import { makeEngine, tick, legacyCampaign } from './fake';
 import { ROOT } from './helpers';
 import { focusedLive } from '../../src/core/domain/schedule';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 async function setup() {
   const x = makeEngine();

@@ -28,7 +28,7 @@
     {
       "id": "example-source",
       "title": "Invented implementation fixture",
-      "locator": "This handoff package / examples/demo.canon.json",
+      "locator": "This handoff package / examples/demo/demo.canon.json",
       "kind": "example",
       "notes": "Not a source for any published fictional world."
     }

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, openST, newChat, bind, send, mock, engineState, ROOT } from './lib.mjs';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const big = process.argv[2] ? readFileSync(process.argv[2], 'utf8') : null;
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); ok ? pass++ : fail++; };
@@ -61,7 +61,7 @@ try {
   check('PK06 the settings show what to do', /历史包库里找不到了|no longer in the pack library/.test(note), note.slice(0, 80));
   // the button in the settings opens the file dialog; the same pack file reconnects the chat
   const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15000 }), page.evaluate(() => [...document.querySelectorAll('.canon-btns [data-act="update"]')].find((b) => /选择历史包文件|Choose the pack file/.test(b.textContent))?.click())]);
-  await chooser.setFiles(join(ROOT, 'examples', 'demo.canon.json'));
+  await chooser.setFiles(join(ROOT, 'examples', 'demo', 'demo.canon.json'));
   await page.waitForFunction(() => !window.CanonEngine.engine.packMissing() && window.CanonEngine.engine.status.phase === 'idle', null, { timeout: 60000 }).catch(() => {});
   st = await engineState(page);
   check('PK07 choosing the same pack again reconnects the chat', st?.status?.phase === 'idle' && !(await page.evaluate(() => window.CanonEngine.engine.packMissing())), JSON.stringify(st?.status));

@@ -34,7 +34,7 @@ try {
     page.evaluate(() => document.querySelector('#canon-engine-settings [data-act="enable"]').click()),
   ]);
   await page.waitForTimeout(400); // let the drawer re-render while the dialog is "open"
-  await chooser.setFiles(join(ROOT, 'examples', 'demo.canon.json'));
+  await chooser.setFiles(join(ROOT, 'examples', 'demo', 'demo.canon.json'));
   await page.waitForSelector('.canon-modal .canon-confirm', { timeout: 15000 });
   const preview = await page.$eval('.canon-modal', (e) => e.innerText);
   check(results, 'Wizard preview shows title/version, validation, coverage and Hard count', /Harbor Convergence/.test(preview) && /1\.0\.0/.test(preview) && /HARD/.test(preview) && /2/.test(preview), preview.slice(0, 200));

@@ -11,7 +11,7 @@ import { aspectReader } from '../../src/core/domain/aspects';
 
 const NATURE = aspectReader(['nature'] as const);
 
-const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
 const V1 = { from_event: null, habits: 'hums a sea shanty while she sews wounds shut', uses: 'mends anyone hurt near her', others: 'dockers trust her', limits: 'cannot mend what is already dead' };
 const V2 = { from_event: 'conflict-begins', until_event: null, why: 'the war leaves her hands shaking', habits: 'hands tremble when she sews', uses: 'still mends, slower', others: 'dockers worry about her', limits: 'no fine work any more' };
 function packWith(nature: unknown[]) {

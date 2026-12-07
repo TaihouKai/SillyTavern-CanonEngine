@@ -10,7 +10,7 @@ import { MEMO_MAX, PackMemo, type MemoStore } from '../../src/core/runtime/memo'
 import type { LoreEntry } from '../../src/core/runtime/lore';
 import { PROMPTS } from '../../src/core/runtime/prompts';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const lore = (uid: number, comment: string, keys: string[], content: string): LoreEntry =>
   ({ book: 'world', uid, title: comment, keys, secondary: [], secondaryLogic: null, constant: false, disabled: false, caseSensitive: null, wholeWords: null, content });
 const BOOK = () => [

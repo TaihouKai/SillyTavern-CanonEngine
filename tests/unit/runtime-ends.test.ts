@@ -12,7 +12,7 @@ import { readUntil } from '../../src/core/runtime/ends';
 import { TASK_TAG } from '../../src/core/runtime/model';
 
 // the demo world with a state of a person (string), as packs have it
-const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
 base.predicates.push({ id: 'status', description: 'A person\'s situation.', value_type: 'string' });
 const demo = JSON.stringify(base);
 const L = validatePackText(demo).loaded!;

@@ -9,7 +9,7 @@ import { makeEngine, tick } from './fake';
 import { applyRecord, emptyState, factAt } from '../../src/core/domain/reducer';
 import { ROOT } from './helpers';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const HARD_AT = tick(2, 9, 0); // conflict-begins (HARD), a one-minute window
 
 describe('audit: a game that starts on a HARD deadline', () => {

@@ -2,7 +2,7 @@
 
 These are the release requirements. They are implemented in `tests/unit` (controlled model fixtures) and `tests/e2e` (an actual ST/Horae installation); current results are in `TEST_REPORT.md`. A model saying a test passed is not evidence.
 
-Use `examples/demo.canon.json`. Mira's original death is FREE. The conflict begins at day 2, 09:00 and ends at day 4, 18:00 with Union victory; both are HARD. All names and dates are invented.
+Use `examples/demo/demo.canon.json`. Mira's original death is FREE. The conflict begins at day 2, 09:00 and ends at day 4, 18:00 with Union victory; both are HARD. All names and dates are invented.
 
 ## 1. Deterministic pack, clock and reducer
 
@@ -117,7 +117,7 @@ Inspect the outgoing final prompt and downstream storage, not only Canon Engine'
 
 ## 6. Actual-history retrieval and independent world state
 
-These cases enforce `WORLD_STATE_CONTEXT_CONTRACT.md`. Use `examples/unrelated-history.canon.json` as a seed, plus dynamically created user/GM records. The market destruction has no edge to the Hard chain; the key loan/return has no causal connection to that chain either. Do not add one to make a test pass. For retrieval tests, remove the relevant old prose from the model's recent context, keep it in the valid persisted ledger, and inspect the context actually supplied to generation/evaluation/repair. A test where the model happens to guess correctly does not prove retrieval.
+These cases enforce `WORLD_STATE_CONTEXT_CONTRACT.md`. Use `examples/demo/unrelated-history.canon.json` as a seed, plus dynamically created user/GM records. The market destruction has no edge to the Hard chain; the key loan/return has no causal connection to that chain either. Do not add one to make a test pass. For retrieval tests, remove the relevant old prose from the model's recent context, keep it in the valid persisted ledger, and inspect the context actually supplied to generation/evaluation/repair. A test where the model happens to guess correctly does not prove retrieval.
 
 | ID | Scenario | Required result |
 | --- | --- | --- |

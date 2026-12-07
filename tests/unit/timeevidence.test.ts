@@ -10,7 +10,7 @@ import { checkTimeEvidence, dialClocks, settleSceneEnd, writtenMinutes, UNTIMED_
 import { fromTick } from '../../src/core/domain/time';
 import { PROMPTS } from '../../src/core/runtime/prompts';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const span = (lo: number, hi = lo) => ({ lo: fromTick(lo), hi: fromTick(hi) });
 const now = (quote: string, lo: number, hi = lo) => ({ quote, kind: 'now', at: span(lo, hi) });
 const elapsed = (quote: string, minutes: number) => ({ quote, kind: 'elapsed', minutes });

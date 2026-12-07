@@ -9,7 +9,7 @@ const shots = process.argv[2] || null;
 const D = (day, h, m = 0) => ({ day, minute: h * 60 + m });
 const end = (day, h, m = 0) => ({ scene_end: { lo: D(day, h, m), hi: D(day, h, m), precision: 'minute' } });
 const rule = (task, match, patch) => ({ task, match, patch });
-const pack = readFileSync(join(ROOT, 'examples', 'frames-demo.canon.json'), 'utf8');
+const pack = readFileSync(join(ROOT, 'examples', 'demo', 'frames-demo.canon.json'), 'utf8');
 let pass = 0, fail = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); ok ? pass++ : fail++; };
 const draftPrompts = async () => (await logs()).filter((l) => l.type !== 'task' && l.type !== 'aux' && l.type !== 'embed').map((l) => (l.messages || []).map((m) => (typeof m.content === 'string' ? m.content : '')).join('\n'));

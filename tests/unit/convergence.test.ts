@@ -10,7 +10,7 @@ import { ROOT } from './helpers';
 import * as V from '../../src/core/generated/validators.js';
 import { DEFAULT_PLAYER_VOICE, voiceTurnNote } from '../../src/core/runtime/voice';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const has = (s: string) => (i: any) => JSON.stringify(i).includes(s);
 
 async function setup(start = tick(1, 9, 30), raw = demo) {

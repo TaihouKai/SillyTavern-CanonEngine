@@ -10,7 +10,7 @@ import { validatePackText } from '../../src/core/domain/pack';
 import { emptyState } from '../../src/core/domain/reducer';
 import { LEAP_CHAPTERS_MAX, LEAP_DETAILED_MAX, leapChapters, leapEvents, parseLeap } from '../../src/core/runtime/leap';
 
-const demoText = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demoText = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 /** The demo pack plus `arcs` arcs of `per` small SOFT events each, from day 6 on, one event every 6 hours. */
 function bigPack(arcs: number, per: number, withArcs = true): string {

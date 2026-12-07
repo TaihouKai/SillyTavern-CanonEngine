@@ -6,7 +6,7 @@ import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
 import { segmentSceneChain } from '../../src/core/domain/util';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const m = (lo: number, hi = lo, locations: string[] = []) => ({ time: { lo, hi }, locations });
 
 describe('scene box limits', () => {

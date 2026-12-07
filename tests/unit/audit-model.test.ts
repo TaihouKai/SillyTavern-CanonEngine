@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { makeEngine, tick, at } from './fake';
 import { ROOT } from './helpers';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 type X = ReturnType<typeof makeEngine>;
 const st = (x: X) => x.engine.current!.replay.state;
 async function setup(text = demo, start = tick(1, 9, 30)) {

@@ -8,7 +8,7 @@ import { currentGraph } from '../../src/core/ui/graph';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
 import { WorldIndex } from '../../src/core/domain/world-query';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 async function setup(grouping: boolean) {
   const x = makeEngine();

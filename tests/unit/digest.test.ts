@@ -6,7 +6,7 @@ import { makeEngine, tick, occ } from './fake';
 import { ROOT } from './helpers';
 import { currentGraph } from '../../src/core/ui/graph';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 async function play(n: number) {
   const x = makeEngine();

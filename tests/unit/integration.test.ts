@@ -16,7 +16,7 @@ import { aspectReader } from '../../src/core/domain/aspects';
 const NATURE = aspectReader(['nature'] as const);
 const playerNature = (x: ReturnType<typeof makeEngine>) => NATURE(x.engine.current!.index, x.engine.playerProfile()!.profile.playerId).nature?.version;
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 type X = ReturnType<typeof makeEngine>;
 
 const VERA = { name: 'Vera', description: 'Vera runs the Grey Lantern, a secret smuggling ring at the harbor, from her tea house. Mira owes her a debt.' };

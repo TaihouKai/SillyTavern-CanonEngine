@@ -88,7 +88,7 @@ export async function newChat(page, name = 'Seraphina') {
 }
 
 export function packText(name = 'demo.canon.json') {
-  return readFileSync(join(ROOT, 'examples', name), 'utf8');
+  return readFileSync(join(ROOT, 'examples', 'demo', name), 'utf8');
 }
 
 /** Programmatic binding through the engine API (the wizard calls the same functions). */

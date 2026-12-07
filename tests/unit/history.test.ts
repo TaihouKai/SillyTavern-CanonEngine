@@ -11,7 +11,7 @@ import { ROOT, ordinary } from './helpers';
 import { checkOpportunities, integrationCandidates } from '../../src/core/runtime/integration';
 import { agoLabel } from '../../src/core/domain/time';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 /** The demo pack, longer: the Council (Sol, Ren) carried Ren off on day 0 and held a vote on day 45. */
 function pack() {

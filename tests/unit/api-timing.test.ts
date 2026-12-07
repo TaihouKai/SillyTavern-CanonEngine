@@ -6,7 +6,7 @@ import { ROOT } from './helpers';
 import { publicClock } from '../../src/hosts/sillytavern/api';
 import { ENGINE_RELEASE } from '../../src/core/runtime/types';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 describe('public clock API and turn timings', () => {
   it('publishes the committed clock with a calendar date when day 0 is set', async () => {

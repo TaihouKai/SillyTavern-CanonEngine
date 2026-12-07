@@ -70,7 +70,7 @@ describe('the words the 本局设定 check searches with', () => {
   });
 
   it("WSR6 a person's name searches only with another thing the change names (live: 'X knows her secret' brought every text about X); a common altered word too; never with another name of the same one", () => {
-    const pack = validatePackText(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8')).loaded!;
+    const pack = validatePackText(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8')).loaded!;
     const book = world();
     for (let i = 0; i < 30; i++) book.push(lore(600 + i, `Mira ${i}`, ['Mira'], `Mira walks the harbor, day ${i}.` + (i === 3 ? ' Doctor Mira keeps the archive key.' : '')));
     // "Mira knows the player's secret": Mira named alone finds nothing; with the archive key, the one text about both

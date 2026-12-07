@@ -5,10 +5,10 @@ import type { CanonPack } from '../../src/core/domain/types';
 
 export const ROOT = join(__dirname, '..', '..');
 export function demoRaw(): CanonPack {
-  return JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+  return JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
 }
 export function unrelatedRaw(): CanonPack {
-  return JSON.parse(readFileSync(join(ROOT, 'examples', 'unrelated-history.canon.json'), 'utf8'));
+  return JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'unrelated-history.canon.json'), 'utf8'));
 }
 export function load(raw: CanonPack): LoadedPack {
   const r = validatePack(raw);

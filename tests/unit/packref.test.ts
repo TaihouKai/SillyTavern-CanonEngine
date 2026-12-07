@@ -9,8 +9,8 @@ import { ROOT } from './helpers';
 import { CanonEngine } from '../../src/core/runtime/engine';
 import { validatePackText } from '../../src/core/domain/pack';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
-const other = readFileSync(join(ROOT, 'examples', 'frames-demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
+const other = readFileSync(join(ROOT, 'examples', 'demo', 'frames-demo.canon.json'), 'utf8');
 const hashOf = (text: string) => validatePackText(text).loaded!.hash;
 
 /** An in-memory pack library: file -> text. */

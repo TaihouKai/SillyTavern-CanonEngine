@@ -10,7 +10,7 @@ import { retrieve, buildPacket } from '../../src/core/runtime/context';
 import { WorldIndex } from '../../src/core/domain/world-query';
 import { ROOT } from './helpers';
 
-const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'unrelated-history.canon.json'), 'utf8'));
+const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'unrelated-history.canon.json'), 'utf8'));
 /** Fixture extension (W09/W17/W18): bridge collapse, contained shop, partial damage, alias collision. */
 function fixture() {
   const p = JSON.parse(JSON.stringify(base));

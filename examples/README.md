@@ -1,12 +1,23 @@
 # Example history packs
 
+## History packs
+
+The packs of real works that Canon Engine maintains. Load one of these to play.
+
 | File | What it is |
 | --- | --- |
-| `demo.canon.json` | A small synthetic pack (a harbor town) used by the tests and the docs. |
-| `frames-demo.canon.json` | A synthetic pack with time frames (another era with its own local time). |
-| `unrelated-history.canon.json` | A second synthetic pack, for checks that must not mix two worlds. |
 | `toaru-index.canon.json` | A full chronicle of *A Certain Magical Index* (Old Testament, New Testament, Genesis Testament and side stories): 1,873 events, 1,640 entities, 75 arcs, with natures and ways of thinking for the people who have a wiki page of their own. Built by `tools/pack-builder` from the sources below only. It is kept up to date here whenever it is rebuilt. |
 | `fgo-chronicle.canon.json` | A chronicle of the main story of *Fate/Grand Order* (Fuyuki to the prologue of the final chapter: Part 1, Epic of Remnant, Part 2 and the four Ordeal Calls), in Chinese: 3,721 events, 1,069 entities (462 people), 31 arcs, 662 relations with forms of address, natures and ways of thinking, and what a fight needs (setting, abilities, 对抗倾向, the story's own fights). Built by `tools/pack-builder` (project `projects/fgo-cn.json`) and read by hand step by step. It is kept up to date here whenever it is rebuilt. |
+
+## `demo/`: synthetic packs for tests and demos
+
+Small invented worlds used by the tests, the docs and the website's demo. They are not packs of any work.
+
+| File | What it is |
+| --- | --- |
+| `demo/demo.canon.json` | A small synthetic pack (a harbor town) used by the tests and the docs. |
+| `demo/frames-demo.canon.json` | A synthetic pack with time frames (another era with its own local time). |
+| `demo/unrelated-history.canon.json` | A second synthetic pack, for checks that must not mix two worlds. |
 
 ## `toaru-index.canon.json`: sources and license
 

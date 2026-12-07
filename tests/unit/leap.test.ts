@@ -8,7 +8,7 @@ import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
 import { parseLeapTime } from '../../src/core/runtime/leap';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const ALL = ['medic-ambush', 'council-broadcast', 'conflict-begins', 'harbor-festival', 'conflict-ends'];
 
 async function setup() {

@@ -7,7 +7,7 @@ import { WorldIndex } from '../../src/core/domain/world-query';
 import { retrieve, buildPacket } from '../../src/core/runtime/context';
 
 function setup() {
-  const L = validatePack(JSON.parse(readFileSync('examples/demo.canon.json', 'utf8'))).loaded!;
+  const L = validatePack(JSON.parse(readFileSync('examples/demo/demo.canon.json', 'utf8'))).loaded!;
   const start = L.coverage.start + 60;
   const rr = replay({ pack: L, branchId: 'b', bootstrap: buildBootstrap(L, start).records, entries: [], store: {} });
   const index = new WorldIndex(L, rr.state);
@@ -55,7 +55,7 @@ import { ROOT } from './helpers';
 
 describe('repair context budget', () => {
   async function run(budgetChars: number) {
-    const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+    const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
     const x = makeEngine({ budgetChars });
     await x.engine.bind(demo, { startTick: tick(1, 9, 30), mode: 'new' });
     await x.engine.reconcile('t');
@@ -88,7 +88,7 @@ describe('repair context budget', () => {
 
 describe('scene entities do not snowball', () => {
   it('B02 a reply stores the scene the reviewer saw and what it names, not everything the review looked up', async () => {
-    const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+    const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
     const x = makeEngine();
     await x.engine.bind(demo, { startTick: tick(1, 9, 30), mode: 'new' });
     await x.engine.reconcile('t');
@@ -110,7 +110,7 @@ describe('scene entities do not snowball', () => {
 
 describe('analysis inputs stay small', () => {
   it('B04 the registry lists the entities relevant to the text, not the whole cast; the reviewer copy drops duplicated sections', async () => {
-    const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+    const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
     const x = makeEngine();
     await x.engine.bind(demo, { startTick: tick(1, 9, 30), mode: 'new' });
     await x.engine.reconcile('t');

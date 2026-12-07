@@ -13,7 +13,7 @@ import { occurrenceTime, formatTick } from '../../src/core/domain/time';
 import { WorldIndex } from '../../src/core/domain/world-query';
 import { currentGraph } from '../../src/core/ui/graph';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 async function setup(voice?: Partial<typeof DEFAULT_PLAYER_VOICE>) {
   const x = makeEngine();

@@ -10,7 +10,7 @@ import { PROMPTS } from '../../src/core/runtime/prompts';
 import { oocNote, splitOoc, storyOnly } from '../../src/core/runtime/ooc';
 import { THINKING_MARK } from '../../src/core/runtime/gate';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 async function setup() {
   const x = makeEngine();

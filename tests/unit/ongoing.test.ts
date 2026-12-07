@@ -8,9 +8,9 @@ import { ROOT } from './helpers';
 import { factAt } from '../../src/core/domain/reducer';
 import { PROMPTS as PROMPTS_ } from '../../src/core/runtime/prompts';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 // the ambush window widened to 10:00–12:00 so it can stay under way across replies (the demo has point windows)
-const demoWide = (() => { const j = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8')); j.events.find((e: any) => e.id === 'medic-ambush').when.latest = { day: 1, minute: 720 }; j.events.find((e: any) => e.id === 'medic-ambush').when.precision = 'range'; return JSON.stringify(j); })();
+const demoWide = (() => { const j = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8')); j.events.find((e: any) => e.id === 'medic-ambush').when.latest = { day: 1, minute: 720 }; j.events.find((e: any) => e.id === 'medic-ambush').when.precision = 'range'; return JSON.stringify(j); })();
 
 async function setup(wide = false) {
   const x = makeEngine();

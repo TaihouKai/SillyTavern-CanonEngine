@@ -8,7 +8,7 @@ import { ROOT } from './helpers';
 import { personaLibraryCore, withNames } from '../../src/hosts/sillytavern/st';
 import { personaHash, samePersona } from '../../src/core/runtime/integration';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const CORE = 'A wandering cartographer from the coast.';
 const FULL = `${CORE}\n\n[Incantations: Ignis, ignis, burn bright.]`;
 const entry = { core: CORE, sections: [{ title: 'Incantations', content: 'Ignis, ignis, burn bright.', enabled: true }, { title: 'Off', content: 'unused', enabled: false }] };

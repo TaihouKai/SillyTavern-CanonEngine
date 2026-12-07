@@ -14,7 +14,7 @@ import { PROMPTS } from '../../src/core/runtime/prompts';
 import { lintPack, validatePackText } from '../../src/core/domain/pack';
 import { ADDRESS_USES, cleanAddress, mergeAddress, settleAddress } from '../../src/core/domain/address';
 
-const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
 // a second person of the pack, and how she and Mira stand: neighbours from the start, close after the ambush
 const RELATION = {
   people: ['mira', 'tomas'], source_refs: [base.sources[0].id],

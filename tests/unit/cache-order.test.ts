@@ -9,7 +9,7 @@ import { cacheOrdered, taskMessages } from '../../src/core/runtime/model';
 import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 describe('requests laid out for the prompt cache', () => {
   it('CO1 what holds for the game first, the large context next, what changes every call after it, the subject last; nothing lost', () => {

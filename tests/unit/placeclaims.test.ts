@@ -8,7 +8,7 @@ import { factAt } from '../../src/core/domain/reducer';
 import { baseKey, interpretationsFor } from '../../src/core/runtime/replay';
 import { ROOT } from './helpers';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 type X = ReturnType<typeof makeEngine>;
 
 const withCondition = () => {

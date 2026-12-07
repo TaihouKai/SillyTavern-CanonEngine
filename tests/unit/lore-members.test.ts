@@ -16,7 +16,7 @@ import type { PlayerProfile } from '../../src/core/runtime/types';
 /** The demo pack with organization membership: the Council's members Sol and Ren (a `members` set), Tal in the
  *  Union by `affiliation`, Ren's errand on day 2, and an event that empties the Council on day 4. */
 function membersPack(opts: { deathWithoutUpdate?: boolean } = {}) {
-  const p = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+  const p = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
   p.predicates.push({ id: 'members', description: 'members of an organization', value_type: 'entity_set' }, { id: 'affiliation', description: 'organization of a person', value_type: 'entity_ref' });
   p.entities.push(
     { id: 'ren', name: 'Ren', aliases: [], kind: 'person', static_description: 'A council clerk.', source_refs: p.entities[0].source_refs },

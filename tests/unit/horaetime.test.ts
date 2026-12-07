@@ -6,7 +6,7 @@ import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
 import { PROMPTS } from '../../src/core/runtime/prompts';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const ORIGIN = { y: 2020, m: 1, d: 1 }; // day 1 = 2020/01/02
 
 async function setup(horae: { date: string; time: string } | null) {

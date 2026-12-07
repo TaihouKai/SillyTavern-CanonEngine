@@ -1,8 +1,8 @@
 # Canon Engine — history-pack authoring guide
 
-This is the independent input-format specification for an author or coding agent creating a **new history data file**. Read it without needing the earlier design conversation. The companion `schemas/canon-pack.schema.json` is the exact structural contract. `examples/demo.canon.json` is a complete valid example using an invented world.
+This is the independent input-format specification for an author or coding agent creating a **new history data file**. Read it without needing the earlier design conversation. The companion `schemas/canon-pack.schema.json` is the exact structural contract. `examples/demo/demo.canon.json` is a complete valid example using an invented world.
 
-This guide is current for Canon Engine 1.47.0. The file format is `schema_version: "2.0.0"`: what an entity has (常态, 思考方式, 对抗倾向, abilities, links into the setting) lives in its `aspects`, and the combat section holds only the setting (see §3). A `1.0.0` pack is refused with that message; rebuild it. There is no lorebook input path. `examples/unrelated-history.canon.json` is a second complete example with events independent of the main Hard chain.
+This guide is current for Canon Engine 1.47.0. The file format is `schema_version: "2.0.0"`: what an entity has (常态, 思考方式, 对抗倾向, abilities, links into the setting) lives in its `aspects`, and the combat section holds only the setting (see §3). A `1.0.0` pack is refused with that message; rebuild it. There is no lorebook input path. `examples/demo/unrelated-history.canon.json` is a second complete example with events independent of the main Hard chain.
 
 ## 1. Scope and intended workflow
 
@@ -134,7 +134,7 @@ Put every event at the main-clock time it happens for the main frame's side. Two
 
 At play time the reviewer reports when a reply moves the scene into or out of a frame; without its report, the place of the last beat the player character takes part in decides when that place has a frame (or is a known main-frame place). The player can also set 当前时空 on the timeline. The GM is told that every time it sees is on the main clock, which frame the scene is in and the local time of the frames in play; events in another frame carry their local time. Horae's date is not used while the scene is in another frame (it reads the local date).
 
-`canon-lint` checks frame ids, unknown references, unreadable local dates, a frame on a non-place (warning) and an event whose places are in different frames without its own `frame_id` (warning). See `examples/frames-demo.canon.json`.
+`canon-lint` checks frame ids, unknown references, unreadable local dates, a frame on a non-place (warning) and an event whose places are in different frames without its own `frame_id` (warning). See `examples/demo/frames-demo.canon.json`.
 
 ### 条目的属性 (an entity's aspects)
 
@@ -586,7 +586,7 @@ Its initial fact can be `{"entity_id":"old-market","predicate":"condition","valu
 {"op":"set","fact":{"entity_id":"old-market","predicate":"condition","value":"destroyed"}}
 ```
 
-These are field fragments, not complete packs. The complete event in `examples/unrelated-history.canon.json` includes every required field. Its classification is FREE, `arc_id` is null, and there is no edge connecting it to the conflict anchors. If the original destruction is adjudicated as occurring, its state persists; if play prevents it, the runtime records the actual alternative rather than blindly applying the effect. A later restoration needs another actual event, not an implicit reset.
+These are field fragments, not complete packs. The complete event in `examples/demo/unrelated-history.canon.json` includes every required field. Its classification is FREE, `arc_id` is null, and there is no edge connecting it to the conflict anchors. If the original destruction is adjudicated as occurring, its state persists; if play prevents it, the runtime records the actual alternative rather than blindly applying the effect. A later restoration needs another actual event, not an implicit reset.
 
 The same sample includes an archive key loan and return. Its final holder matches the baseline, but both occurrences remain history. If someone mentions the loan afterward, the GM must receive who lent/borrowed the key, what happened and that it was returned. Looking only at the current holder would miss the answer. Player-caused thefts, rescues, promises and other runtime occurrences follow the same principle; do not attempt to pre-author future player choices in the pack.
 

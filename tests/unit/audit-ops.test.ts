@@ -7,7 +7,7 @@ import { makeEngine, tick, at, deferred, legacyCampaign } from './fake';
 import { factAt } from '../../src/core/domain/reducer';
 import { ROOT } from './helpers';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 type X = ReturnType<typeof makeEngine>;
 const st = (x: X) => x.engine.current!.replay.state;
 

@@ -7,7 +7,7 @@ import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
 import { DEFAULT_PLAYER_VOICE, playerVoice } from '../../src/core/runtime/voice';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 async function turn(debug: boolean) {
   const x = makeEngine();

@@ -67,7 +67,7 @@
     {
       "id": "frames-demo-source",
       "title": "原创示例",
-      "locator": "examples/frames-demo.canon.json",
+      "locator": "examples/demo/frames-demo.canon.json",
       "kind": "example",
       "notes": "为测试时空框架编写，非任何作品。"
     }

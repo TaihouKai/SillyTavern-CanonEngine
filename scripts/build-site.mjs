@@ -30,7 +30,7 @@ await build({
 });
 mkdirSync('site/data', { recursive: true });
 copyFileSync('examples/toaru-index.canon.json', 'site/data/toaru-index.canon.json');
-copyFileSync('examples/demo.canon.json', 'site/data/demo.canon.json');
+copyFileSync('examples/demo/demo.canon.json', 'site/data/demo.canon.json');
 // the example pack's numbers, as the engine loads it (the home page shows them before fetching the pack)
 const statsJs = join(tmpdir(), `canon-build-stats-${process.pid}.mjs`);
 await build({ entryPoints: ['site/src/build-stats.ts'], bundle: true, format: 'esm', platform: 'node', target: 'node18', outfile: statsJs, logLevel: 'warning' });

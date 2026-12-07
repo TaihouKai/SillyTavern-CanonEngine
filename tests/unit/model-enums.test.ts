@@ -48,7 +48,7 @@ import { validatePack, claimComparable } from '../../src/core/domain/pack';
 
 describe('deterministic state-claim comparison', () => {
   it('compares booleans, entity refs and closed vocabularies, but not free-text paraphrases', () => {
-    const raw = JSON.parse(readFileSync('examples/demo.canon.json', 'utf8'));
+    const raw = JSON.parse(readFileSync('examples/demo/demo.canon.json', 'utf8'));
     raw.predicates.push({ id: 'function', description: 'operating state', value_type: 'string' });
     raw.predicates.push({ id: 'condition', description: 'physical condition', value_type: 'string', allowed_values: ['intact', 'damaged', 'destroyed'] });
     const L = validatePack(raw).loaded!;

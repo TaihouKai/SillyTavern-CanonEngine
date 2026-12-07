@@ -9,7 +9,7 @@ import { renderSummary, summaryLines } from '../../src/core/domain/summary';
 import { ROOT } from './helpers';
 
 const S = '背景：节庆期间。起因：照片被传到网站。动机：食蜂——抹掉线索；凯兹——掩盖。经过：她突袭支部。结果：资料被删。影响：第二天的前提。';
-const demo = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'));
+const demo = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
 const ZH = { background: '节庆期间。', trigger: '照片被传到网站。', motives: [{ who: '食蜂', entity_ids: ['shokuhou'], motive: '抹掉线索' }, { who: '凯兹', entity_ids: ['kaiz'], motive: '掩盖。' }], course: '她突袭支部。', result: '资料被删。', impact: '第二天的前提。' };
 const warnings = (p: any) => lintPack(p).warnings.map((x) => x.message).join('\n');
 const errors = (p: any) => lintPack(p).errors.map((x) => x.message).join('\n');

@@ -7,7 +7,7 @@ import type { ModelPort } from '../../src/core/runtime/model';
 import { makeEngine, tick, at, occ, defaultTask } from './fake';
 import { ROOT } from './helpers';
 
-const demo = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
 function port(replies: string[]): ModelPort & { seen: number } {
   const p = { seen: 0, async runTask() { p.seen++; return replies.shift() ?? '{}'; }, async generateDraft() { return ''; } };

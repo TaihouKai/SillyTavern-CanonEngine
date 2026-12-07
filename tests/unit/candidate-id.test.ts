@@ -10,7 +10,7 @@ import { candidateId, peopleOfNow } from '../../src/core/runtime/engine';
 describe('a candidate written as a name', () => {
   it('CI1 an id stays; a name as an id is the one it names; one that names nobody, or several, is none', async () => {
     const x = makeEngine();
-    await x.engine.bind(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'), { startTick: tick(1, 6, 0), mode: 'new' });
+    await x.engine.bind(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'), { startTick: tick(1, 6, 0), mode: 'new' });
     await x.engine.reconcile('test');
     const idx = x.engine.current!.index;
     expect(candidateId(idx, 'mira')).toBe('mira');
@@ -25,7 +25,7 @@ describe('a candidate written as a name', () => {
 describe('who may be about now', () => {
   it('CI2 the people of an event starting within three hours, or under way, nearest first; not five hours before, nor once it is over', async () => {
     const x = makeEngine();
-    await x.engine.bind(readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8'), { startTick: tick(1, 8, 0), mode: 'new' });
+    await x.engine.bind(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'), { startTick: tick(1, 8, 0), mode: 'new' });
     await x.engine.reconcile('test');
     const idx = x.engine.current!.index;
     const kinds = (ids: string[]) => ids.map((id) => idx.entityKind(id));

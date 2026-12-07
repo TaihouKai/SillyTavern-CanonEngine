@@ -12,8 +12,8 @@ import { MAIN_FRAME, localTime, parseLocal } from '../../src/core/domain/frames'
 import { frameRef } from '../../src/core/runtime/gate';
 import { packGraph, renderGraphSvg } from '../../src/core/ui/graph';
 
-const framesText = readFileSync(join(ROOT, 'examples', 'frames-demo.canon.json'), 'utf8');
-const demoText = readFileSync(join(ROOT, 'examples', 'demo.canon.json'), 'utf8');
+const framesText = readFileSync(join(ROOT, 'examples', 'demo', 'frames-demo.canon.json'), 'utf8');
+const demoText = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const ORIGIN = { y: 2031, m: 3, d: 2 };
 const loaded = () => validatePackText(framesText).loaded!;
 
