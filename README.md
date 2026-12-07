@@ -85,7 +85,7 @@ The repository folder **is** the extension (it contains `manifest.json`, the bui
    - `SillyTavern/public/scripts/extensions/third-party/SillyTavern-CanonEngine`.
 2. Reload SillyTavern. *Extensions* now shows a **Canon Engine** drawer.
 
-Branches and versions: `release` is the latest version that was tested end to end (each one is also a tag, `v<engine>-pack<pack>`); `main` is development and may hold changes not yet verified — a copy installed from `main` says so in a popup, once per commit. A tag can be installed too (the branch field takes it), but SillyTavern cannot update a tag: reinstall to upgrade.
+Branches and versions: `release` is the latest version that was tested end to end (each one is also a tag, `v<engine version>`, e.g. `v1.54.2`; tags before 1.54.2 also carry the Toaru pack version, `v1.54.1-pack7.1.1`); `main` is development and may hold changes not yet verified — a copy installed from `main` says so in a popup, once per commit. A tag can be installed too (the branch field takes it), but SillyTavern cannot update a tag: reinstall to upgrade.
 
 **Update:** *Extensions → Manage extensions → update*, or replace the folder (`git pull`) and reload. Campaign data lives in your chat files, not in the extension folder, so updating never touches it.
 
