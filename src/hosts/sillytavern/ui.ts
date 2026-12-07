@@ -93,7 +93,10 @@ function mountStatus() {
     if (act === 'inspect') toggleInspector(true);
     if (act === 'cancel') E.cancel();
     if (act === 'retry') void E.retry().finally(refreshUi);
-    if (act === 'details') showFailureReport(E.settings.debug && E.lastReport ? E.lastReport : E.campaign()?.recoveryState.details);
+    if (act === 'details') {
+      const rs = E.campaign()?.recoveryState;
+      showFailureReport(rs?.status === 'conflict' ? conflictReport(rs) : E.settings.debug && E.lastReport ? E.lastReport : rs?.details);
+    }
     if (act === 'goto') gotoConflict();
     if (act === 'branch') void branchFromConflict();
     if (act === 'leap') openLeapDialog();
@@ -212,7 +215,7 @@ function renderStatus() {
     <span class="canon-actions">
       ${busy && st.canCancel !== false ? `<button class="menu_button canon-btn" data-act="cancel">${t('cancel')}</button>` : ''}
       ${!busy && (err || conflict) ? `<button class="menu_button canon-btn" data-act="retry">${t('retry')}</button>` : ''}
-      ${!busy && ((err && camp.recoveryState.details) || (E.settings.debug && E.lastReport)) ? `<button class="menu_button canon-btn" data-act="details">${t('details')}</button>` : ''}
+      ${!busy && ((err && camp.recoveryState.details) || (conflict && camp.recoveryState.reason) || (E.settings.debug && E.lastReport)) ? `<button class="menu_button canon-btn" data-act="details">${t('details')}</button>` : ''}
       ${!busy && !conflict && camp.enabled && lockOk && E.pendingLeap() ? `<button class="menu_button canon-btn" data-act="leap-next" title="${esc(t('leapNextTip'))}">${t('leapNext')}</button>` : ''}
       ${!busy && !conflict && camp.enabled && lockOk ? `<button class="menu_button canon-btn" data-act="leap" title="${esc(t('leapTip'))}">${t('leap')}</button>` : ''}
       ${conflict ? `<button class="menu_button canon-btn" data-act="goto">${t('editIt')}</button><button class="menu_button canon-btn" data-act="branch">${t('branchRegen')}</button>` : ''}
@@ -745,6 +748,13 @@ function copyText(text: string): boolean {
   ta.remove();
   if (!ok) try { void navigator.clipboard?.writeText(text); ok = !!navigator.clipboard; } catch { /* ignore */ }
   return ok;
+}
+
+/** What exactly conflicts: the status bar has room for one cut line only (user report: no way to read the rest). */
+function conflictReport(rs: { messageIndex?: number; reason?: string; quote?: string }): string {
+  const nl = String.fromCharCode(10);
+  return [t('conflictMarker'), '', ...(rs.messageIndex !== undefined ? [`${t('conflictAt')} #${rs.messageIndex}`] : []),
+    ...(rs.quote ? [`${t('conflictQuote')} ${rs.quote}`] : []), '', `${t('conflictWhy')}`, ...(rs.reason || '').split('; ').map((x) => `- ${x}`)].join(nl);
 }
 
 /** Full report of the last failed turn, readable and copyable at any time (it is saved with the chat); in debug

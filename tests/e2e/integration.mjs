@@ -403,6 +403,10 @@ try {
     const msgs = await chat(page);
     const marker = await page.$('#chat .mes[mesid="2"] .canon-conflict');
     check(results, 'E02/E12 edited user message: retained GM rescue exposed as the first conflict; text preserved; no invented rescue', st.recovery.status === 'conflict' && st.recovery.messageIndex === 2 && msgs.length === 5 && msgs[2].mes.includes('RESCUE_G') && !!marker, JSON.stringify(st.recovery));
+    await page.click('.canon-status [data-act="details"]');
+    const full = await page.$eval('#canon-report .canon-report-text', (e) => e.textContent).catch(() => '');
+    check(results, 'Conflict: Details shows the message number and the whole reason', full.includes('#2') && full.includes('cannot follow the edited prefix'), full.slice(0, 300));
+    await page.click('#canon-report [data-r="close"]');
     await mock('/control', { mainQueue: ['NOT_ALLOWED'], clearLogs: true });
     await send(page, '我继续走。');
     const blocked = (await mainLogs()).length === 0;

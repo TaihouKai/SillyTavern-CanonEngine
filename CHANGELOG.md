@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.54.4 — 2026-12-07
+
+- **The status bar says in full what conflicts.** Reported: with "Conflict needs attention" the bar showed one cut line and no way to read the rest. A Details button is now there in that state: it opens the message number, the passage in question and every reason, with a Copy button.
+
 ## 1.54.3 — 2026-12-07
 
 - **A turn no longer fails over who holds an object since long ago.** Reported: every reply was sent back with `presupposes <a box>.holder=…, but the actual state is <the player>` about a box that had been handed over a month of story earlier. Two old records were behind it: one filed the box with the player although its own summary said someone else took it, and the next gave the right holder but "for 60 minutes"; when the minutes ran out the box was, in the engine's books, back with the player for good. Two changes:

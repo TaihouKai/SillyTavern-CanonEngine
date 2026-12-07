@@ -36931,7 +36931,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.54.3";
+var ENGINE_RELEASE = "1.54.4";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -46635,6 +46635,9 @@ Affects later reads only: in a started chat, use "Update this game's identity" o
   backupWarning: { zh: "\u5907\u4EFD\u5305\u542B\u5B8C\u6574\u7684\u5386\u53F2\u5305\u4E0E\u672C\u6218\u5F79\u7684\u9690\u85CF\u4FE1\u606F\uFF08\u5267\u900F\uFF09\uFF0C\u8BF7\u52FF\u968F\u610F\u5206\u4EAB\u3002", en: "The backup contains the full pack and hidden campaign data (spoilers)." },
   conflictMarker: { zh: "\u4E0E\u4FEE\u6539\u540E\u7684\u524D\u6587\u51B2\u7A81\uFF1A\u8BF7\u4FEE\u6539\u6B64\u6D88\u606F\uFF0C\u6216\u4ECE\u6B64\u5904\u5206\u652F\u540E\u91CD\u65B0\u751F\u6210\u3002", en: "Conflicts with the edited history: edit this message or branch and regenerate from here." },
   editIt: { zh: "\u5B9A\u4F4D\u6B64\u6D88\u606F", en: "Go to message" },
+  conflictAt: { zh: "\u6D88\u606F", en: "Message" },
+  conflictQuote: { zh: "\u539F\u6587\uFF1A", en: "Text:" },
+  conflictWhy: { zh: "\u51B2\u7A81\u4E4B\u5904\uFF1A", en: "What conflicts:" },
   branchRegen: { zh: "\u4ECE\u6B64\u5904\u5206\u652F\u5E76\u91CD\u65B0\u751F\u6210", en: "Branch here and regenerate" },
   competing: { zh: "\u68C0\u6D4B\u5230\u53EF\u80FD\u4E0E\u5386\u53F2\u5F15\u64CE\u51B2\u7A81\u7684\u5386\u53F2/\u65F6\u95F4\u7EBF\u4E16\u754C\u4E66\uFF1A", en: "Possible competing history/timeline lorebooks detected:" },
   competingHint: { zh: "\u8BF7\u5728\u4E16\u754C\u4E66\u8BBE\u7F6E\u4E2D\u505C\u7528\u8FD9\u4E9B\u201C\u5386\u53F2\u4E8B\u4EF6\u201D\u4E16\u754C\u4E66\uFF1B\u666E\u901A\u8BBE\u5B9A\u4E16\u754C\u4E66\u53EF\u4EE5\u4FDD\u7559\u3002\u63D2\u4EF6\u4E0D\u4F1A\u8BFB\u53D6\u6216\u8F6C\u6362\u5B83\u4EEC\u3002", en: "Disable these history lorebooks in World Info; ordinary setting lore can stay. The engine does not read or convert them." },
@@ -50311,7 +50314,10 @@ function mountStatus() {
     if (act === "inspect") toggleInspector(true);
     if (act === "cancel") E.cancel();
     if (act === "retry") void E.retry().finally(refreshUi);
-    if (act === "details") showFailureReport(E.settings.debug && E.lastReport ? E.lastReport : E.campaign()?.recoveryState.details);
+    if (act === "details") {
+      const rs = E.campaign()?.recoveryState;
+      showFailureReport(rs?.status === "conflict" ? conflictReport(rs) : E.settings.debug && E.lastReport ? E.lastReport : rs?.details);
+    }
     if (act === "goto") gotoConflict();
     if (act === "branch") void branchFromConflict();
     if (act === "leap") openLeapDialog();
@@ -50424,7 +50430,7 @@ function renderStatus() {
     <span class="canon-actions">
       ${busy && st.canCancel !== false ? `<button class="menu_button canon-btn" data-act="cancel">${t("cancel")}</button>` : ""}
       ${!busy && (err || conflict) ? `<button class="menu_button canon-btn" data-act="retry">${t("retry")}</button>` : ""}
-      ${!busy && (err && camp.recoveryState.details || E.settings.debug && E.lastReport) ? `<button class="menu_button canon-btn" data-act="details">${t("details")}</button>` : ""}
+      ${!busy && (err && camp.recoveryState.details || conflict && camp.recoveryState.reason || E.settings.debug && E.lastReport) ? `<button class="menu_button canon-btn" data-act="details">${t("details")}</button>` : ""}
       ${!busy && !conflict && camp.enabled && lockOk && E.pendingLeap() ? `<button class="menu_button canon-btn" data-act="leap-next" title="${esc6(t("leapNextTip"))}">${t("leapNext")}</button>` : ""}
       ${!busy && !conflict && camp.enabled && lockOk ? `<button class="menu_button canon-btn" data-act="leap" title="${esc6(t("leapTip"))}">${t("leap")}</button>` : ""}
       ${conflict ? `<button class="menu_button canon-btn" data-act="goto">${t("editIt")}</button><button class="menu_button canon-btn" data-act="branch">${t("branchRegen")}</button>` : ""}
@@ -51000,6 +51006,18 @@ function copyText(text) {
   } catch {
   }
   return ok;
+}
+function conflictReport(rs) {
+  const nl = String.fromCharCode(10);
+  return [
+    t("conflictMarker"),
+    "",
+    ...rs.messageIndex !== void 0 ? [`${t("conflictAt")} #${rs.messageIndex}`] : [],
+    ...rs.quote ? [`${t("conflictQuote")} ${rs.quote}`] : [],
+    "",
+    `${t("conflictWhy")}`,
+    ...(rs.reason || "").split("; ").map((x) => `- ${x}`)
+  ].join(nl);
 }
 function showFailureReport(text) {
   if (!text) return;
