@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.54.2 — 2026-12-07 (pack 7.1.1)
+
+- **The Canon Engine drawer in the extensions panel opens and closes the right way round.** Reported: the arrow showed "closed" while the settings were open, and after every reload the settings were open again. The drawer's content carried the engine's own layout rule (`display:flex`), which overrode the Tavern's rule that keeps a drawer's content hidden until it is opened; a click then hid it and turned the arrow to "open". The layout now sits on an element inside the drawer's content, so the Tavern alone shows and hides it: closed after a load, like every other extension's drawer.
+
 ## The FGO pack is in `examples/` — 2026-12-07
 
 `examples/fgo-chronicle.canon.json` (1.0.0): the *Fate/Grand Order* main-story chronicle in Chinese, 3,721 events, 1,069 entities (462 people), 31 arcs, 662 relations with forms of address, natures and ways of thinking, and combat. It is the pack rebuilt by hand over the entries below, public from now on and kept up to date there whenever it is rebuilt (`pack.release` in `tools/pack-builder/projects/fgo-cn.json`, so a build whose content differs from the published file asks for a higher version). The pack's own `sources` entry and description now name the servant profiles beside the scripts and say it was read by hand. Its sources and whose work the game is: `examples/README.md`. With the pack public, the combat decisions and the combat file built from them (`projects/fgo-cn.combat-review.json`, `projects/fgo-cn.combat.json`) are in the repository too, like the Toaru ones; the downloaded scripts, profiles and model outputs under `work/` stay local.

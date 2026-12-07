@@ -36929,7 +36929,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.54.1";
+var ENGINE_RELEASE = "1.54.2";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -50430,7 +50430,7 @@ function mountSettings() {
   wrap.id = "canon-engine-settings";
   wrap.innerHTML = `<div class="inline-drawer">
     <div class="inline-drawer-toggle inline-drawer-header"><b>${t("title")}</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
-    <div class="inline-drawer-content canon-settings-body"></div></div>`;
+    <div class="inline-drawer-content"><div class="canon-settings-body"></div></div></div>`;
   root.appendChild(wrap);
   installTips();
   wrap.addEventListener("click", onSettingsClick);
