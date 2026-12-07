@@ -6,6 +6,3 @@ __pycache__/
 *.pyc
 # Settings for this machine only (projects/<name>.local.json), over the shared project file.
 projects/*.local.json
-# The FGO combat decisions and the combat file built from them quote the servant profiles closely: local, like the pack.
-projects/fgo-cn.combat-review.json
-projects/fgo-cn.combat.json

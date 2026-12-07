@@ -6,6 +6,7 @@
 | `frames-demo.canon.json` | A synthetic pack with time frames (another era with its own local time). |
 | `unrelated-history.canon.json` | A second synthetic pack, for checks that must not mix two worlds. |
 | `toaru-index.canon.json` | A full chronicle of *A Certain Magical Index* (Old Testament, New Testament, Genesis Testament and side stories): 1,873 events, 1,640 entities, 75 arcs, with natures and ways of thinking for the people who have a wiki page of their own. Built by `tools/pack-builder` from the sources below only. It is kept up to date here whenever it is rebuilt. |
+| `fgo-chronicle.canon.json` | A chronicle of the main story of *Fate/Grand Order* (Fuyuki to the prologue of the final chapter: Part 1, Epic of Remnant, Part 2 and the four Ordeal Calls), in Chinese: 3,721 events, 1,069 entities (462 people), 31 arcs, 662 relations with forms of address, natures and ways of thinking, and what a fight needs (setting, abilities, 对抗倾向, the story's own fights). Built by `tools/pack-builder` (project `projects/fgo-cn.json`) and read by hand step by step. It is kept up to date here whenever it is rebuilt. |
 
 ## `toaru-index.canon.json`: sources and license
 
@@ -15,3 +16,13 @@ The pack is a derived work: its event summaries, entity descriptions, natures an
 - The *A Certain Magical Index* Wiki on Fandom (<https://toarumajutsunoindex.fandom.com/>): arc pages and the chronology sections of character pages. Content licensed under CC BY-SA 3.0.
 
 The pack is shared under **CC BY-NC-SA 3.0** (attribution to the wikis above, non-commercial, share alike). It contains no text of the novels, manga or anime themselves. *A Certain Magical Index* and its characters belong to their rights holders (Kazuma Kamachi, Kiyotaka Haimura, ASCII Media Works and others); this pack is an unofficial fan reference.
+
+## `fgo-chronicle.canon.json`: sources and rights
+
+The pack is a derived work, made from the game's own data as served by Atlas Academy (<https://atlasacademy.io/>), Chinese-server text:
+
+- The story scripts of the main quests. The event summaries were written by a language model from the scripts, organized by code, and read chapter by chapter by hand against them; each event's `author_note` names the scripts it rests on. Dates the story does not give are editorial and marked so.
+- The servant profiles. People's natures, ways of thinking and abilities follow the profile mapped to them; ability texts stay close to the profiles' wording. People with no profile were written by hand from the events.
+- Relations and forms of address were written and checked by hand against the events and the lines each person speaks.
+
+The pack does not contain the scripts themselves; summaries carry terms and occasional short lines from them. *Fate/Grand Order*, its story, characters and profile texts belong to their rights holders (TYPE-MOON, Lasengle, Aniplex; the Chinese edition is published by bilibili). This pack is an unofficial, non-commercial fan reference; unlike the wiki-based pack above, its source is not under an open license, and none is given or implied here for the game's material.
