@@ -181,7 +181,10 @@ function applyDelta(state: WorldState, d: FactDelta, rec: LedgerRecord, tick: nu
   };
   if (d.op === 'add' || d.op === 'remove') t.change = { op: d.op, value: d.value };
   if (d.op !== 'unset' && d.until && d.until !== 'lasting') {
-    if ('minutes' in d.until) t.end = tick + Math.max(1, Math.round(d.until.minutes));
+    // Who holds an object does not end by the clock: it changes when the object changes hands. (A model filled in
+    // minutes because every change must say how long; when they ran out, the object was "back" with whoever the
+    // record before named, and a reply weeks later failed on it.) Until an event still ends it.
+    if ('minutes' in d.until) { if (d.predicate !== HOLDER) t.end = tick + Math.max(1, Math.round(d.until.minutes)); }
     else { t.untilEvent = d.until.event; t.end = state.eventEnds.get(d.until.event); }
   }
   // ordered by (tick, seq), with the changes that change nothing in their places
@@ -225,6 +228,9 @@ export interface FactAt {
   /** Transitions whose uncertain time overlaps the checkpoint (reported, never silently resolved). */
   uncertain: Transition[];
 }
+
+/** Who holds an object (a pack's and a game's objects alike). */
+export const HOLDER = 'holder';
 
 /** Value of a fact at a checkpoint (tick, optional sequence bound). */
 /** Whether a transition is over at a time: its end has come, or the event it lasted until is settled by then. */

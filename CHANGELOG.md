@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.54.3 — 2026-12-07
+
+- **A turn no longer fails over who holds an object since long ago.** Reported: every reply was sent back with `presupposes <a box>.holder=…, but the actual state is <the player>` about a box that had been handed over a month of story earlier. Two old records were behind it: one filed the box with the player although its own summary said someone else took it, and the next gave the right holder but "for 60 minutes"; when the minutes ran out the box was, in the engine's books, back with the player for good. Two changes:
+  - Who holds an object no longer ends by the clock. A `holder` set "for n minutes" holds until the object changes hands (until a canon event still ends it), in new records and in the replay of existing games, so a game with such a record is right again after the update. The reviewer is told that `holder` is always lasting.
+  - A reply that takes an object to be with someone else than recorded is no longer sent back when the recorded holder was set more than a day of story time ago: the reply's holder is recorded, with a warning in the turn's trace. Within a day the check is as before (an object does not change hands unseen in the middle of a scene), and a holder that is the outcome of a pending HARD event is never taken this way.
+
 ## 1.54.2 — 2026-12-07 (pack 7.1.1)
 
 - **The Canon Engine drawer in the extensions panel opens and closes the right way round.** Reported: the arrow showed "closed" while the settings were open, and after every reload the settings were open again. The drawer's content carried the engine's own layout rule (`display:flex`), which overrode the Tavern's rule that keeps a drawer's content hidden until it is opened; a click then hid it and turned the arrow to "open". The layout now sits on an element inside the drawer's content, so the Tavern alone shows and hides it: closed after a load, like every other extension's drawer.

@@ -6,7 +6,9 @@ import { NAMED_KINDS, bindingFrom, describes } from '../domain/names';
 import type { LoadedPack } from '../domain/pack';
 import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/pack';
 import { cleanForms, cleanViews } from '../domain/address';
-import { factAt } from '../domain/reducer';
+import { HOLDER, factAt } from '../domain/reducer';
+/** A holder recorded longer ago than this (story minutes) yields to what a reply takes for granted. */
+const STALE_HOLDER_MINUTES = 1440;
 import { applyChange, deltaMeets, deltaText, outcomeDelta, withPackEnd } from '../domain/delta';
 import type { WorldIndex } from '../domain/world-query';
 import { toTick, formatTick } from '../domain/time';
@@ -581,6 +583,16 @@ export function runGate(g: GateInput): GateResult {
         host.factsSetOrUnset.push(d);
         host.occurrences?.[0]?.outcome.push(d);
         warnings.push(`state claim "${quote.slice(0, 60)}" taken as a change this reply depicts: ${eid}.${pred}=${JSON.stringify(value)}`);
+        return;
+      }
+      // An object the reply takes to be with someone else than the books say, where the books' holder was set more
+      // than a day of the story ago: things change hands off the page, and a holder recorded long ago is as likely
+      // wrong as the reply (live finding: a box filed with the player by a misread record failed every reply that
+      // mentioned it a month later, with nothing the player could do). The reply's holder is taken, and said so.
+      if (pred === HOLDER && atTick === undefined && f.validFrom !== undefined && cp.tick - f.validFrom > STALE_HOLDER_MINUTES
+        && !preempted({ op: 'set', entity_id: eid, predicate: pred, value }, sceneEnd.hi)) {
+        looseDeltas.push({ d: { op: 'set', entity_id: eid, predicate: pred, value, until: 'lasting' }, quote });
+        warnings.push(`state claim "${quote.slice(0, 60)}": ${index.entityName(eid)} was last recorded with ${JSON.stringify(f.value)} over a day ago; the reply's holder ${JSON.stringify(value)} is taken`);
         return;
       }
       const rec = f.supportRecordId ? index.state.recordById.get(f.supportRecordId) : undefined;

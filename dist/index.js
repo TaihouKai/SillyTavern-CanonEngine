@@ -30358,8 +30358,9 @@ function applyDelta(state, d, rec, tick) {
   };
   if (d.op === "add" || d.op === "remove") t2.change = { op: d.op, value: d.value };
   if (d.op !== "unset" && d.until && d.until !== "lasting") {
-    if ("minutes" in d.until) t2.end = tick + Math.max(1, Math.round(d.until.minutes));
-    else {
+    if ("minutes" in d.until) {
+      if (d.predicate !== HOLDER) t2.end = tick + Math.max(1, Math.round(d.until.minutes));
+    } else {
       t2.untilEvent = d.until.event;
       t2.end = state.eventEnds.get(d.until.event);
     }
@@ -30396,6 +30397,7 @@ function reduce(pack2, records) {
   for (const r of ordered) applyRecord(s, r);
   return s;
 }
+var HOLDER = "holder";
 function transitionOver(state, t2, tick) {
   if (t2.end !== void 0 && tick >= t2.end) return true;
   const d = t2.untilEvent ? state.dispositions.get(t2.untilEvent) : void 0;
@@ -36576,7 +36578,7 @@ var EVAL_HOSTILITY = `   grudges: everyone who in this reply (or player_action_s
    grudges_ended: a grudge in grudges_now that this reply settles for good \u2014 they make peace with the player character, apologize and mean it, give it up: who, quote. (A fight with them is not an end: the code records that.) [] when none.`;
 
 // src/core/runtime/prompts.ts
-var UNTIL_RULE = `"until" says how long the new value holds \u2014 "lasting": until a later change of it, however long (a death, a new home or post, joining or leaving, a lasting injury or disability, imprisonment, a new identity, something learned, a place destroyed); {"minutes": n}: over by itself after about n minutes, whatever happens (knocked out ~30, a short stay at a place or a scene's situation ~60\u2013180, exhaustion a few hours, a hospital stay or a healing injury some days: hours and days in minutes); {"event": "<id>"}: over when that canon event is over (only an id from the input). A state of the moment is never "lasting". Where someone is: "lasting" only for where they live, work or are based; a place they went to (an outing, a shop, a park, someone else's home, a trip, a hospital stay) holds the minutes until they would leave it.`;
+var UNTIL_RULE = `"until" says how long the new value holds \u2014 "lasting": until a later change of it, however long (a death, a new home or post, joining or leaving, a lasting injury or disability, imprisonment, a new identity, something learned, a place destroyed); {"minutes": n}: over by itself after about n minutes, whatever happens (knocked out ~30, a short stay at a place or a scene's situation ~60\u2013180, exhaustion a few hours, a hospital stay or a healing injury some days: hours and days in minutes); {"event": "<id>"}: over when that canon event is over (only an id from the input). A state of the moment is never "lasting". Who holds an object ("holder") is always "lasting": it changes only when the object changes hands. Where someone is: "lasting" only for where they live, work or are based; a place they went to (an outing, a shop, a park, someone else's home, a trip, a hospital stay) holds the minutes until they would leave it.`;
 var GM_INTEGRATION_RULES = `[Canon Engine \u2014 scoped timeline integration. Active only while Canon Engine is enabled for this chat.]
 You remain an external, non-diegetic GM. Canon Engine supplies explicit persisted context in separate categories: ACTUAL FACTS, ACTUAL HISTORY, CANON REFERENCE, FUTURE OBLIGATIONS and PROPOSED ACTIONS. Only actual facts and validated story events are accomplished history. Original canon can be displaced by actual play; future plans are intentions, not accomplished events. This context replaces any older instruction that historical events come from World Info.
 HARD obligations retain the exact required event content, outcome and authored time bounds. Do not cancel, downgrade, postpone, weaken or escape them through an alternate-world declaration. Their route may change. Use the provided validated next steps and any explicitly authorized extraordinary intervention. Preserve the actual record of previous actions: restoration or time intervention is a new event, not erasure of what happened.
@@ -36929,7 +36931,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.54.2";
+var ENGINE_RELEASE = "1.54.3";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -39963,6 +39965,7 @@ function hostilityPanelRecord(idx, change, tick, player) {
 }
 
 // src/core/runtime/gate.ts
+var STALE_HOLDER_MINUTES = 1440;
 function spokenLine(q) {
   const s = q.trim();
   const m = /^(.{0,12}?)(“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"|‘[^’]*’)(.{0,12})$/su.exec(s);
@@ -40374,6 +40377,11 @@ function runGate(g) {
         host2.factsSetOrUnset.push(d);
         host2.occurrences?.[0]?.outcome.push(d);
         warnings.push(`state claim "${quote.slice(0, 60)}" taken as a change this reply depicts: ${eid}.${pred}=${JSON.stringify(value)}`);
+        return;
+      }
+      if (pred === HOLDER && atTick === void 0 && f.validFrom !== void 0 && cp.tick - f.validFrom > STALE_HOLDER_MINUTES && !preempted({ op: "set", entity_id: eid, predicate: pred, value }, sceneEnd.hi)) {
+        looseDeltas.push({ d: { op: "set", entity_id: eid, predicate: pred, value, until: "lasting" }, quote });
+        warnings.push(`state claim "${quote.slice(0, 60)}": ${index.entityName(eid)} was last recorded with ${JSON.stringify(f.value)} over a day ago; the reply's holder ${JSON.stringify(value)} is taken`);
         return;
       }
       const rec = f.supportRecordId ? index.state.recordById.get(f.supportRecordId) : void 0;
