@@ -719,6 +719,9 @@ def golden_people(project, pack):
         d = dec[e['id']]
         prop = read_json(project.p('combat', 'people', f'{e["id"]}.json'), {}) or {}
         got = {**prop, **((d.get('edit') or {}) if isinstance(d, dict) else {})}
+        # an id someone else's ability (or a node, or an entity) already has gets a number; the person's own uses
+        # ("of") follow their ability to its new id
+        mine, new_id = [], {}
         for a in got.get('abilities') or []:
             a = {**a, 'id': _id(a['id'])}
             i, k = a['id'], 2
@@ -726,6 +729,9 @@ def golden_people(project, pack):
                 a['id'] = f'{i}-{k}'
                 k += 1
             taken.add(a['id'])
+            new_id[i] = a['id']
+            mine.append(a)
+        for a in mine:
             parts = {}
             for p in a.get('parts') or []:   # one part each (a model may write "condition" and "conditions"): joined
                 k = PART_NAMES.get(p.get('part'), p.get('part'))
@@ -739,7 +745,7 @@ def golden_people(project, pack):
                     parts[k] = {'part': k, 'text': p['text'], **({'visibility': {'mode': 'secret', 'knower_ids': [e['id']]}} if p.get('secret') else {})}
             node = {'id': a['id'], 'kind': 'ability', 'name': a['name'], 'gist': a['gist'], 'text': a['text'],
                     'parts': [parts[k] for k in PARTS if k in parts], 'origin': 'people', 'owner_ids': [e['id']],
-                    **({'of': _id(a['of'])} if a.get('of') else {})}
+                    **({'of': new_id.get(_id(a['of']), _id(a['of']))} if a.get('of') else {})}
             if a.get('generated') or not prop.get('has_page'):
                 node['generated'] = True
             nodes.append(node)

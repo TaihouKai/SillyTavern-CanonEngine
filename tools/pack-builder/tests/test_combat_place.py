@@ -125,5 +125,25 @@ class PlaceTest(unittest.TestCase):
         self.assertEqual([a.get('of') for a in ann['aspects']['abilities']], [None, 'blade-art', None])
 
 
+class PeopleTest(unittest.TestCase):
+    def test_a_use_follows_its_ability_to_a_renamed_id(self):
+        # two people wrote an ability under the same id: the second gets a number, and its own use must point to that one
+        d = tempfile.mkdtemp()
+        proj = type('P', (), {'name': 'x', 'p': lambda self, *a: os.path.join(d, *a)})()
+        os.makedirs(os.path.join(d, 'combat', 'people'), exist_ok=True)
+        ab = lambda i, of=None: {'id': i, 'name': i, 'gist': 'g', 'text': 't', 'parts': [P()], **({'of': of} if of else {})}  # noqa: E731
+        st = [{'from_event': None, 'start': 'a', 'force': 'a', 'response': 'a', 'limit': 'a', 'stop': 'a'}]
+        review = {'people': {i: {'edit': {'links': [], 'abilities': [ab('trace'), ab('twin-swords', 'trace')], 'style': st}} for i in ('ann', 'bo')}}
+        review['people']['cy'] = {'edit': {'links': [], 'abilities': [], 'style': st}}
+        combat.review_path = lambda project: os.path.join(d, 'review.json')
+        with open(os.path.join(d, 'review.json'), 'w', encoding='utf8') as f:
+            json.dump(review, f, ensure_ascii=False)
+        with open(combat.pool_path(proj), 'w', encoding='utf8') as f:
+            json.dump({'basis': 'b', 'nodes': [], 'links': []}, f)
+        g = combat.golden_people(proj, pack())
+        of = {(n['owner_ids'][0], n['id']): n.get('of') for n in g['nodes']}
+        self.assertEqual(of, {('ann', 'trace'): None, ('ann', 'twin-swords'): 'trace', ('bo', 'trace-2'): None, ('bo', 'twin-swords-2'): 'trace-2'})
+
+
 if __name__ == '__main__':
     unittest.main()
