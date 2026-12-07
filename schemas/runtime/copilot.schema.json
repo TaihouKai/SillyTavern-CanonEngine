@@ -1,0 +1,63 @@
+{
+ "type": "object",
+ "properties": {
+  "diagnosis": {
+   "type": "string",
+   "maxLength": 1200
+  },
+  "statement": {
+   "type": "string",
+   "maxLength": 600
+  },
+  "corrections": {
+   "type": "array",
+   "maxItems": 12,
+   "items": {
+    "type": "object",
+    "properties": {
+     "entity": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "predicate": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "value": {
+      "type": [
+       "boolean",
+       "number",
+       "string",
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": "string"
+      }
+     },
+     "why": {
+      "type": "string",
+      "maxLength": 400
+     }
+    },
+    "required": [
+     "entity",
+     "predicate",
+     "value"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "accept_as_is": {
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "diagnosis",
+  "corrections",
+  "accept_as_is"
+ ],
+ "additionalProperties": false
+}

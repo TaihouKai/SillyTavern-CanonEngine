@@ -391,6 +391,9 @@ export interface LedgerRecord {
   triggerCommitId?: string;
   /** For participation declines. */
   declinedEventId?: Id;
+  /** A correction of the records the player asked for (copilot): its id (one correction is undone whole), the wish
+   *  and the statement of what is true. */
+  correction?: { id: string; wish: string; statement: string };
   /** Runtime entity definitions created by this record. */
   runtimeEntities?: RuntimeEntity[];
   /** Plan step ids enacted by this record. */

@@ -132,6 +132,9 @@ export interface GateInput {
   hostility?: HostilityReview | null;
   /** 称呼 the reading of this reply found (discovery: references with one candidate), whom its words mean. */
   names?: NameBinding[];
+  /** The player takes this text as it stands (copilot / 按原样接受): nothing sends it back. Where it takes a recorded
+   *  fact to be otherwise, its version is recorded; everything else held against it is returned in `waived`. */
+  accept?: boolean;
 }
 
 export interface GateResult {
@@ -156,6 +159,8 @@ export interface GateResult {
   coverage: CoverageEntry[];
   coverageGaps: string[];
   runtimeEntities: RuntimeEntity[];
+  /** With GateInput.accept: what was held against the text and waived. */
+  waived?: string[];
 }
 
 /** How far an estimated (not stated) time may lie before a canonical event's start and still be moved up to it. */
@@ -596,6 +601,12 @@ export function runGate(g: GateInput): GateResult {
         return;
       }
       const rec = f.supportRecordId ? index.state.recordById.get(f.supportRecordId) : undefined;
+      // taken as it stands by the player: the text's version becomes the record (else the next reply meets the same wall)
+      if (g.accept && atTick === undefined && !preempted({ op: 'set', entity_id: eid, predicate: pred, value }, sceneEnd.hi)) {
+        looseDeltas.push({ d: { op: 'set', entity_id: eid, predicate: pred, value, until: 'lasting' }, quote });
+        warnings.push(`state claim "${quote.slice(0, 60)}": ${index.entityName(eid)}.${pred} was recorded as ${JSON.stringify(f.value)}; the accepted text's ${JSON.stringify(value)} is taken`);
+        return;
+      }
       violations.push(`${label} "${quote}" presupposes ${index.entityName(eid)}.${pred}=${JSON.stringify(value)}, but the actual state is ${JSON.stringify(f.value)} (established by: ${rec?.summary || 'record'}). No supported change is recorded through this scene.`);
       return;
     }
@@ -950,7 +961,8 @@ export function runGate(g: GateInput): GateResult {
       visibility: { mode: 'public', knower_ids: [] }, summary: `The scene is now in ${sceneFrame === MAIN_FRAME ? 'the main frame' : g.pack.frames.frames.get(sceneFrame)!.name}`, evidenceKind: 'direct', frameId: sceneFrame,
     });
   }
-  return { violations: uniq(violations), warnings, records, stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps, runtimeEntities };
+  const held = uniq(violations);
+  return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };
 }
 
 /** A frame named by a model: its id, MAIN_FRAME, or its name (also the main frame's name); null for anything else. */

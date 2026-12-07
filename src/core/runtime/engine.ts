@@ -2,7 +2,7 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import type { AddressForm, Id, LedgerRecord, MindProfile, NameBinding, NatureVersion, StoryTime, Until } from '../domain/types';
+import type { AddressForm, FactDelta, Id, LedgerRecord, MindProfile, NameBinding, NatureVersion, StoryTime, Until } from '../domain/types';
 import { NAMED_KINDS, bindingFrom, describes } from '../domain/names';
 import { loadPinnedPack, validatePack, validatePackText, type LoadedPack, type LintIssue } from '../domain/pack';
 import { normalizeName, valuesEqual } from '../domain/pack';
@@ -18,6 +18,7 @@ import { EngineError, hashObject, newId, quoteInText, sceneRoot, sha256, uniq, d
 import type { WorldState } from '../domain/reducer';
 import { factAt, reduce as reduceRecords } from '../domain/reducer';
 import type { HostPort } from './host';
+import { checkProposal, copilotSystem, correctionRecord, COPILOT_GUIDE_EN, COPILOT_GUIDE_ZH, type CopilotOut, type CorrectionLine } from '../copilot';
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
@@ -33,7 +34,7 @@ import { NSFW_SECTION } from '../nsfw';
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
-import type { PackRef } from './types';
+import type { ManualRecord, PackRef } from './types';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -53,6 +54,8 @@ const READ_PEOPLE = aspectReader(['nature'] as const);
 const READ_PLAYER = aspectReader(['nature', 'abilities', 'setting'] as const);
 
 export interface EngineSettings {
+  /** Copilot: the player's own instructions for it ('' = the default text). */
+  copilotPrompt: string;
   maxOrdinaryPlanner: number;
   forcedPlannerAttempt: boolean;
   maxRepairs: number;
@@ -134,6 +137,7 @@ export const formatUsd = (v: number) => `$${v < 0.1 ? v.toFixed(4) : v < 10 ? v.
 export const replyChars = (text: string) => String(text || '').replace(/\s+/g, '').length;
 
 export const DEFAULT_SETTINGS: EngineSettings = {
+  copilotPrompt: '',
   maxOrdinaryPlanner: 2,
   forcedPlannerAttempt: true,
   maxRepairs: 2,
@@ -160,7 +164,7 @@ export const DEFAULT_SETTINGS: EngineSettings = {
   combatBudgetChars: 9000,
 };
 
-export type OpPhase = 'idle' | 'reconciling' | 'planning' | 'generating' | 'validating' | 'committing' | 'error' | 'conflict' | 'disabled';
+export type OpPhase = 'idle' | 'reconciling' | 'planning' | 'generating' | 'validating' | 'committing' | 'awaiting' | 'error' | 'conflict' | 'disabled';
 
 export interface StatusInfo {
   phase: OpPhase;
@@ -617,8 +621,13 @@ export class CanonEngine {
     this.current = null;
     // the dates shown are this chat's from here on (not the last chat's, also when this one has no game)
     WorldIndex.displayOrigin = c?.binding.originDate || null;
+    this.copilotAbort?.abort();
+    this.copilotPending = null;
+    this.copilot = { phase: 'idle' };
     if (!c) { this.setStatus('idle'); return; }
     if (this.host.isGroup()) { this.setStatus('disabled', 'group chats unsupported'); return; }
+    // a copilot proposal that was being tried when the page closed was never approved
+    if (c.manualRecords?.some((m) => m.provisional)) c.manualRecords = c.manualRecords.filter((m) => !m.provisional);
     const chatId = this.host.chatId() || '';
     const integ = this.host.integrity();
     if (c.chatId !== chatId) {
@@ -707,7 +716,7 @@ export class CanonEngine {
         this.examiningInput = !!this.opActive && issue.index === entries.length - 1 && issue.entry.role === 'user';
         const interp = issue.status === 'missing'
           ? await this.interpretMessage(issue.entry, issue.index, entries, r, opts.signal, null)
-          : await this.interpretMessage(issue.entry, issue.index, entries, r, opts.signal, issue.reasons);
+          : await this.interpretMessage(issue.entry, issue.index, entries, r, opts.signal, issue.reasons, issue.candidates.some((x) => x.accepted));
         // the chat changed while the model was working: what is under the host now is another chat's conversation
         if (this.host.chatId() !== chatAtStart || this.campaign() !== c) throw new EngineError('stale_response', 'chat changed during reconciliation');
         const list = interpretationsFor(c.interpretations, interp.key).filter((x) => !sameBasis(x, interp));
@@ -1022,7 +1031,7 @@ export class CanonEngine {
     interp.basisScope = scopeOf(index.state, interp);
   }
 
-  private async interpretMessage(entry: SourceEntry, idx: number, entries: SourceEntry[], r: ReplayResult, signal: AbortSignal | undefined, reevalReasons: string[] | null): Promise<Interpretation> {
+  private async interpretMessage(entry: SourceEntry, idx: number, entries: SourceEntry[], r: ReplayResult, signal: AbortSignal | undefined, reevalReasons: string[] | null, accept = false): Promise<Interpretation> {
     const pack = this.pack();
     const index = new WorldIndex(pack, r.state);
     if (entry.role === 'user') {
@@ -1043,15 +1052,15 @@ export class CanonEngine {
     const review = await this.reviewCandidate({
       text: entry.text, index: rIndex, userEntry, operationId: 'reconcile', signal, mode: 'retained', plan: null, forced: false,
       sceneSeeds: prevGm ? (interpretationsFor(this.campaign()!.interpretations, baseKey(prevGm))[0]?.sceneEntities || []) : [], reevalReasons,
-      stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, leapTo,
+      stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, leapTo, accept,
     });
     const gate = review.gate;
     // Deterministic agency check after a source edit: narrated player actions must still be
     // authorized by the (edited) user message; otherwise the retained reply is an editorial conflict.
     const sourceChanged = (reevalReasons || []).some((x) => /authorized|content changed|no longer in the selected transcript/.test(x));
     const unauthorized = sourceChanged && !leapTo ? gate.playerActions.find((a) => !a.authorizedBy && !voiceAllows(playerVoice(this.settings.playerVoice), a.category)) : undefined;
-    if (unauthorized) gate.violations.unshift(`Narrated player action "${unauthorized.quote}" is not authorized by the edited user message, and no separate cause is described.`);
-    const conflict = review.evaluation.decision === 'conflict' || gate.violations.length > 0;
+    if (unauthorized && !accept) gate.violations.unshift(`Narrated player action "${unauthorized.quote}" is not authorized by the edited user message, and no separate cause is described.`);
+    const conflict = !accept && (review.evaluation.decision === 'conflict' || gate.violations.length > 0);
     const interp = this.interpretationFromGate(entry.messageId, entry.variantId, entry.contentHash, gate, review, rIndex, userEntry, r.state.clock.lo, 'retained_reeval', newId('cmt'));
     this.stampBasis(interp, index, entry.text);
     // The plan the reply is settled with is the one of its own time: the one it was written under where that is
@@ -1065,6 +1074,7 @@ export class CanonEngine {
     const plan = (writtenUnder ? c.planRevisions.find((p) => p.planId === writtenUnder) : null) || (newest && !writtenUnder ? this.activePlan() : null);
     if (plan) interp.planId = plan.planId;
     if (!reevalReasons) interp.origin = 'extraction';
+    if (accept) interp.accepted = { waived: uniq([...(gate.waived || []), ...(unauthorized ? [`Narrated player action "${unauthorized.quote}" is not authorized by the user message.`] : []), ...(review.evaluation.decision === 'conflict' ? ['The review judged that the message cannot follow the history.'] : [])]) };
     if (conflict) {
       interp.conflict = { reason: (gate.violations[0] || 'The message cannot follow the edited prefix and describes no separate credible cause.').slice(0, 500), quote: undefined };
       interp.records = [];
@@ -1414,6 +1424,8 @@ export class CanonEngine {
     combatFailed?: boolean;
     /** 主动敌对: what was to come for the player in this reply (the reply is sent back without it). */
     hostile?: HostileDue | null;
+    /** The player takes the text as it stands (GateInput.accept). */
+    accept?: boolean;
   }): Promise<ReviewResult> {
     const { index } = a;
     const pack = index.pack;
@@ -1542,7 +1554,7 @@ export class CanonEngine {
       evaluation, retrieval, claims, plan: a.plan, clockTick: tick, stagedHard: a.stagedHard || new Map(), mode: a.mode, forced: a.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: eng.binding(tick).length + eng.answers(tick).length, hasOoc: this.ooc(a.userEntry?.text).ooc.length > 0,
       playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
-      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null }, names,
+      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null }, names, accept: !!a.accept,
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -1776,6 +1788,7 @@ export class CanonEngine {
     this.traces.push(trace);
     if (this.traces.length > 10) this.traces.shift();
     const excludeLast = op === 'swipe';
+    const turn = this.copilotTurn; // a copilot proposal is being tried in this turn
     let committed = false;
     try {
       this.setStatus('reconciling', 'Reconciling the selected transcript…');
@@ -1979,7 +1992,7 @@ export class CanonEngine {
         let lastResort = false; // one extra, harsher repair when HARD problems survive the normal repairs
         for (let attempt = 0; attempt <= this.settings.maxRepairs + (lastResort ? 1 : 0); attempt++) {
           this.setStatus('validating', attempt > this.settings.maxRepairs ? 'Re-checking final HARD repair…' : attempt ? `Re-checking repaired draft (${attempt}/${this.settings.maxRepairs})…` : 'Validating…');
-          let review = await this.reviewCandidate({ text: candidate, index: rIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile });
+          let review = await this.reviewCandidate({ text: candidate, index: rIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
           this.checkFences(fences, excludeLast);
           // Interval adjudication for the proposed advance. The review that sees the staged results may place the
           // reply's end later: then the events whose windows close in the extra time are settled too (live finding:
@@ -2003,13 +2016,13 @@ export class CanonEngine {
             // The evaluator must see staged offscreen history: review again with it (not a repair).
             const stagedIndex = new WorldIndex(pack, this.overlay(rIndex.state, adj.records.filter((r) => r.storyTime.lo <= end.lo)));
             const stagedHard = new Map([...(lp?.stagedHard || []), ...adj.stagedHard]);
-            review = await this.reviewCandidate({ text: candidate, index: stagedIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: [...(lp?.notes || []), ...adj.notes], stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile });
+            review = await this.reviewCandidate({ text: candidate, index: stagedIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: [...(lp?.notes || []), ...adj.notes], stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
             // Gate HARD crossing with staged offscreen occurrences against the committed clock
             review.gate = runGate({
               pack, index: stagedIndex, text: candidate, userText: userEntry?.text || '', userSource: userEntry ? { messageId: userEntry.messageId, contentHash: userEntry.contentHash } : null,
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
-              hostility: { due: hostile, playerId: prof?.profile.playerId || null }, names: review.names,
+              hostility: { due: hostile, playerId: prof?.profile.playerId || null }, names: review.names, accept: !!turn?.accept,
             });
             this.checkFences(fences, excludeLast);
           }
@@ -2076,6 +2089,7 @@ export class CanonEngine {
         const contentHash = this.host.hashAssistant(candidate);
         const interp = this.interpretationFromGate(messageId, variantId, contentHash, accepted.review.gate, accepted.review, index, userEntry, clock, 'engine_commit', commitId);
         if (plan) interp.planId = plan.planId;
+        if (turn?.accept) interp.accepted = { waived: accepted.review.gate.waived || [] };
         if (accepted.adj) {
           mergeClosingBeats(interp.records, accepted.adj.records, rIndex.state);
           for (const r of accepted.adj.records) r.triggerCommitId = commitId;
@@ -2107,6 +2121,15 @@ export class CanonEngine {
         if (accepted.review.manifest) { c.manifests[accepted.review.manifest.manifestId] = accepted.review.manifest; trimManifests(c); }
         const info = this.host.model.lastDraftInfo?.() || null;
         this.lastReply = { chars: replyChars(continuing ? draft : candidate), ...(info || {}) };
+        if (turn) {
+          // the reply passed with the copilot's proposal in place: the player decides on both together
+          this.setStatus('awaiting', 'Waiting for the player to approve the correction');
+          const ok = await turn.decide({ reply: candidate, waived: accepted.review.gate.waived || [] }, abort.signal);
+          if (!ok) throw new EngineError('cancelled', 'the correction was not approved');
+          this.checkFences(fences, excludeLast);
+          for (const m of c.manualRecords || []) if (m.provisional === turn.id) delete m.provisional;
+          this.setStatus('committing', 'Saving…');
+        }
         const done = await this.commit(c, { op, interp, fences, candidate, commitId, messageId, variantId, contentHash });
         // from here the reply is in the conversation and the world state includes it
         committed = true;
@@ -2155,7 +2178,7 @@ export class CanonEngine {
             else c.recoveryState = { status: 'error', errorKind: kind, reason: err.message, at: this.host.now(), op };
           }
           this.setStatus(kind === 'conflicting_transcript' ? 'conflict' : 'error', err.message, { errorKind: kind, canRetry: kind !== 'conflicting_transcript' });
-          this.notice('error', `${labelForError(kind)}: ${err.message}`);
+          if (!turn) this.notice('error', `${labelForError(kind)}: ${err.message}`);
         }
       }
       return false;
@@ -3793,7 +3816,269 @@ export class CanonEngine {
     await this.host.save();
     await this.reconcile('tie_edited');
   }
+
+  // ---------------------------------------------------------------------------------------------
+  // Copilot (许愿): the game is stuck over what the books say; the player asks, a model proposes a correction, and the
+  // engine tries the proposal for real before the player sees it (copilot/index.ts). A proposal is shown only when the
+  // game goes on with it, and it is approved or refused whole.
+  //   - stopped at a message (conflict): the proposal is tried on a copy of the game (the message and everything
+  //     after it read again); nothing of the game changes until the player approves.
+  //   - a turn whose drafts were all sent back: the proposal is put in provisionally and the turn is run; when a
+  //     reply passes, the turn waits (phase "awaiting") for the player, with the reply. Refused or failed: the
+  //     provisional records are taken out again and nothing was published.
+  copilot: CopilotView = { phase: 'idle' };
+  private copilotTurn: { id: string; accept: boolean; decide: (x: { reply: string; waived: string[] }, signal: AbortSignal) => Promise<boolean> } | null = null;
+  private copilotResolve: ((ok: boolean) => void) | null = null;
+  private copilotAbort: AbortController | null = null;
+  private copilotPending: { id: string; manual: ManualRecord[]; lists: Record<string, Interpretation[]>; fingerprint: string } | null = null;
+  private setCopilot(v: CopilotView) { this.copilot = v; this.emit(); }
+
+  /** Where the game is stuck in a way a correction of the books can help: stopped at a message, or a turn whose
+   *  drafts were all sent back. Null otherwise (also while the engine is working). */
+  stuck(): { kind: 'conflict'; index: number; entry: SourceEntry; reasons: string[] } | { kind: 'turn'; reasons: string[] } | null {
+    const c = this.campaign();
+    if (!c || !c.enabled || !this.current) return null;
+    const issue = this.current.replay.issue;
+    if (c.recoveryState.status === 'conflict' && issue) return { kind: 'conflict', index: issue.index, entry: issue.entry, reasons: uniq([c.recoveryState.reason || '', ...issue.reasons].filter(Boolean)) };
+    if (c.recoveryState.status === 'error' && c.recoveryState.errorKind === 'narrative_validation_failure' && !issue) {
+      const last = this.lastTrace?.outcome === 'failed' ? this.lastTrace.attempts.slice(-1)[0]?.violations || [] : [];
+      return { kind: 'turn', reasons: last.length ? last : [c.recoveryState.reason || ''] };
+    }
+    return null;
+  }
+
+  /** The corrections in force, newest first. */
+  corrections(): { id: string; statement: string; wish: string; at: number; changes: string[] }[] {
+    const idx = this.current?.index;
+    return (this.campaign()?.manualRecords || []).filter((m) => m.record.correction && !m.provisional).map((m) => ({
+      id: m.record.correction!.id, statement: m.record.correction!.statement, wish: m.record.correction!.wish, at: m.at,
+      changes: m.record.factsSetOrUnset.map((d) => `${idx?.entityExists(d.entity_id) ? idx.entityName(d.entity_id) : d.entity_id}.${d.predicate} ${d.op === 'unset' ? '—' : `= ${JSON.stringify((d as { value: unknown }).value)}`}`),
+    })).reverse();
+  }
+
+  /** Take a correction out again (whole). The conversation is read again without it. */
+  async undoCorrection(id: string): Promise<void> {
+    const c = this.campaign();
+    if (!c) return;
+    if (this.opActive || this.copilot.phase === 'working' || this.copilot.phase === 'pending') throw new EngineError('busy', this.tr('Canon Engine 正在工作，稍后再试。', 'Canon Engine is working; try again when it is done.'));
+    const had = (c.manualRecords || []).length;
+    c.manualRecords = (c.manualRecords || []).filter((m) => m.record.correction?.id !== id);
+    if (c.manualRecords.length === had) return;
+    c.configRevisions.push({ at: this.host.now(), summary: `correction undone: ${id}` });
+    await this.host.save();
+    await this.reconcile('correction_undone').catch(() => undefined);
+  }
+
+  private copilotInput(wish: string, st: NonNullable<ReturnType<CanonEngine['stuck']>>, attempts: { proposal: CopilotOut; refused: string[] }[]): object {
+    const index = this.current!.index;
+    const c = this.campaign()!;
+    const entries = this.host.readTranscript();
+    const lastUser = entries.filter((e) => e.role === 'user').slice(-1)[0];
+    const text = st.kind === 'conflict' ? st.entry.text : lastUser?.text || '';
+    const about = [wish, text, ...st.reasons].join('\n');
+    const reg = this.registry(index, about);
+    const ids = uniq(index.scanEntities(about).map((m) => m.id)).slice(0, 24);
+    const tick = index.state.clock.lo;
+    const state = ids.map((id) => {
+      const s = index.entityState(id, { tick });
+      return `${s.name} [${id}]: ${s.facts.map((f) => `${f.predicate}=${JSON.stringify(f.value)} (since ${f.since}; record: ${(f.support || '').slice(0, 160)})`).join('; ') || 'no facts'}`;
+    });
+    const set = new Set(ids);
+    const records = this.current!.replay.ledger.filter((r) => r.factsSetOrUnset.some((d) => set.has(d.entity_id)) || (r.occurrences || []).some((o) => [...o.actors, ...o.affected].some((x) => set.has(x))))
+      .slice(-40).map((r) => `#${r.sequence} ${formatTick(r.storyTime.lo, c.binding.originDate)} ${r.kind}: ${r.summary.slice(0, 220)}${r.factsSetOrUnset.length ? ` | sets: ${r.factsSetOrUnset.slice(0, 8).map((d) => `${d.entity_id}.${d.predicate}${d.op === 'unset' ? ' removed' : `=${JSON.stringify((d as { value: unknown }).value)}`}`).join(', ')}` : ''}`);
+    return {
+      wish,
+      problem: {
+        kind: st.kind === 'conflict' ? `the engine stopped at message #${st.index} (${st.entry.role === 'user' ? "the player's" : "the GM's"}): it cannot follow the history as recorded` : 'every draft of the reply to the player was sent back by the review',
+        reported: st.reasons.slice(0, 8).map((x) => x.slice(0, 700)),
+        ...(st.kind === 'conflict' ? { message_text: text.slice(0, 6000) } : { player_message: text.slice(0, 3000) }),
+      },
+      story_time_now: formatTick(tick, c.binding.originDate),
+      ...reg, state, records,
+      earlier_attempts: attempts.map((a) => ({ proposal: { corrections: a.proposal.corrections, accept_as_is: a.proposal.accept_as_is }, refused_because: a.refused.slice(0, 6).map((x) => x.slice(0, 500)) })),
+    };
+  }
+
+  /** Ask the copilot. acceptOnly: no model, the message is taken as it stands (按原样接受). Ends with a proposal
+   *  waiting for copilotDecide, or with phase "failed" and why. */
+  async copilotWish(wish: string, opts: { acceptOnly?: boolean } = {}): Promise<void> {
+    const c = this.campaign();
+    const st0 = this.stuck();
+    if (!c || !st0 || this.opActive) throw new EngineError('invalid_input', this.tr('现在没有卡住的地方可以更正。', 'Nothing is stuck that a correction could help.'));
+    if (this.copilot.phase === 'working' || this.copilot.phase === 'pending') return;
+    if (this.host.isWriter && !this.host.isWriter()) throw new EngineError('busy', 'Another tab is the active writer for this campaign.');
+    const abort = new AbortController();
+    this.copilotAbort = abort;
+    const chat = this.host.chatId();
+    const guide = (this.settings.copilotPrompt || '').trim() || this.tr(COPILOT_GUIDE_ZH, COPILOT_GUIDE_EN);
+    const attempts: { proposal: CopilotOut; refused: string[] }[] = [];
+    const rounds = opts.acceptOnly ? 0 : st0.kind === 'turn' ? 2 : 3;
+    let diagnosis = '';
+    let triedAccept = false;
+    try {
+      for (let round = 1; round <= rounds + 1; round++) {
+        const st = this.stuck();
+        if (this.host.chatId() !== chat) throw new EngineError('cancelled', 'the conversation changed');
+        if (!st) break; // no longer stuck this way (the last try ended on something else: see the refusals)
+        const lastResort = round > rounds;
+        if (lastResort && triedAccept) break;
+        let out: CopilotOut;
+        if (lastResort) {
+          // no change of facts got through: the message is taken as it stands
+          out = { diagnosis, statement: '', corrections: [], accept_as_is: true };
+        } else {
+          this.setCopilot({ phase: 'working', message: this.tr(`第 ${round} 次提议：询问 copilot…`, `Proposal ${round}: asking the copilot…`) });
+          out = await callStructured<CopilotOut>(this.host.model, 'copilot', copilotSystem(guide), this.copilotInput(wish, st, attempts), { signal: abort.signal, operationId: 'copilot', maxTokens: 4096, log: (l) => this.debugLog('task', l) });
+          diagnosis = out.diagnosis || diagnosis;
+        }
+        const chk = checkProposal(this.current!.index, out);
+        if (chk.errors.length) { attempts.push({ proposal: out, refused: chk.errors }); continue; }
+        triedAccept ||= out.accept_as_is;
+        this.setCopilot({ phase: 'working', message: lastResort ? this.tr('按原样接受：引擎试跑中…', 'Taking it as it stands: the engine is trying it…') : this.tr(`第 ${round} 次提议：引擎试跑中…`, `Proposal ${round}: the engine is trying it…`) });
+        const proposal: CopilotProposal = { id: newId('fix'), diagnosis: out.diagnosis || diagnosis, statement: (out.statement || '').trim(), lines: chk.lines, accept: out.accept_as_is, waived: [], round, kind: st.kind, ...(st.kind === 'conflict' ? { messageIndex: st.index } : {}) };
+        const res = st.kind === 'conflict' ? await this.tryOnCopy(st, proposal, chk.deltas, wish, abort.signal) : await this.tryInTurn(proposal, chk.deltas, wish);
+        if (res.ok) return;
+        if (res.stop) { this.setCopilot({ phase: 'idle' }); return; }
+        attempts.push({ proposal: out, refused: res.refused });
+      }
+      this.setCopilot({ phase: 'failed', message: this.tr('没有找到引擎能接受的更正。', 'No correction was found that the engine accepts.'), refusals: attempts.flatMap((a, i) => a.refused.slice(0, 3).map((x) => `${i + 1}. ${x.slice(0, 400)}`)) });
+    } catch (e) {
+      const err = e as EngineError;
+      if (abort.signal.aborted || err.kind === 'cancelled') this.setCopilot({ phase: 'idle' });
+      else this.setCopilot({ phase: 'failed', message: err.message, refusals: attempts.flatMap((a, i) => a.refused.slice(0, 3).map((x) => `${i + 1}. ${x.slice(0, 400)}`)) });
+    } finally {
+      if (this.copilotAbort === abort) this.copilotAbort = null;
+    }
+  }
+
+  /** Stop asking (or refuse what is waiting). */
+  copilotCancel(): void {
+    this.copilotAbort?.abort();
+    if (this.copilot.phase === 'pending') void this.copilotDecide(false);
+    else if (this.copilot.phase !== 'working') this.setCopilot({ phase: 'idle' });
+  }
+
+  /** The correction record a proposal becomes (none for a proposal that only takes the message as it stands). */
+  private copilotRecord(p: CopilotProposal, deltas: FactDelta[], wish: string, anchor: string | null, tick: number, provisional: boolean): ManualRecord[] {
+    if (!deltas.length) return [];
+    return [{ afterMessageId: anchor, record: correctionRecord({ id: p.id, deltas, statement: p.statement, wish, tick }), at: this.host.now(), ...(provisional ? { provisional: p.id } : {}) }];
+  }
+
+  /** Stopped at a message: the proposal on a copy of the game. The message, and whatever after it no longer stands
+   *  on what it was read with, is read again (the real review, model calls included). */
+  private async tryOnCopy(st: { index: number; entry: SourceEntry }, p: CopilotProposal, deltas: FactDelta[], wish: string, signal: AbortSignal): Promise<{ ok: boolean; stop?: boolean; refused: string[] }> {
+    const c = this.campaign()!;
+    const pack = this.pack();
+    const chat = this.host.chatId();
+    const entries = this.transcriptFor({});
+    let anchor: string | null = null;
+    for (let k = st.index - 1; k >= 0; k--) if (entries[k].role !== 'system') { anchor = entries[k].messageId; break; }
+    const manual = [...(c.manualRecords || []), ...this.copilotRecord(p, deltas, wish, anchor, this.current!.replay.state.clock.lo, false)];
+    const store: Record<string, unknown> = { ...c.interpretations };
+    const lists: Record<string, Interpretation[]> = {};
+    const put = (key: string, list: Interpretation[]) => { lists[key] = list; if (list.length) store[key] = list; else delete store[key]; };
+    // the stored verdict is not what is tried: the message is read again
+    const stuckKey = baseKey(st.entry);
+    put(stuckKey, interpretationsFor(store, stuckKey).filter((i) => !i.conflict));
+    let r: ReplayResult;
+    for (let guard = 0; ; guard++) {
+      r = replay({ pack, branchId: c.branchId, bootstrap: c.bootstrapRecords, manual, entries, store });
+      if (!r.issue) break;
+      if (r.issue.status === 'conflict' || guard > entries.length + 4) return { ok: false, refused: [`message #${r.issue.index}: ${r.issue.reasons[0] || 'cannot follow the corrected history'}`] };
+      const accept = (p.accept && r.issue.index === st.index) || r.issue.candidates.some((x) => x.accepted);
+      const interp = await this.interpretMessage(r.issue.entry, r.issue.index, entries, r, signal, r.issue.status === 'missing' ? null : r.issue.reasons, accept);
+      if (this.host.chatId() !== chat || this.campaign() !== c) throw new EngineError('stale_response', 'the conversation changed');
+      if (interp.conflict) return { ok: false, refused: [`message #${r.issue.index} still cannot follow: ${interp.conflict.reason}`] };
+      put(interp.key, [...interpretationsFor(store, interp.key).filter((x) => !sameBasis(x, interp)), interp].slice(-6));
+      if (r.issue.index === st.index && interp.accepted) p.waived = interp.accepted.waived.slice(0, 12);
+    }
+    this.copilotPending = { id: p.id, manual, lists, fingerprint: r.fingerprint };
+    this.setCopilot({ phase: 'pending', proposal: p });
+    return { ok: true, refused: [] };
+  }
+
+  /** A turn whose drafts were sent back: the proposal provisionally in the game, and the turn itself as the test. */
+  private async tryInTurn(p: CopilotProposal, deltas: FactDelta[], wish: string): Promise<{ ok: boolean; stop?: boolean; refused: string[] }> {
+    const c = this.campaign()!;
+    // before the reply the turn writes: after the player's message when that is last, else before the last reply
+    // (which the turn replaces or continues)
+    const msgs = this.host.readTranscript().filter((e) => e.role !== 'system');
+    const last = msgs[msgs.length - 1];
+    const anchor = !last ? null : last.role === 'user' ? last.messageId : msgs[msgs.length - 2]?.messageId ?? null;
+    const added = this.copilotRecord(p, deltas, wish, anchor, this.current!.replay.state.clock.lo, true);
+    c.manualRecords = [...(c.manualRecords || []), ...added];
+    let decided: boolean | null = null;
+    const before = this.lastTrace;
+    this.copilotTurn = {
+      id: p.id, accept: p.accept,
+      decide: (x, signal) => new Promise<boolean>((resolve) => {
+        const done = (ok: boolean) => { if (decided !== null) return; decided = ok; this.copilotResolve = null; resolve(ok); };
+        this.copilotResolve = done;
+        signal.addEventListener('abort', () => done(false), { once: true });
+        this.setCopilot({ phase: 'pending', proposal: { ...p, reply: x.reply, waived: x.waived.slice(0, 12) } });
+      }),
+    };
+    try {
+      await this.retry();
+    } finally {
+      this.copilotTurn = null;
+      this.copilotResolve = null;
+      // whatever was not approved goes out again
+      const cc = this.campaign();
+      if (cc === c && (c.manualRecords || []).some((m) => m.provisional === p.id)) {
+        c.manualRecords = (c.manualRecords || []).filter((m) => m.provisional !== p.id);
+        await this.reconcile('copilot_withdrawn', { allowModel: false }).catch(() => undefined);
+        await this.host.save().catch(() => undefined);
+      }
+    }
+    const trace = this.lastTrace;
+    if (trace && trace !== before && trace.outcome === 'committed') {
+      c.configRevisions.push({ at: this.host.now(), summary: `copilot correction ${p.id}: ${p.statement || 'message taken as it stands'}`.slice(0, 300) });
+      this.setCopilot({ phase: 'idle', message: this.tr('已批准：更正已记入，回复已发出。', 'Approved: the correction is recorded and the reply is out.') });
+      return { ok: true, refused: [] };
+    }
+    if (decided === false) return { ok: false, stop: true, refused: [] };
+    if (decided === true) {
+      // approved, and then the reply could not be published: the correction is in, the turn is run again by Retry
+      this.setCopilot({ phase: 'failed', message: this.tr(`已批准，更正已记入，但回复没能发出（${trace?.error || ''}）。请点「重试」。`, `Approved and recorded, but the reply could not be published (${trace?.error || ''}). Use Retry.`), refusals: [] });
+      return { ok: true, refused: [] };
+    }
+    const refused = trace && trace !== before ? (trace.attempts.slice(-1)[0]?.violations.length ? trace.attempts.slice(-1)[0].violations : [trace.error || 'the turn failed']) : ['the turn did not run'];
+    if (trace && trace !== before && (trace.outcome === 'cancelled' || trace.outcome === 'stale')) return { ok: false, stop: true, refused };
+    return { ok: false, refused };
+  }
+
+  /** The player's answer to the proposal that is waiting. */
+  async copilotDecide(approve: boolean): Promise<void> {
+    if (this.copilot.phase !== 'pending') return;
+    if (this.copilotResolve) { this.copilotResolve(approve); return; } // a turn is waiting: it goes on (or stops) from here
+    const pend = this.copilotPending;
+    const c = this.campaign();
+    this.copilotPending = null;
+    if (!approve || !pend || !c) { this.setCopilot({ phase: 'idle' }); return; }
+    const p = this.copilot.proposal!;
+    const now = fingerprintPrefix(this.transcriptFor({})).slice(-1)[0] || 'root';
+    if (now !== pend.fingerprint) { this.setCopilot({ phase: 'failed', message: this.tr('对话在等待期间被改动了，这份更正已作废；请重新许愿。', 'The conversation changed while this waited; the correction no longer applies. Ask again.'), refusals: [] }); return; }
+    c.manualRecords = pend.manual;
+    for (const k in pend.lists) { if (pend.lists[k].length) c.interpretations[k] = pend.lists[k]; else delete c.interpretations[k]; }
+    c.configRevisions.push({ at: this.host.now(), summary: `copilot correction ${p.id}: ${p.statement || 'message taken as it stands'}`.slice(0, 300) });
+    const r = await this.reconcile('copilot', { allowModel: false }).catch(() => null);
+    await this.host.save().catch(() => undefined);
+    if (r && !r.issue) this.setCopilot({ phase: 'idle', message: this.tr('已批准：更正已记入，可以继续了。', 'Approved: the correction is recorded; play can go on.') });
+    else this.setCopilot({ phase: 'failed', message: this.tr('更正已记入，但引擎仍停在一条消息上；请查看状态栏的详情。', 'The correction is recorded, but the engine still stops at a message; see Details in the status bar.'), refusals: r?.issue ? r.issue.reasons.slice(0, 3) : [] });
+  }
 }
+
+/** One proposal of the copilot, tried by the engine and waiting for the player (approved or refused whole). */
+export interface CopilotProposal {
+  id: string; diagnosis: string; statement: string; lines: CorrectionLine[];
+  /** The message (or this turn's reply) is taken as it stands; waived: what the review held against it. */
+  accept: boolean; waived: string[];
+  round: number; kind: 'conflict' | 'turn'; messageIndex?: number;
+  /** kind turn: the reply that passed with the correction and is published on approval. */
+  reply?: string;
+}
+export interface CopilotView { phase: 'idle' | 'working' | 'pending' | 'failed'; message?: string; proposal?: CopilotProposal; refusals?: string[] }
 
 /** What the 叙事融入 panel saves: a relationship whole (relation: what they are to each other; they / me: the other's
  *  side and the player character's), or what someone knows about the player (level, about). */

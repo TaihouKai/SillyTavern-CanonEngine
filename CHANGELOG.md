@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.55.0 — 2026-12-07
+
+- **Copilot (许愿): a way out when the game is stuck over what the records say.** When every draft of a reply is sent back, or the engine stops at a message, the status bar shows **许愿**. The player says in their own words what they want; a model (its connection profile and its instructions are the player's choice, in the new Copilot card of the settings) proposes a correction of the records: a set of recorded facts changed from the stuck point on, with one sentence of what is true in this game.
+  - **A proposal is tried by the engine before the player sees it.** Its entities, predicates and values are checked in code. Then, for a stopped message, the game is replayed on a copy with the correction in place, and the message and everything after it are read again by the real review. For a failed turn the correction is put in provisionally and the turn itself is run; when a reply passes, the turn waits for the player with that reply. A proposal the engine refuses is never shown: it goes back to the copilot with the engine's reasons (up to three proposals for a stopped message, two for a turn).
+  - **Approved or refused whole.** What is shown passed as one whole, so it is taken as one whole. Approve: the correction is recorded (and for a turn the reply that passed is published). Refuse: nothing of it stays, no reply is published. Nothing of the game changes while a proposal waits; a proposal that waited while the conversation was changed no longer applies.
+  - **按原样接受 (take it as it stands).** When no change of facts gets through (the problem is not about a recorded fact), or on the player's own button without the copilot, the stopped message or this turn's reply is taken as it is: what the review held against it is waived (and listed), and where it takes a recorded fact to be otherwise, its version is recorded, so the next reply does not meet the same wall. A message taken this way is read the same way when the conversation is read again.
+  - A correction is an ordinary record of the game: it is replayed, it is told to later checks ("where an earlier record disagrees, this holds"), and it is listed in the copilot dialog with **撤销**, which takes it out whole.
+  - It changes this game's records only, never the pack, and never to what a HARD event that has not happened results in (that comes with the event).
+
 ## 1.54.4 — 2026-12-07
 
 - **The status bar says in full what conflicts.** Reported: with "Conflict needs attention" the bar showed one cut line and no way to read the rest. A Details button is now there in that state: it opens the message number, the passage in question and every reason, with a Copy button.

@@ -26,11 +26,13 @@ export interface StSettings extends EngineSettings {
   ignoreFirstMessage: boolean;
   /** Connection profile for 角色盘算 ('' = the analysis connection). */
   mindProfileId: string;
+  /** Connection profile for the copilot ('' = the analysis connection). */
+  copilotProfileId: string;
 }
 
 export const ST_DEFAULTS: StSettings = {
   ...DEFAULT_SETTINGS, inspectorOpen: false, ignorePersonaSections: false, notifyDone: true, notifySound: true, taskTemperature: 0.2,
-  taskProfileId: '', taskExtraBody: '', taskBackupProfileId: '', taskBackupExtraBody: '', ignoreFirstMessage: false, mindProfileId: '',
+  taskProfileId: '', taskExtraBody: '', taskBackupProfileId: '', taskBackupExtraBody: '', ignoreFirstMessage: false, mindProfileId: '', copilotProfileId: '',
 };
 
 /** Settings saved by earlier versions under other names. */

@@ -1,6 +1,6 @@
 // Small persistent UI: status pill near the composer, settings drawer, binding wizard,
 // on-demand inspector (spoilers behind a toggle), per-variant banners and conflict markers.
-import { VOICE_KINDS, playerVoice, labelForError, formatUsd, interpretationsFor, baseKey, parseTickLabel, parseDateLabel, parseOriginLabel, formatTick, parseLeapTime, t, setLang, GraphPanel, packGraph, currentGraph, createInspector, validatePackText, type CanonEngine, type EngineSettings, type LoadedPack, timelineData } from '../../core';
+import { VOICE_KINDS, playerVoice, labelForError, formatUsd, interpretationsFor, baseKey, parseTickLabel, parseDateLabel, parseOriginLabel, formatTick, parseLeapTime, t, setLang, getLang, COPILOT_GUIDE_EN, COPILOT_GUIDE_ZH, GraphPanel, packGraph, currentGraph, createInspector, validatePackText, type CanonEngine, type EngineSettings, type LoadedPack, timelineData } from '../../core';
 import type { StHost } from './st';
 import { ctx, NS, gen } from './st';
 import { HoraeAdapter } from './horae';
@@ -97,6 +97,7 @@ function mountStatus() {
       const rs = E.campaign()?.recoveryState;
       showFailureReport(rs?.status === 'conflict' ? conflictReport(rs) : E.settings.debug && E.lastReport ? E.lastReport : rs?.details);
     }
+    if (act === 'copilot') showCopilot();
     if (act === 'goto') gotoConflict();
     if (act === 'branch') void branchFromConflict();
     if (act === 'leap') openLeapDialog();
@@ -219,6 +220,7 @@ function renderStatus() {
       ${!busy && !conflict && camp.enabled && lockOk && E.pendingLeap() ? `<button class="menu_button canon-btn" data-act="leap-next" title="${esc(t('leapNextTip'))}">${t('leapNext')}</button>` : ''}
       ${!busy && !conflict && camp.enabled && lockOk ? `<button class="menu_button canon-btn" data-act="leap" title="${esc(t('leapTip'))}">${t('leap')}</button>` : ''}
       ${conflict ? `<button class="menu_button canon-btn" data-act="goto">${t('editIt')}</button><button class="menu_button canon-btn" data-act="branch">${t('branchRegen')}</button>` : ''}
+      ${E.copilot.phase !== 'idle' || (!busy && E.stuck()) ? `<button class="menu_button canon-btn${E.copilot.phase === 'pending' ? ' canon-cp-wait' : ''}" data-act="copilot" title="${esc(t('cpTip'))}">${t(E.copilot.phase === 'pending' ? 'cpPendingBtn' : 'cpBtn')}</button>` : ''}
       <button class="menu_button canon-btn" data-act="inspect">${t('inspect')}</button>
     </span>`;
 }
@@ -289,6 +291,8 @@ function renderSettings() {
     if (lib.length) chat.push(`<details class="canon-lib"><summary>${t('library')} (${lib.length}) ${tip('libraryTip')}</summary>${libRows('update')}</details>`);
   }
   out.push(card(t('secChat'), 'secChatTip', chat.join('')));
+
+  out.push(card(t('cpTitle'), 'cpCardTip', copilotFields()));
 
   // ---- model and replies
   out.push(card(t('secModel'), '', profileField(s.taskProfileId || '') +
@@ -440,6 +444,7 @@ async function onSettingsClick(ev: Event) {
   const libEntry = (): LibraryEntry | undefined => listLibrary()[Number(b.dataset.i)];
   try {
     if (act === 'copyValue') { if (copyText(b.dataset.value || '')) b.textContent = t('copied'); return; }
+    if (act === 'copilot-open') { showCopilot(); return; }
     if (act === 'enable' || act === 'import' || act === 'update') {
       if (!H.chatId()) { toast('error', t('noChat')); return; }
       if (H.isGroup()) { toast('error', t('groupUnsupported')); return; }
@@ -750,6 +755,93 @@ function copyText(text: string): boolean {
   return ok;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Copilot (许愿): the dialog. What it shows is the engine's copilot state; a proposal shown here has already been
+// tried by the engine, and is approved or refused whole.
+let copilotSig = '';
+let copilotShown = '';
+function copilotOpen(): boolean { return !!document.getElementById('canon-copilot'); }
+function showCopilot() {
+  if (!copilotOpen()) {
+    const box = document.createElement('div');
+    box.id = 'canon-copilot';
+    box.className = 'canon-report';
+    box.addEventListener('click', (ev) => { void onCopilotClick(ev, box); });
+    document.body.appendChild(box);
+    copilotSig = '';
+  }
+  renderCopilot();
+}
+function renderCopilot() {
+  const box = document.getElementById('canon-copilot');
+  if (!box) return;
+  const v = E.copilot;
+  const st = E.stuck();
+  const fixes = E.corrections();
+  const sig = JSON.stringify([v, st?.kind, st?.reasons, fixes.map((f) => f.id), E.isBusy()]);
+  if (sig === copilotSig) return;
+  const wish = (box.querySelector('.canon-wish') as HTMLTextAreaElement | null)?.value ?? '';
+  copilotSig = sig;
+  const li = (xs: string[]) => `<ul class="canon-cp-list">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const parts: string[] = [];
+  if (st) parts.push(`<div class="canon-cp-sec"><b>${t('cpProblem')}</b>${st.kind === 'conflict' ? ` <span class="canon-hint">${t('conflictAt')} #${st.index}</span>` : ''}${li(st.reasons.slice(0, 4).map((x) => x.slice(0, 500)))}</div>`);
+  if (v.phase === 'working') {
+    parts.push(`<div class="canon-cp-sec"><i class="fa-solid fa-spinner fa-spin"></i> ${esc(v.message || '')}</div><div class="canon-cp-actions"><button class="menu_button canon-btn" data-c="stop">${t('cancel')}</button></div>`);
+  } else if (v.phase === 'pending' && v.proposal) {
+    const p = v.proposal;
+    parts.push(`<div class="canon-cp-sec canon-cp-ok"><b>${t('cpVerified')}</b> <span class="canon-hint">${t(p.kind === 'turn' ? 'cpVerifiedTurn' : 'cpVerifiedCopy')}</span></div>`);
+    if (p.diagnosis) parts.push(`<div class="canon-cp-sec"><b>${t('cpDiagnosis')}</b><div>${esc(p.diagnosis)}</div></div>`);
+    if (p.lines.length) parts.push(`<div class="canon-cp-sec"><b>${t('cpChanges')}</b>${li(p.lines.map((l) => `${l.name} · ${l.predicate}： ${l.from} → ${l.to}${l.why ? `（${l.why}）` : ''}`))}${p.statement ? `<div class="canon-hint">${t('cpStatement')} ${esc(p.statement)}</div>` : ''}</div>`);
+    if (p.accept) parts.push(`<div class="canon-cp-sec"><b>${t(p.kind === 'turn' ? 'cpAcceptTurn' : 'cpAcceptMsg').replace('{n}', String(p.messageIndex ?? ''))}</b>${p.waived.length ? `<div class="canon-hint">${t('cpWaived')}</div>${li(p.waived.map((x) => x.slice(0, 400)))}` : ''}</div>`);
+    if (p.reply) parts.push(`<div class="canon-cp-sec"><b>${t('cpReply')}</b><pre class="canon-report-text canon-cp-reply"></pre></div>`);
+    parts.push(`<div class="canon-hint">${t('cpWhole')}</div><div class="canon-cp-actions"><button class="menu_button canon-btn" data-c="approve">${t('cpApprove')}</button><button class="menu_button canon-btn" data-c="refuse">${t('cpRefuse')}</button></div>`);
+  } else {
+    if (v.message) parts.push(`<div class="canon-cp-sec${v.phase === 'failed' ? ' canon-cp-bad' : ''}">${esc(v.message)}${v.refusals?.length ? `<div class="canon-hint">${t('cpRefusals')}</div>${li(v.refusals)}` : ''}</div>`);
+    if (st && !E.isBusy()) {
+      parts.push(`<div class="canon-cp-sec"><b>${t('cpWish')}</b><textarea class="text_pole canon-wish" rows="3" placeholder="${esc(t('cpWishPlaceholder'))}"></textarea>
+        <div class="canon-hint">${t('cpHow')}</div></div>
+        <div class="canon-cp-actions"><button class="menu_button canon-btn" data-c="wish">${t('cpAsk')}</button><button class="menu_button canon-btn" data-c="accept" title="${esc(t('cpAcceptTip'))}">${t('cpAcceptOnly')}</button></div>`);
+    } else if (!st) parts.push(`<div class="canon-cp-sec canon-hint">${t('cpNotStuck')}</div>`);
+  }
+  if (fixes.length) parts.push(`<div class="canon-cp-sec"><b>${t('cpDone')}</b>${fixes.map((f) => `<div class="canon-cp-fix"><span>${esc(f.statement || f.changes.join('; '))}<span class="canon-hint"> ${esc(f.changes.join('; '))}</span></span><button class="menu_button canon-btn" data-c="undo" data-id="${esc(f.id)}" ${v.phase === 'working' || v.phase === 'pending' || E.isBusy() ? 'disabled' : ''}>${t('cpUndo')}</button></div>`).join('')}</div>`);
+  box.innerHTML = `<div class="canon-report-card canon-cp"><div class="canon-report-head"><b>${t('cpTitle')}</b><span><button class="menu_button canon-btn" data-c="close">${t('close')}</button></span></div><div class="canon-cp-body">${parts.join('')}</div></div>`;
+  const ta = box.querySelector('.canon-wish') as HTMLTextAreaElement | null;
+  if (ta) ta.value = wish;
+  const rp = box.querySelector('.canon-cp-reply') as HTMLElement | null;
+  if (rp && v.proposal?.reply) rp.textContent = v.proposal.reply;
+}
+async function onCopilotClick(ev: Event, box: HTMLElement) {
+  const b = (ev.target as HTMLElement).closest('[data-c]') as HTMLElement | null;
+  if (ev.target === box || b?.dataset.c === 'close') { box.remove(); return; }
+  if (!b) return;
+  const act = b.dataset.c;
+  try {
+    if (act === 'wish' || act === 'accept') {
+      const wish = ((box.querySelector('.canon-wish') as HTMLTextAreaElement | null)?.value || '').trim() || t('cpWishDefault');
+      void E.copilotWish(wish, { acceptOnly: act === 'accept' }).catch((e) => toast('error', (e as Error).message)).finally(refreshUi);
+    } else if (act === 'stop') E.copilotCancel();
+    else if (act === 'approve') await E.copilotDecide(true);
+    else if (act === 'refuse') await E.copilotDecide(false);
+    else if (act === 'undo') await E.undoCorrection(b.dataset.id || '');
+  } catch (e) { toast('error', (e as Error).message); }
+  refreshUi();
+}
+
+/** Connection for the copilot ('' = the analysis connection) and the player's own instructions for it. */
+function copilotFields(): string {
+  const s = getSettings() as any;
+  const cur = String(s.copilotProfileId || '');
+  let profiles: { id: string; name: string; model?: string }[] = [];
+  try { profiles = (ctx() as any).ConnectionManagerRequestService?.getSupportedProfiles?.() || []; } catch { profiles = []; }
+  const missing = cur && !profiles.some((p) => p.id === cur);
+  const opts = [`<option value="" ${cur ? '' : 'selected'}>${t('mindProfileSame')}</option>`]
+    .concat(profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}${p.model ? ` · ${esc(p.model)}` : ''}</option>`))
+    .concat(missing ? [`<option value="${esc(cur)}" selected>⚠ ${esc(cur)}</option>`] : []);
+  return field(t('cpProfile'), 'cpProfileTip', `<select class="text_pole" data-set="copilotProfileId">${opts.join('')}</select>`, t('mindProfileShort')) +
+    field(t('cpPrompt'), 'cpPromptTip', `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="copilotPrompt" placeholder="${esc(getLang() === 'en' ? COPILOT_GUIDE_EN : COPILOT_GUIDE_ZH)}">${esc(String(s.copilotPrompt || ''))}</textarea>`, t('cpPromptShort')) +
+    `<div class="canon-frow"><button class="menu_button canon-btn" data-act="copilot-open">${t('cpOpen')}</button></div>`;
+}
+
 /** What exactly conflicts: the status bar has room for one cut line only (user report: no way to read the rest). */
 function conflictReport(rs: { messageIndex?: number; reason?: string; quote?: string }): string {
   const nl = String.fromCharCode(10);
@@ -799,6 +891,9 @@ export function refreshUi() {
   renderSettings();
   renderInspector();
   renderMessageDecorations();
+  // a proposal that waits for the player is put in front of them
+  if (E.copilot.phase === 'pending' && !copilotOpen() && copilotShown !== E.copilot.proposal?.id) { copilotShown = E.copilot.proposal?.id || ''; showCopilot(); }
+  renderCopilot();
   if (graphPanel) { const c = E.campaign(); const st = (() => { try { return E.graphSource()?.state; } catch { return null; } })(); graphPanel.refreshIfChanged(`${c?.packHash || ''}|${st?.lastSeq ?? ''}|${st?.clock.lo ?? ''}|${c?.uiPreferences.spoilers ? 1 : 0}`); }
   if (E.noticeSeq > lastNoticeCount) {
     const fresh = Math.min(E.noticeSeq - lastNoticeCount, E.notices.length);

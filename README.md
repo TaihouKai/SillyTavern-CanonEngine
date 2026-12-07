@@ -170,6 +170,16 @@ The **diagram icon in SillyTavern's top bar** opens the timeline window. Boxes s
 
 Edit or delete any message with ST's normal tools. The engine finds the earliest changed position, replays the unchanged prefix deterministically (no model calls), re-examines changed and dependent messages, and rebuilds facts, plans, banners and Horae context. If a retained later message can no longer follow your edit (example: you change "I save Mira" to "I leave", but a later GM reply still narrates the rescue), its text is **kept**, the message is marked, and generation pauses with two actions: **Go to message** (edit that message) or **Branch here and regenerate** (native branch + regenerate). Nothing is auto-deleted or retconned.
 
+### Copilot: when the game is stuck over the records
+
+Sometimes the records are wrong and the story is right: a misread record files an object with the wrong person, and from then on every reply that mentions it is sent back. When every draft of a turn was sent back, or the engine is stopped at a message, the status bar shows **Copilot (许愿)**. Say what you want in your own words; the copilot proposes a correction of the records (which recorded facts change, and one sentence of what is true in this game).
+
+- The engine tries every proposal before you see it: on a copy of the game for a stopped message, by running the turn itself for a failed turn (the reply that passes waits with the proposal). A proposal the engine refuses is not shown; it goes back to the copilot with the engine's reasons.
+- What you are shown passed as one whole, and you approve or refuse it whole. Nothing changes until you approve; refused, nothing of it stays.
+- **Take it as it stands** (also what the copilot falls back to when no change of facts gets through): the message or this turn's reply is accepted as written, and where it disagrees with the records its version is recorded.
+- Corrections are listed in the dialog and can be undone. They change this game's records only, never the pack.
+- In the settings (Copilot card): the connection profile the copilot uses (default: the analysis connection) and your own instructions for it (default text shown in grey).
+
 ### Errors and recovery
 
 Operational problems are shown out of story: invalid pack, unresolved starting time, conflicting retained transcript, provider failure, invalid model JSON, narrative validation failure (after at most 2 repairs, plus one final repair when a HARD event is still broken: the planner first works out a concrete in-world route from the actual situation, and the repair realizes the HARD outcome along it — never an unexplained vanishing), stale response, incompatible adapter, stale memory, persistence failure, context capacity. **Retry** reruns the failed turn or re-saves after a failed save; **Details** shows a copyable report of every attempt. Your input and the last valid state are always kept; no empty or error message is ever added to the chat.

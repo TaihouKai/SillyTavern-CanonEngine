@@ -4,7 +4,7 @@ import type { CanonPack, FactDelta, FactValue, Id, LedgerRecord, NatureVersion, 
 export const STORAGE_VERSION = 1;
 /** Release version: shown to users, and written into campaigns and backups as the version that made them (kept equal
  *  to package.json/manifest.json by a unit test). */
-export const ENGINE_RELEASE = '1.54.4';
+export const ENGINE_RELEASE = '1.55.0';
 
 export type RecordDraft = Omit<LedgerRecord, 'sequence' | 'branchId' | 'commitId'>;
 
@@ -33,6 +33,9 @@ export interface Interpretation {
   role: 'user' | 'gm';
   commitId: string;
   createdAt: number; // diagnostics only (never story time)
+  /** Taken as it stands by the player (copilot / 按原样接受): what the review held against it, waived. Where it
+   *  disagreed with the books its version was recorded; a later re-reading takes it the same way. */
+  accepted?: { waived: string[] };
   origin: 'engine_commit' | 'extraction' | 'bootstrap_import' | 'retained_reeval';
   records: RecordDraft[];
   intents: Intent[];
@@ -362,7 +365,8 @@ export interface DigestGroup { id: string; title: string; summary: string; membe
 
 export interface PackRef { packId: string; version: string; title: string; file: string }
 
-export interface ManualRecord { afterMessageId: string | null; record: RecordDraft; at: number }
+/** provisional: a copilot proposal being tried in a turn (its id); never kept unless the player approves it. */
+export interface ManualRecord { afterMessageId: string | null; record: RecordDraft; at: number; provisional?: string }
 
 export interface Fences {
   sessionId: string;
