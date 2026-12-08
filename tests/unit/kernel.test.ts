@@ -137,3 +137,21 @@ describe('kernel: grudges and who knows what', () => {
     expect(query.knowledge(s, { knower: 'bela', at: 200 })[0].about).toMatch(/that morning/);
   });
 });
+
+// K13: an entry that names what is not there is refused, and the message says which entry
+import { it as itK } from 'vitest';
+itK('K13 entries are checked against the world', () => {
+  const w = createWorld({ predicates: [{ id: 'holder', value_type: 'entity_ref' }, { id: 'members', value_type: 'entity_set' }, { id: 'mood', value_type: 'string', allowed_values: ['calm', 'angry'] }],
+    entities: [{ id: 'a', name: 'A', kind: 'person' }, { id: 'box', name: 'Box', kind: 'object' }] });
+  const no = (entries: Entry[], re: RegExp) => { let m = ''; try { reduce(w, entries); } catch (e) { m = `${(e as { kind?: string }).kind}: ${(e as Error).message}`; } expect(m).toMatch(re); };
+  no([{ type: 'facts', at: 0, changes: [{ entity: 'nobody', predicate: 'holder', set: 'a' }] }], /invalid_input: entry 1 \(facts\): unknown entity "nobody"/);
+  no([{ type: 'facts', at: 0, changes: [{ entity: 'box', predicate: 'holder', set: 'ghost' }] }], /box\.holder takes the id of an entity/);
+  no([{ type: 'facts', at: 0, changes: [{ entity: 'a', predicate: 'mood', set: 'sad' }] }], /a\.mood takes one of calm, angry/);
+  no([{ type: 'facts', at: 0, changes: [{ entity: 'box', predicate: 'holder', add: ['a'] }] }], /add and drop take a list of entity ids/);
+  no([{ type: 'time', at: 1 }, { type: 'event', at: 2, title: 'x', actors: ['b'] }], /entry 2 \(event\): unknown entity "b" in actors/);
+  no([{ type: 'grudge', at: 0, holder: 'a', target: 'z' }], /a holder and a target that are known/);
+  no([{ type: 'entity', at: 0, entity: { id: 'a', name: 'Again' } }], /entity id "a" is used already/);
+  // someone an entry brought in is known from then on
+  const s = reduce(w, [{ type: 'entity', at: 0, entity: { id: 'b', name: 'B', kind: 'person' } }, { type: 'facts', at: 1, changes: [{ entity: 'box', predicate: 'holder', set: 'b' }, { entity: 'a', predicate: 'members', add: ['b'] }] }]);
+  expect(query.fact(s, 'box', 'holder').value).toBe('b');
+});

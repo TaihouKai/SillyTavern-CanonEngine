@@ -345,8 +345,9 @@ const result = read.accept(step, answer);
 | 2026-12-08 | 第 5 步（内核部分） | `src/core/reasoning.ts`：`read.prepare` / `read.accept`，把一段文字读成账本条目并报告与账面的矛盾；DeepSeek 4.1 flash 实测通过。会话层的 `evaluate` 还没有按小节重组。 |
 | 2026-12-08 | 示例宿主 | `examples/minimal-host/story.mjs`，只 import `dist/canon-kernel.mjs`；有测试跑它。写它时改了三处接口（见提交 cb3941b）。 |
 | 2026-12-09 | 会话层多主角 A、B 阶段 | 见第 11 节。`HostPort.personas()`（多份 Persona）；一份 Persona 写了玩家扮演的多个角色时读成多个主角（`also_controls`）；`SourceEntry.speaksFor`（宿主标明一条消息替谁说话）；审查、战斗、仇怨（`target`）、知情（`subject`）都按「主角之一」处理。单主角时除 Persona 读取提示词多一行外，全部请求与改动前逐字相同。测试 `tests/unit/multi-protagonist.test.ts` MP1–MP8；DeepSeek 4.1 flash 实测。 |
+| 2026-12-09 | 第 7 步（大部分）、外部文档 | 命令行 `dist/canon-kernel-cli.mjs`（JSON 进、JSON 出，给非 JS 调用方）；契约测试 `tests/unit/contract.test.ts`（标准请求与答案 `tests/fixtures/kernel/contract-0.1.json`、导出名清单）；内核校验条目（未知实体、类型不符会说是第几条）。文档 `docs/ENGINE_API.md`、`docs/ENGINE_API_ZH.md`，README 有入口。 |
 
-尚未做：第 2 步（归并器扩展点、`until:{marker}` 在记录格式里改名）、多主角的 C 阶段（世界主动找玩家按主角分别处理；检查面板显示每位主角）、第 4 步（历法参数、去全局状态）、第 5 步的会话层部分、第 6 步（拆 `engine.ts`）、第 7 步（`API_VERSION` 契约测试、类型声明文件、JSON Schema、命令行）、外部文档。
+尚未做：第 2 步（归并器扩展点、`until:{marker}` 在记录格式里改名）、多主角的 C 阶段（世界主动找玩家按主角分别处理；检查面板显示每位主角）、第 4 步（历法参数、去全局状态）、第 5 步的会话层部分、第 6 步（拆 `engine.ts`）、第 7 步剩下的（类型声明文件 `.d.ts`、条目的 JSON Schema）。
 
 已知问题：`dist/canon-kernel.mjs` 有 1.6 MB，因为历史包校验器被一起打包了（`domain/pack.ts` 里索引和校验在同一个文件）；第 6 步拆开后会小很多。
 

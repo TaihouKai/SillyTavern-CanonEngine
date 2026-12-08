@@ -236,6 +236,14 @@ document.addEventListener('canon-engine:clock', (e) => console.log(e.detail)); /
 
 `active` is false when the current chat is not bound or the engine is disabled. A pack with time frames adds `frame: { id, name, main, local }` (the scene's frame; the other fields stay the main clock). `date` is null when the chat has no day-0 calendar date. The Horae fork above reads this clock to catch up after canon time skips.
 
+## Using the engine in your own program
+
+The engine's memory and reasoning are usable without SillyTavern and without a history pack: a ledger of what happened in a story, and questions about it (what is true now, who knows what, who holds a grudge and when they come, what from the past matters to a scene), as pure functions in one file with no dependencies. You keep the data and you call the model.
+
+- Documentation: [docs/ENGINE_API.md](docs/ENGINE_API.md) · [中文](docs/ENGINE_API_ZH.md)
+- The file: [`dist/canon-kernel.mjs`](dist/canon-kernel.mjs) (JavaScript), [`dist/canon-kernel-cli.mjs`](dist/canon-kernel-cli.mjs) (JSON in, JSON out, for any language)
+- A runnable example with two player characters and no pack: `node examples/minimal-host/story.mjs`
+
 ## For developers
 
 | Path | Content |
@@ -252,7 +260,7 @@ document.addEventListener('canon-engine:clock', (e) => console.log(e.detail)); /
 
 ```
 npm install
-npm run build        # boundary check + validators + dist/index.js + dist/canon-core.mjs + dist/canon-lint.mjs
+npm run build        # boundary check + validators + dist/index.js + dist/canon-core.mjs + dist/canon-kernel.mjs + the command lines
 npm test             # boundary check + unit/acceptance tests
 PROMPT_LOG=out/a npm test; …; PROMPT_LOG=out/b npm test; node scripts/prompt-log-compare.mjs out/a out/b
                      # a refactor that must not change what the models are sent: every request compared

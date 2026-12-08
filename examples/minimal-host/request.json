@@ -1,0 +1,23 @@
+{
+  "world": {
+    "predicates": [{ "id": "holder", "value_type": "entity_ref" }],
+    "entities": [
+      { "id": "mara", "name": "Mara", "kind": "person" },
+      { "id": "harl", "name": "Harl", "kind": "person" },
+      { "id": "manifest", "name": "the manifest", "kind": "object" }
+    ]
+  },
+  "entries": [
+    { "type": "facts", "at": 0, "changes": [{ "entity": "manifest", "predicate": "holder", "set": "harl" }], "note": "at the start" },
+    { "type": "event", "at": 1440, "id": "theft", "title": "Mara steals the manifest", "actors": ["mara"], "affected": ["harl"], "knownTo": [],
+      "changes": [{ "entity": "manifest", "predicate": "holder", "set": "mara" }] },
+    { "type": "learn", "at": 5760, "who": ["harl"], "event": "theft" },
+    { "type": "grudge", "at": 5760, "holder": "harl", "target": "mara", "why": "she stole his manifest", "comes": 7200 }
+  ],
+  "ask": [
+    { "op": "fact", "args": ["manifest", "holder"] },
+    { "op": "recall", "args": [{ "about": ["manifest"], "viewer": "harl", "at": 2000 }] },
+    { "op": "recall", "args": [{ "about": ["manifest"], "viewer": "harl" }] },
+    { "op": "due", "args": [{ "target": "mara", "at": 7300 }] }
+  ]
+}

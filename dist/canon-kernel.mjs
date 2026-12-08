@@ -31057,18 +31057,33 @@ var span = (at, where) => {
   return { lo, hi, precision: lo === hi ? "minute" : "range" };
 };
 var until = (l) => !l || l === "lasting" ? "lasting" : "ticks" in l ? { minutes: l.ticks } : { event: l.marker };
-function delta(c, where) {
+function delta(c, where, world, known) {
   if (!c || typeof c.entity !== "string" || typeof c.predicate !== "string") bad(`${where}: a change names an entity and a predicate`);
+  if (!known(c.entity)) bad(`${where}: unknown entity "${c.entity}"`);
+  const p = world.predicates.get(c.predicate);
+  if (!p) return "set" in c ? { op: "set", entity_id: c.entity, predicate: c.predicate, value: c.set, until: until(c.lasts) } : "clear" in c ? { op: "unset", entity_id: c.entity, predicate: c.predicate } : "add" in c ? { op: "add", entity_id: c.entity, predicate: c.predicate, value: c.add, until: until(c.lasts) } : "drop" in c ? { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop } : bad(`${where}: a change sets, clears, adds or drops`);
+  const ids = (v) => Array.isArray(v) && v.every((x) => typeof x === "string" && known(x));
+  const fits = (v) => p.value_type === "boolean" ? typeof v === "boolean" : p.value_type === "number" ? typeof v === "number" && Number.isFinite(v) : p.value_type === "string" ? typeof v === "string" && (!p.allowed_values?.length || p.allowed_values.includes(v)) : p.value_type === "entity_ref" ? typeof v === "string" && known(v) : ids(v);
+  const want = `${where}: ${c.entity}.${c.predicate} takes ${p.value_type === "entity_ref" ? "the id of an entity" : p.value_type === "entity_set" ? "a list of entity ids" : p.allowed_values?.length ? `one of ${p.allowed_values.join(", ")}` : `a ${p.value_type}`}`;
+  if ("set" in c && !fits(c.set)) bad(want);
+  if (("add" in c || "drop" in c) && (p.value_type !== "entity_set" || !ids("add" in c ? c.add : c.drop))) bad(`${where}: add and drop take a list of entity ids, for a predicate of type entity_set (${c.entity}.${c.predicate})`);
   if ("set" in c) return { op: "set", entity_id: c.entity, predicate: c.predicate, value: c.set, until: until(c.lasts) };
   if ("clear" in c) return { op: "unset", entity_id: c.entity, predicate: c.predicate };
   if ("add" in c) return { op: "add", entity_id: c.entity, predicate: c.predicate, value: c.add, until: until(c.lasts) };
   if ("drop" in c) return { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop };
   return bad(`${where}: a change sets, clears, adds or drops`);
 }
-function toRecords(entries, start) {
+function toRecords(entries, world) {
   const out = [];
   const events = /* @__PURE__ */ new Set();
-  let clock = start;
+  let clock = world.start;
+  const brought = /* @__PURE__ */ new Set();
+  const known = (id) => world.entities.has(id) || brought.has(id);
+  const all = (ids, what, where) => {
+    if (ids !== void 0 && !Array.isArray(ids)) bad(`${where}: ${what} is a list of entity ids`);
+    for (const x of ids || []) if (typeof x !== "string" || !known(x)) bad(`${where}: unknown entity "${x}" in ${what}`);
+    return [...ids || []];
+  };
   const push = (i, part, r) => out.push({
     recordId: `r${i + 1}${part}`,
     commitId: `c${i + 1}`,
@@ -31092,6 +31107,8 @@ function toRecords(entries, start) {
     if (e.type === "entity") {
       const d = e.entity;
       if (!d || typeof d.id !== "string" || !d.id || typeof d.name !== "string" || !d.name) bad(`${where}: an entity has an id and a name`);
+      if (known(d.id)) bad(`${where}: entity id "${d.id}" is used already`);
+      brought.add(d.id);
       push(i, "", {
         kind: "runtime_entity",
         storyTime: st,
@@ -31099,11 +31116,12 @@ function toRecords(entries, start) {
         runtimeEntities: [{ id: d.id, name: d.name, aliases: d.aliases || [], kind: d.kind || "other", description: d.description || "", ...d.aspects ? { aspects: d.aspects } : {} }]
       });
     } else if (e.type === "facts") {
-      push(i, "", { kind: "authored_intervention", storyTime: st, summary: e.note || "Facts", factsSetOrUnset: (e.changes || []).map((c) => delta(c, where)) });
+      push(i, "", { kind: "authored_intervention", storyTime: st, summary: e.note || "Facts", factsSetOrUnset: (e.changes || []).map((c) => delta(c, where, world, known)) });
     } else if (e.type === "name") {
+      if (typeof e.words !== "string" || !e.words.trim() || !known(e.entity)) bad(`${where}: a name has words and a known entity`);
       push(i, "", { kind: "naming", storyTime: st, summary: `Named: ${e.words}`, names: [{ words: e.words, id: e.entity, quote: "", source: "ui" }] });
     } else if (e.type === "grudge") {
-      if (!e.holder || !e.target) bad(`${where}: a grudge has a holder and a target`);
+      if (!known(e.holder) || !known(e.target)) bad(`${where}: a grudge has a holder and a target that are known entities`);
       push(i, "", {
         kind: "hostility",
         storyTime: st,
@@ -31112,9 +31130,10 @@ function toRecords(entries, start) {
       });
     } else if (e.type === "learn") {
       if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
+      all(e.who, "who", where);
       push(i, "", { kind: "world_event", storyTime: st, summary: `Learned of ${e.event}: ${(e.who || []).join(", ")}`, learned: [{ occurrenceId: e.event, who: [...e.who || []] }] });
     } else if (e.type === "knows") {
-      if (!e.knower || !e.subject) bad(`${where}: knowledge has a knower and a subject`);
+      if (!known(e.knower) || !known(e.subject)) bad(`${where}: knowledge has a knower and a subject that are known entities`);
       push(i, "", {
         kind: "player_tie",
         storyTime: st,
@@ -31126,7 +31145,12 @@ function toRecords(entries, start) {
       if (events.has(id)) bad(`${where}: event id "${id}" is used twice`);
       for (const c of e.causes || []) if (!events.has(c)) bad(`${where}: cause "${c}" is not an earlier event`);
       events.add(id);
-      const deltas = (e.changes || []).map((c) => delta(c, where));
+      if (typeof e.title !== "string" || !e.title.trim()) bad(`${where}: an event has a title`);
+      all(e.actors, "actors", where);
+      all(e.affected, "affected", where);
+      all(e.places, "places", where);
+      if (e.knownTo !== void 0 && e.knownTo !== "public") all(e.knownTo, "knownTo", where);
+      const deltas = (e.changes || []).map((c) => delta(c, where, world, known));
       const visibility2 = e.knownTo === void 0 || e.knownTo === "public" ? { mode: "public", knower_ids: [] } : { mode: "restricted", knower_ids: [...e.knownTo] };
       const occ = {
         occurrenceId: id,
@@ -31149,7 +31173,7 @@ function toRecords(entries, start) {
 }
 function reduce2(world, entries) {
   const s = emptyState(world);
-  for (const r of toRecords(entries, world.start)) applyRecord(s, r);
+  for (const r of toRecords(entries, world)) applyRecord(s, r);
   return { world, _state: s, _index: new WorldIndex(world, s) };
 }
 var view = (o, at = Infinity) => ({
