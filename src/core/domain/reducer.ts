@@ -5,6 +5,7 @@ import { applyCombat, emptyCombatState, type CombatState } from '../combat/state
 import { applyHostility, emptyHostilityState, type HostilityState } from '../hostility/state';
 import { UNKNOWN } from './types';
 import type { LoadedPack } from './pack';
+import type { World } from './world';
 import { normalizeValue, valuesEqual } from './pack';
 import { applyChange } from './delta';
 import { applyNames, type NameEntry } from './names';
@@ -89,7 +90,7 @@ export interface WorldState {
 export const factKey = (entity: Id, predicate: Id) => `${entity}|${predicate}`;
 export const splitKey = (k: string) => { const i = k.indexOf('|'); return { entity_id: k.slice(0, i), predicate: k.slice(i + 1) }; };
 
-export function emptyState(pack: LoadedPack): WorldState {
+export function emptyState(pack: World): WorldState {
   return {
     packHash: pack.hash,
     facts: new Map(),
@@ -106,10 +107,10 @@ export function emptyState(pack: LoadedPack): WorldState {
     runtimeEntities: new Map(),
     names: [],
     enactedSteps: new Map(),
-    clock: { lo: pack.coverage.start, hi: pack.coverage.start, precision: 'minute' },
+    clock: { lo: pack.start, hi: pack.start, precision: 'minute' },
     sceneFrame: null,
     told: new Map(),
-    eventEnds: new Map(pack.timeIndex.map((t) => [t.id, t.hi])),
+    eventEnds: new Map(pack.markers),
     records: [],
     recordById: new Map(),
     lastSeq: 0,
@@ -209,7 +210,7 @@ function applyDelta(state: WorldState, d: FactDelta, rec: LedgerRecord, tick: nu
   if (idle.length) state.idleChanges.set(k, idle); else state.idleChanges.delete(k);
 }
 
-export function reduce(pack: LoadedPack, records: LedgerRecord[]): WorldState {
+export function reduce(pack: World, records: LedgerRecord[]): WorldState {
   const s = emptyState(pack);
   const ordered = [...records].sort((a, b) => a.sequence - b.sequence);
   for (const r of ordered) applyRecord(s, r);

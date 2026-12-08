@@ -10,14 +10,14 @@ import { MAIN_FRAME, indexFrames, parseLocal, type FrameIndex } from './frames';
 import { ADDRESS_USES, cleanAddress } from './address';
 import { indexCombat, lintCombat, type CombatIndex } from '../combat/graph';
 import { lintAspects } from './aspects';
+import type { World } from './world';
 
 export interface LintIssue { level: 'error' | 'warning'; path: string; message: string }
 
-export interface LoadedPack {
+/** A history pack, loaded: a world (world.ts) and, beside it, the original story's timeline (events, their times,
+ *  edges, HARD anchors). */
+export interface LoadedPack extends World {
   pack: CanonPack;
-  hash: string;
-  predicates: Map<Id, PackPredicate>;
-  entities: Map<Id, CanonPack['entities'][number]>;
   events: Map<Id, PackEvent>;
   /** Events with finite bounds sorted by (lo, hi, id). Unknown-time events are excluded. */
   /** exact: the window gives the event's time ("minute"/"range"); otherwise only when it falls (some time then). */
@@ -26,20 +26,12 @@ export interface LoadedPack {
   hardEvents: Id[];
   edgesFrom: Map<Id, CanonPack['edges']>;
   edgesTo: Map<Id, CanonPack['edges']>;
-  /** Normalized alias/name -> entity ids (identity aid, not a keyword trigger). */
-  aliasIndex: Map<string, Id[]>;
   /** Event title -> event id (exact identity aid). */
   eventTitleIndex: Map<string, Id[]>;
   coverage: { start: number; end: number };
-  /** Time frames (empty for a pack without them). */
-  frames: FrameIndex;
   /** The pack's relations by pair (pairKey), the pairs of each person, and the pairs with a stage starting at each
    *  event. */
-  relations: Map<string, PackRelation>;
-  relationsOf: Map<Id, string[]>;
   relationsAt: Map<Id, string[]>;
-  /** 战斗: the combat graph (combat/graph.ts). */
-  combat: CombatIndex;
   warnings: LintIssue[];
 }
 
@@ -585,7 +577,8 @@ function lintFrames(pack: CanonPack, entities: Map<string, CanonPack['entities']
   });
 }
 
-function buildLoaded(pack: CanonPack, warnings: LintIssue[]): LoadedPack {
+/** The indexes of a pack (no checks: validatePack makes those for a pack someone wrote). */
+export function buildLoaded(pack: CanonPack, warnings: LintIssue[]): LoadedPack {
   const predicates = new Map(pack.predicates.map((p) => [p.id, p]));
   const entities = new Map(pack.entities.map((e) => [e.id, e]));
   const events = new Map(pack.events.map((e) => [e.id, e]));
@@ -634,6 +627,9 @@ function buildLoaded(pack: CanonPack, warnings: LintIssue[]): LoadedPack {
   return {
     pack,
     hash: hashObject(normalized),
+    language: pack.language,
+    start: toTick(pack.coverage.start),
+    markers: new Map(timeIndex.map((t) => [t.id, t.hi])),
     predicates,
     entities,
     events,

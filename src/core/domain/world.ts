@@ -1,0 +1,93 @@
+// The world a ledger is about, as the kernel needs it: what kinds of facts there are, who and what is known from the
+// start, where the clock starts. Nothing here knows of an original story: a history pack is one source of a world
+// (pack.ts builds one, with its timeline beside it); createWorld builds one from a plain definition, and an empty
+// definition is a world too (entities and facts then come with the records).
+import type { CombatIndex } from '../combat/graph';
+import type { FrameIndex } from './frames';
+import type { Aspects } from './aspects';
+import type { CanonPack, Id, PackCombat, PackEntity, PackFrame, PackPredicate, PackRelation } from './types';
+import { buildLoaded } from './pack';
+import { EngineError } from './util';
+
+export interface World {
+  /** Identity of the definition: two worlds with the same hash are the same world. */
+  hash: string;
+  language: string;
+  /** Where the clock stands before any record. */
+  start: number;
+  predicates: Map<Id, PackPredicate>;
+  entities: Map<Id, PackEntity>;
+  /** Normalized name or alias -> entity ids. */
+  aliasIndex: Map<string, Id[]>;
+  frames: FrameIndex;
+  /** How two people stand with each other from the start, by pair, and each person's pairs. */
+  relations: Map<string, PackRelation>;
+  relationsOf: Map<Id, string[]>;
+  /** The setting graph confrontations are judged by (empty for a world without one). */
+  combat: CombatIndex;
+  /** Markers a fact may hold "until" ({event: id}), with the time each is over at the latest when nothing settles
+   *  it earlier. A history pack's events are such markers. */
+  markers: Map<Id, number>;
+}
+
+export interface WorldEntityDef {
+  id: Id; name: string; kind?: PackEntity['kind']; aliases?: string[]; description?: string;
+  /** A place in a time frame of its own. */
+  frame?: Id;
+  aspects?: Aspects;
+}
+export interface WorldDef {
+  id?: string; title?: string; language?: string;
+  /** Where the clock starts (ticks; default 0). */
+  start?: number;
+  predicates?: (Pick<PackPredicate, 'id' | 'value_type'> & { description?: string; allowed_values?: PackPredicate['allowed_values'] })[];
+  entities?: WorldEntityDef[];
+  frames?: PackFrame[];
+  relations?: Pick<PackRelation, 'people' | 'stages'>[];
+  setting?: PackCombat;
+}
+
+const KINDS: readonly string[] = ['person', 'organization', 'place', 'object', 'world', 'other'];
+const TYPES: readonly string[] = ['boolean', 'number', 'string', 'entity_ref', 'entity_set'];
+
+/** A world from a plain definition. Throws (invalid_input) on a definition that contradicts itself: an id used twice,
+ *  an unknown kind or value type, a relation or a frame naming what is not there. */
+export function createWorld(def: WorldDef = {}): World {
+  const bad = (m: string): never => { throw new EngineError('invalid_input', `world definition: ${m}`); };
+  const ids = new Set<string>();
+  for (const e of def.entities || []) {
+    if (!e || typeof e.id !== 'string' || !e.id || typeof e.name !== 'string' || !e.name) bad('every entity has an id and a name');
+    if (ids.has(e.id)) bad(`entity id "${e.id}" is used twice`);
+    if (e.kind !== undefined && !KINDS.includes(e.kind)) bad(`entity "${e.id}": unknown kind "${e.kind}" (${KINDS.join(', ')})`);
+    ids.add(e.id);
+  }
+  const preds = new Set<string>();
+  for (const p of def.predicates || []) {
+    if (!p || typeof p.id !== 'string' || !p.id) bad('every predicate has an id');
+    if (preds.has(p.id)) bad(`predicate "${p.id}" is defined twice`);
+    if (!TYPES.includes(p.value_type)) bad(`predicate "${p.id}": unknown value type "${p.value_type}" (${TYPES.join(', ')})`);
+    preds.add(p.id);
+  }
+  const frames = new Set((def.frames || []).map((f) => f.id));
+  for (const e of def.entities || []) if (e.frame !== undefined && !frames.has(e.frame)) bad(`entity "${e.id}": no frame "${e.frame}"`);
+  for (const r of def.relations || []) for (const p of r.people) if (!ids.has(p)) bad(`relation: no entity "${p}"`);
+  const start = def.start ?? 0;
+  if (!Number.isInteger(start)) bad('start is a whole number of ticks');
+  const at = { day: Math.floor(start / 1440), minute: ((start % 1440) + 1440) % 1440 };
+  const pack: CanonPack = {
+    schema_version: '2.0.0', pack_id: def.id || 'world', pack_version: '0', title: def.title || def.id || 'world', language: def.language || 'en', description: '',
+    calendar: { system: 'relative_day', origin_label: '', day_length_minutes: 1440, time_zone_label: '', notes: '' },
+    ...(def.frames?.length ? { frames: def.frames } : {}),
+    coverage: { start: at, end: at, notes: '' },
+    sources: [],
+    predicates: (def.predicates || []).map((p) => ({ id: p.id, description: p.description || '', value_type: p.value_type, ...(p.allowed_values ? { allowed_values: p.allowed_values } : {}) })),
+    entities: (def.entities || []).map((e) => ({ id: e.id, name: e.name, aliases: e.aliases || [], kind: e.kind || 'other', static_description: e.description || '', source_refs: [],
+      ...(e.frame ? { frame_id: e.frame } : {}), ...(e.aspects ? { aspects: e.aspects } : {}) })),
+    initial_state: { at, facts: [] },
+    arcs: [], events: [], edges: [],
+    ...(def.relations?.length ? { relations: def.relations.map((r) => ({ people: r.people, stages: r.stages, source_refs: [] })) } : {}),
+    combat: def.setting || { none: '' },
+  };
+  // (indexed like a pack with an empty timeline: the parts of the engine that work on an original story find none)
+  return buildLoaded(pack, []);
+}
