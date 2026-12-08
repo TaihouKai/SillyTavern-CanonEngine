@@ -110,8 +110,11 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
     if (h.due.kind === 'grudge') {
       const g = h.due.grudge;
       if (fought.has(g.holder)) { /* recorded above */ }
-      else if (attackers.includes(g.holder)) {
-        begin(attackers, `${name(g.holder)} comes for ${many ? name(g.target ?? h.playerId!) : 'the player'} (grudge: ${g.why})`, g.target ?? h.playerId);
+      // (several player characters — live: the holder came for the second one, and the reviewer, asked who comes at
+      // "the player character", listed nobody; every draft was sent back. What the reply's own events have decides
+      // too: the holder does something to the one they hold it against.)
+      else if (attackers.includes(g.holder) || (many && a.records.some((r) => (r.occurrences || []).some((o) => o.actors.includes(g.holder) && (o.affected.includes(g.target ?? h.playerId!) || o.actors.includes(g.target ?? h.playerId!)))))) {
+        begin(uniq([g.holder, ...attackers]), `${name(g.holder)} comes for ${many ? name(g.target ?? h.playerId!) : 'the player'} (grudge: ${g.why})`, g.target ?? h.playerId);
         changes.push({ holder: g.holder, ...to(g.target), why: g.why, quote: g.quote, comes: g.comes, ended: 'avenged', source: 'play' });
       } else violations.push(`${name(g.holder)} holds a grudge against ${pc(g.target)} (${g.why}) and comes for them in this reply, but the reply does not show it. Bring them in where the player character is — waiting on the way, at a door, catching up in the street — and stop where the attack begins; leave what the player character does to the player.`);
     } else {

@@ -99,6 +99,31 @@ describe('several player characters', () => {
     expect(vera).not.toBe(osk);
   });
 
+  it('MP4c the grudge comes for the one it is against: the reply shows the holder at them, the fight is theirs', async () => {
+    const x = await setup([VERA, OSK]);
+    await turn(x, 'I open the tea house.', 'The shutters go up.');
+    const [vera, osk] = x.engine.protagonists().map((p) => p.profile.playerId);
+    await turn(x, 'Osk throws her satchel into the harbor.', 'Mira stands. "You will pay for that. Tonight."',
+      { grudges: [{ who: 'mira', why: 'Osk threw her satchel into the harbor', quote: 'You will pay for that. Tonight.', comes: { day: 1, minute: 570 }, target: osk }] });
+    // its time has come: the game master is told whom it is against; the reviewer lists nobody as an attacker, but the
+    // reply's event has Mira doing something to Osk
+    const draft = 'Mira steps out of the dark by the ferry and blocks the way of Osk. [CAME]';
+    x.host.addUser('Osk walks down to his ferry.');
+    x.model.draft(draft);
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[CAME]'), { attackers: [],
+      occurrences: [{ ref: 'o1', title: 'Mira blocks Osk at the ferry', account: 'Mira steps out of the dark and blocks his way.', actors: ['mira'], affected: [osk], locations: [], time: null, causes: [], quote: 'blocks the way of Osk', pack_event_id: null, disposition: null, ref_phrases: [] }] });
+    await x.engine.runOperation('normal');
+    const ctx = String(x.model.tasks('draft').slice(-1)[0].input.engineContext);
+    if (/HOSTILE — REQUIRED/.test(ctx)) {
+      expect(ctx).toMatch(/against Osk, the player character meant in this section/);
+      expect(x.engine.lastTrace?.outcome).toBe('committed');
+      const fight = fightNow(x.engine.current!.replay.state);
+      expect(fight.participants.sort()).toEqual(['mira', osk].sort());
+      expect(fight.participants).not.toContain(vera);
+      expect(x.engine.current!.replay.state.hostility.grudges.slice(-1)[0]).toMatchObject({ holder: 'mira', target: osk, ended: 'avenged' });
+    } else throw new Error('the grudge was not due: ' + JSON.stringify(x.engine.current!.replay.state.clock));
+  });
+
   it('MP5 what someone comes to know is about one of them', async () => {
     const x = await setup([VERA, OSK]);
     await turn(x, 'I open the tea house.', 'The shutters go up.');
