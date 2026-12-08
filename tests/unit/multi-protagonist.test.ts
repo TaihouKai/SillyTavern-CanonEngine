@@ -160,6 +160,27 @@ describe('several player characters', () => {
     expect(x.model.tasks('profile')).toHaveLength(2);
   });
 
+  it('MP9 a game already started: the Persona gains a second played character, 更新本局身份 brings them in from then on', async () => {
+    const x = makeEngine();
+    let persona = { name: 'Vera', description: 'Vera owns a tea house.' };
+    (x.host as any).persona = () => persona;
+    x.model.on('profile', (i) => !i.read_for && !/Osk/.test(i.persona.description), profile('Vera', 'owner of a dockside tea house'));
+    x.model.on('profile', (i) => !i.read_for && /Osk/.test(i.persona.description), { ...profile('Vera', 'owner of a dockside tea house'), also_controls: [{ name: 'Osk' }] });
+    x.model.on('profile', (i) => i.read_for === 'Osk', profile('Osk', 'a night ferryman'));
+    await x.engine.bind(demo, { startTick: tick(1, 9, 30), mode: 'new' });
+    await x.engine.reconcile('test');
+    await turn(x as any, 'I open the tea house.', 'The shutters go up.');
+    expect(x.engine.current!.index.playerIds).toHaveLength(1);
+    persona = { name: 'Vera', description: 'I play both Vera, who owns a tea house, and Osk, a night ferryman.' };
+    expect(x.engine.personaChanged()).toBe(true);
+    await x.engine.updateIdentity();
+    const ps = x.engine.protagonists();
+    expect(ps.map((p) => [p.profile.personaName, p.who, p.afterMessageId !== null])).toEqual([['Vera', undefined, true], ['Osk', '#Osk', true]]);
+    expect(x.engine.current!.index.playerIds).toEqual(ps.map((p) => p.profile.playerId));
+    await turn(x as any, 'Osk ties up his ferry.', 'The rope creaks.');
+    expect(x.model.tasks('evaluate').slice(-1)[0].input.player_characters).toHaveLength(2);
+  });
+
   it('MP8 the host may mark whom a message is written for', async () => {
     const x = await setup([VERA, OSK]);
     await turn(x, 'I open the tea house.', 'The shutters go up.');

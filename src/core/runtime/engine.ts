@@ -2827,12 +2827,14 @@ export class CanonEngine {
     c.integration ||= { since: ENGINE_RELEASE };
     const prev = this.playerProfile();
     const persona = this.persona();
-    const { profile, runtimeEntities } = await this.readProfile(persona, prev && prev.profile.personaName === persona.name ? prev.profile : null, undefined, 'identity');
+    const { profile, runtimeEntities, also } = await this.readProfile(persona, prev && prev.profile.personaName === persona.name ? prev.profile : null, undefined, 'identity');
     const last = this.host.readTranscript().filter((e) => e.role !== 'system').slice(-1)[0];
     const rev = (prev?.rev || 0) + 1;
     c.playerProfiles = [...(c.playerProfiles || []), { rev, afterMessageId: last ? last.messageId : null, profile, createdAt: this.host.now() }];
     const tick = this.current?.replay.state.clock.lo ?? c.binding.startTick;
     c.manualRecords = [...(c.manualRecords || []), { afterMessageId: last ? last.messageId : null, record: seedRecord(profile, runtimeEntities, tick, rev, prev?.profile || null), at: this.host.now() }];
+    // (a Persona that now has more characters the player plays: the new ones enter the world from here on)
+    await this.readAlso(persona, also, last ? last.messageId : null, tick, undefined, 'identity');
     delete c.personaKeptHash;
     delete c.integrationCache;
     c.configRevisions.push({ at: this.host.now(), summary: `player identity updated from the Persona "${persona.name}" (revision ${rev})` });

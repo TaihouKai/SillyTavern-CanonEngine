@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.57.0 — 2026-12-09
+
+- **Several player characters.** A Persona that says the player plays more than one character ("I play both Vera and her brother Osk") is now read as several player characters, each a person of the world with an identity, connections and knowers of their own. Companions, family, pets and subordinates a Persona merely mentions stay people the player character knows.
+  - Every rule about the player character holds for each of them: the GM may not decide, speak or act for any of them beyond what the player's message has for that one, and each knows only what that one saw or was told.
+  - A grudge is held against one of them and comes for that one; what someone comes to know is about one of them. Where the reviewer does not say which, the code takes the one the words name.
+  - A fight has in it the ones who fight (the lead is no longer added to a fight another player character is in), and each is judged from their own part of the Persona.
+  - With one player character nothing changes: every request is the same as before, except one line and one field in the Persona-reading prompt. (Checked: all requests and all saved states of the unit suite compared before and after.)
+  - Not yet: the world reaching out on its own (contacts about canon events, small matters) still goes to the lead only. A game already started gets the others when the Persona is edited to have them and 更新本局身份 is chosen: they enter the world from then on.
+  - For hosts: `HostPort.personas()` may give one Persona per player character (with a key and optionally who controls it), and a player message may be marked with the ones it is written for (`SourceEntry.speaksFor`).
+- **The engine's memory and reasoning as a library.** The kernel (a ledger of what happened, and questions about it: facts, who knows what, grudges and when they come, what to recall for a scene) is usable from any program without SillyTavern and without a history pack: `dist/canon-kernel.mjs`, or `dist/canon-kernel-cli.mjs` with JSON in and out. Documentation: `docs/ENGINE_API.md` (中文: `docs/ENGINE_API_ZH.md`); example: `examples/minimal-host/`. The SillyTavern extension and Canon Engine Play are unchanged by it.
+
 ## 1.56.1 — 2026-12-08
 
 - **Where an object stands is not who holds it.** Reported: the engine stopped at a message with `"the silver box standing by the shoe cabinet" presupposes <box>.holder=<the player>, but the actual state is <someone else>`, a few hours of story after the player had handed the box over. The sentence said where the box was, not who had it; the reviewer made a holder of it. Two changes:

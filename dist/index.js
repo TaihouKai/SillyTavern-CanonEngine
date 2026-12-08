@@ -38508,7 +38508,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.56.1";
+var ENGINE_RELEASE = "1.57.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -46501,12 +46501,13 @@ ${lines.join("\n")}`;
     c.integration ||= { since: ENGINE_RELEASE };
     const prev = this.playerProfile();
     const persona = this.persona();
-    const { profile: profile2, runtimeEntities } = await this.readProfile(persona, prev && prev.profile.personaName === persona.name ? prev.profile : null, void 0, "identity");
+    const { profile: profile2, runtimeEntities, also } = await this.readProfile(persona, prev && prev.profile.personaName === persona.name ? prev.profile : null, void 0, "identity");
     const last2 = this.host.readTranscript().filter((e) => e.role !== "system").slice(-1)[0];
     const rev = (prev?.rev || 0) + 1;
     c.playerProfiles = [...c.playerProfiles || [], { rev, afterMessageId: last2 ? last2.messageId : null, profile: profile2, createdAt: this.host.now() }];
     const tick = this.current?.replay.state.clock.lo ?? c.binding.startTick;
     c.manualRecords = [...c.manualRecords || [], { afterMessageId: last2 ? last2.messageId : null, record: seedRecord(profile2, runtimeEntities, tick, rev, prev?.profile || null), at: this.host.now() }];
+    await this.readAlso(persona, also, last2 ? last2.messageId : null, tick, void 0, "identity");
     delete c.personaKeptHash;
     delete c.integrationCache;
     c.configRevisions.push({ at: this.host.now(), summary: `player identity updated from the Persona "${persona.name}" (revision ${rev})` });
