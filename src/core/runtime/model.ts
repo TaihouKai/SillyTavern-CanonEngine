@@ -388,7 +388,7 @@ export type StructuredOpts = { signal?: AbortSignal; maxAttempts?: number; opera
 // order: what holds for the whole game first, then the large context that changes a little per turn, then what changes
 // with every call, and last the thing the call is about. Fields not listed keep their place in between.
 const STABLE_FIRST = ['persona', 'world', 'setting', 'public_identity', 'organizations', 'background_lore', 'hard_register', 'protected_hard_detailed',
-  'predicates', 'plan', 'plan_steps', 'due_hard', 'candidate_events', 'recognition_groups', 'player_voice', 'player_entity', 'player_character',
+  'predicates', 'plan', 'plan_steps', 'due_hard', 'candidate_events', 'recognition_groups', 'player_voice', 'player_entity', 'player_characters', 'player_character',
   'changes', 'retrieved_context', 'context', 'actual_world', 'entities', 'player'];
 const CHANGING_LAST = ['registry', 'occurrences', 'opportunities', 'engagement_context', 'engagement', 'recent_situation', 'recent_scene',
   'recent_contacts', 'offered_contact', 'canon_events_now', 'scene_grouping', 'chance_events_with_companion', 'grudges_now', 'staged_offscreen',

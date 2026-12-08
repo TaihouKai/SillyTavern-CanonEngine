@@ -22,7 +22,7 @@ import { checkProposal, copilotSystem, correctionRecord, COPILOT_GUIDE_EN, COPIL
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
-import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
+import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { buildPacket, DELIBERATION_TEXT, MIND_FIELDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { MAIN_FRAME, conversionText, frameName, localTime } from '../domain/frames';
@@ -36,7 +36,7 @@ import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromM
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { ManualRecord, PackRef } from './types';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
-import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
+import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
 import { ENGINE_RELEASE, STORAGE_VERSION } from './types';
 import { oocNote, splitOoc } from './ooc';
@@ -880,14 +880,15 @@ export class CanonEngine {
     // the people with the player character where the last reply ended: the message's words are most likely about them
     // (live: the reply's 「寸头混混」 was nobody the next message's 「那个寸头」 could be read as)
     const present = this.presentBefore(entry, index);
-    const extractPrompt = groups.length ? `${PROMPTS.extract_user}\n${EXTRACT_GROUPS_NOTE}` : PROMPTS.extract_user;
+    const extractPrompt = [PROMPTS.extract_user, groups.length ? EXTRACT_GROUPS_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
     const extractInput = {
       message: entry.text,
       ...(oocParts.length ? { ooc_parts: oocParts } : {}),
       persona,
       current_time: { label: formatTick(tick, origin), day: Math.floor(tick / 1440), minute: tick % 1440 },
       ...this.currentFrameInput(index, tick),
-      registry: this.registry(index, entry.text, [...(prof ? [prof.profile.playerId] : []), ...peopleOfNow(index), ...present]),
+      ...this.manyPcs(index),
+      registry: this.registry(index, entry.text, [...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...peopleOfNow(index), ...present]),
       occurrences: this.occurrenceCatalogue(index, entry.text),
       opportunities,
       ...(prof ? { engagement_context: this.engagementContext(index, prof.profile, tick) } : {}),
@@ -1483,14 +1484,14 @@ export class CanonEngine {
       playerScope: a.userEntry ? [this.ooc(a.userEntry.text).story] : [], plan: a.plan, forced: a.forced, stagedNotes: a.stagedNotes, opportunities: [], budgetChars: this.settings.budgetChars * 2, review: true,
       horizon: this.settings.horizonMinutes,
       // the reviewer needs the player's presence and decisions as required context (review mode drops optional parts)
-      presence: prof ? presenceSection(index, prof.profile, tick) : undefined,
+      presence: prof ? presenceSections(index, this.pcProfiles(index), tick) : undefined,
       perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
       decisions: decisionsSection(decisions) || undefined,
-      states: statesSection(index, uniq([...(prof ? [prof.profile.playerId] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
+      states: statesSection(index, uniq([...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
-    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : ''].filter(Boolean).join('\n');
+    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
@@ -1505,9 +1506,10 @@ export class CanonEngine {
       staged_offscreen: a.stagedNotes,
       due_hard: due.map((h) => ({ event_id: h.event.id, required_description: h.event.required_description, outcomes: h.event.outcomes, earliest: h.event.when.earliest, latest: h.event.when.latest })),
       plan_steps: (a.plan?.steps || []).filter((s) => s.status !== 'invalidated').map((s) => ({ step_id: s.step_id, action: s.action, actors: s.actors })),
-      registry: this.registry(index, a.text + ' ' + (a.userEntry?.text || ''), [...retrieval.entities.keys(), ...a.sceneSeeds, ...(prof ? [prof.profile.playerId] : []), ...(a.offered?.actors || []), ...fightNow(index.state).participants, ...grudgesNow(index.state).map((g) => g.holder), ...dangerSources(index.pack).filter((x) => index.entityKind(x) === 'place')], { notes: true }),
+      registry: this.registry(index, a.text + ' ' + (a.userEntry?.text || ''), [...retrieval.entities.keys(), ...a.sceneSeeds, ...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...(a.offered?.actors || []), ...fightNow(index.state).participants, ...grudgesNow(index.state).map((g) => g.holder), ...dangerSources(index.pack).filter((x) => index.entityKind(x) === 'place')], { notes: true }),
       reeval_reasons: a.reevalReasons || [],
       player_entity: prof ? { id: prof.profile.playerId, name: prof.profile.personaName } : null,
+      ...this.manyPcs(index),
       grudges_now: grudgesForReview(index),
       engagement: decisions,
       ...(a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact })) } : {}),
@@ -1552,9 +1554,9 @@ export class CanonEngine {
     const gate = runGate({
       pack, index, text: a.text, userText: a.userEntry?.text || '', userSource: a.userEntry ? { messageId: a.userEntry.messageId, contentHash: a.userEntry.contentHash } : null,
       evaluation, retrieval, claims, plan: a.plan, clockTick: tick, stagedHard: a.stagedHard || new Map(), mode: a.mode, forced: a.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: eng.binding(tick).length + eng.answers(tick).length, hasOoc: this.ooc(a.userEntry?.text).ooc.length > 0,
-      playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
+      playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
-      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null }, names, accept: !!a.accept,
+      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept,
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -1913,7 +1915,7 @@ export class CanonEngine {
           plan: leapTo ? null : plan, forced: planInfo.forced, stagedNotes: [] as string[], opportunities: opps.map((o) => `${o.title} (${o.when}): ${o.hook}`), focus: legacy ? this.focusLines(index, clock) : [], budgetChars: this.settings.budgetChars, horizon: this.settings.horizonMinutes,
           timeJumpTo: leapTo ? null : jumpTo,
           leap: lp?.section,
-          presence: prof ? presenceSection(rIndex, prof.profile, cp) : undefined,
+          presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) : undefined,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
           present: prevGmInterp?.present || (horaeSceneIds.length ? horaeSceneIds : undefined),
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
@@ -1929,7 +1931,7 @@ export class CanonEngine {
           worldLore: this.worldLoreSection(),
           minds: undefined as string | undefined,
           combat: undefined as string | undefined,
-          states: statesSection(rIndex, uniq([...(prof ? [prof.profile.playerId] : []), ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || undefined,
+          states: statesSection(rIndex, uniq([...(prof ? [prof.profile.playerId, ...rIndex.playerIds.slice(1)] : []), ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || undefined,
         };
         // 战斗分析 (combat/turn.ts): a fight under way is judged before the reply and the GM writes the ruling
         const turnCombat = await combatBeforeReply(rIndex, !leapTo && !continuing, async () => {
@@ -2022,7 +2024,7 @@ export class CanonEngine {
               pack, index: stagedIndex, text: candidate, userText: userEntry?.text || '', userSource: userEntry ? { messageId: userEntry.messageId, contentHash: userEntry.contentHash } : null,
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
-              hostility: { due: hostile, playerId: prof?.profile.playerId || null }, names: review.names, accept: !!turn?.accept,
+              hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept,
             });
             this.checkFences(fences, excludeLast);
           }
@@ -2685,8 +2687,27 @@ export class CanonEngine {
 
   /** The profile in effect for new turns (the latest revision), or null. */
   playerProfile(): ProfileRevision | null {
-    const revs = this.campaign()?.playerProfiles;
-    return revs?.length ? revs.reduce((a, b) => (b.rev > a.rev ? b : a)) : null;
+    const revs = (this.campaign()?.playerProfiles || []).filter((r) => !r.who);
+    return revs.length ? revs.reduce((a, b) => (b.rev > a.rev ? b : a)) : null;
+  }
+
+  /** The profiles of the player characters who are in the world of this index, the lead first. */
+  private pcProfiles(index: WorldIndex): PlayerProfile[] {
+    return this.protagonists().filter((r, i) => i === 0 || index.playerIds.includes(r.profile.playerId)).map((r) => r.profile);
+  }
+  /** Several player characters: the list the review tasks get (nothing with one). */
+  private manyPcs(index: WorldIndex): { player_characters?: string[] } {
+    if (index.playerIds.length < 2) return {};
+    const by = new Map(this.protagonists().map((r) => [r.profile.playerId, r]));
+    return { player_characters: index.playerIds.map((id) => `${id} | ${index.entityName(id)} | ${by.get(id)?.controller || 'the player'}`) };
+  }
+
+  /** Every player character of this game, the lead first: the latest profile of each. */
+  protagonists(): ProfileRevision[] {
+    const lead = this.playerProfile();
+    const others = new Map<string, ProfileRevision>();
+    for (const r of this.campaign()?.playerProfiles || []) if (r.who && (!others.has(r.who) || r.rev > others.get(r.who)!.rev)) others.set(r.who, r);
+    return [...(lead ? [lead] : []), ...others.values()];
   }
 
   /** New chats: read the Persona before the first turn and seed the player into the world. Afterwards, a changed
@@ -2707,8 +2728,10 @@ export class CanonEngine {
       await this.checkWorld(signal, operationId);
       await this.flushMemo();
       await this.host.save();
+      await this.ensureOthers(signal, operationId);
       return;
     }
+    await this.ensureOthers(signal, operationId);
     const h = personaHash(persona);
     if (!samePersona(latest.profile.personaHash, persona) && !samePersona(c.personaKeptHash, persona) && this.personaNoticeHash !== h) {
       this.personaNoticeHash = h;
@@ -2717,9 +2740,32 @@ export class CanonEngine {
     }
   }
   private personaNoticeHash = '';
+
+  /** Several player characters (HostPort.personas): each of the others is read once, when first seen, and enters the
+   *  world like the lead (its own entity, its own seed), from after the last message there is. */
+  private async ensureOthers(signal: AbortSignal | undefined, operationId: string): Promise<void> {
+    const c = this.campaign()!;
+    const all = this.host.personas?.() || [];
+    for (const p of all.slice(1)) {
+      const who = String(p.key || '').trim();
+      if (!who || (!p.name && !p.description) || (c.playerProfiles || []).some((r) => r.who === who)) continue;
+      this.setStatus('planning', 'Reading the Persona…');
+      const { profile, runtimeEntities } = await this.readProfile(p, null, signal, operationId);
+      // in the world from before the message being answered (the player's message may already speak of them)
+      const msgs = this.host.readTranscript().filter((e) => e.role !== 'system');
+      const last = msgs[msgs.length - 1]?.role === 'user' ? msgs[msgs.length - 2] : msgs[msgs.length - 1];
+      const anchor = last ? last.messageId : null;
+      c.playerProfiles = [...(c.playerProfiles || []), { rev: 1, afterMessageId: anchor, profile, createdAt: this.host.now(), who, ...(p.controller ? { controller: p.controller } : {}) }];
+      const tick = this.current?.replay.state.clock.lo ?? c.binding.startTick;
+      c.manualRecords = [...(c.manualRecords || []), { afterMessageId: anchor, record: seedRecord(profile, runtimeEntities, tick, 1, null, who), at: this.host.now() }];
+      c.configRevisions.push({ at: this.host.now(), summary: `player character "${p.name}" (${who}) read from its Persona` });
+      await this.flushMemo();
+      await this.host.save();
+    }
+  }
   /** The lorebook entries given with the last Persona read (titles; for the panel and tests). */
   lastProfileLore: string[] = [];
-  private persona() { return this.host.persona(); }
+  private persona() { return this.host.personas?.()[0] || this.host.persona(); }
 
   /** Whether the active Persona differs from this game's player profile (for the panel). */
   personaChanged(): boolean {

@@ -1,6 +1,6 @@
 // Actual-history retrieval (causal OR mentioned) and independent entity/scene state queries.
 // Lookups never traverse the Hard graph and never depend on anchor relevance.
-import type { AddressChange, FactValue, Id, Occurrence, RelationChange, RelationStage, RelationView, StoryTime } from './types';
+import type { AddressChange, FactValue, Id, LedgerRecord, Occurrence, RelationChange, RelationStage, RelationView, StoryTime } from './types';
 import type { LoadedPack } from './pack';
 import type { World } from './world';
 import { normalizeName, pairKey } from './pack';
@@ -147,8 +147,12 @@ export class WorldIndex {
   private docTokens = new Map<string, Map<string, number>>();
   private df = new Map<string, number>();
   private runtimeAlias = new Map<string, Id[]>();
-  /** The player character (the latest Persona read's), or null before one. */
+  /** The player character (the latest Persona read's), or null before one. With several player characters: the lead. */
   readonly playerId: Id | null;
+  /** Every player character, the lead first. */
+  readonly playerIds: Id[];
+  /** Whether this is a player character. */
+  isPlayer(id: Id | null | undefined): boolean { return !!id && this.playerIds.includes(id); }
   private names: { now: Map<string, NameNow>; denied: Map<string, NameDenied> };
 
   constructor(world: World, state: WorldState) {
@@ -163,8 +167,14 @@ export class WorldIndex {
         this.runtimeAlias.set(k, [...(this.runtimeAlias.get(k) || []), re.id]);
       }
     }
-    const seed = [...state.records].reverse().find((r) => r.kind === 'persona_seed' && (r.runtimeEntities || []).some((e) => e.id.startsWith(PLAYER_PREFIX)));
-    this.playerId = seed ? seed.runtimeEntities!.find((e) => e.id.startsWith(PLAYER_PREFIX))!.id : null;
+    const seeds = [...state.records].reverse().filter((r) => r.kind === 'persona_seed' && (r.runtimeEntities || []).some((e) => e.id.startsWith(PLAYER_PREFIX)));
+    const pc = (r: LedgerRecord) => r.runtimeEntities!.find((e) => e.id.startsWith(PLAYER_PREFIX))!.id;
+    const seed = seeds.find((r) => !r.protagonist);
+    this.playerId = seed ? pc(seed) : null;
+    // the other player characters: the latest seed of each key
+    const others = new Map<string, Id>();
+    for (const r of seeds) if (r.protagonist && !others.has(r.protagonist)) others.set(r.protagonist, pc(r));
+    this.playerIds = [...(this.playerId ? [this.playerId] : []), ...[...others.values()].reverse().filter((id) => id !== this.playerId)];
     this.names = namesAt(this.namedOnly(), state.clock.lo);
   }
 

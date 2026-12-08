@@ -319,7 +319,9 @@ export interface PlayerProfile {
   notes: string[];
 }
 
-export interface ProfileRevision { rev: number; afterMessageId: string | null; profile: PlayerProfile; createdAt: number }
+/** who: the key of the player character this is, when it is not the lead (several player characters: one line of
+ *  revisions each). */
+export interface ProfileRevision { rev: number; afterMessageId: string | null; profile: PlayerProfile; createdAt: number; who?: string; /** who controls this player character, when the host says */ controller?: string }
 
 export interface Opportunity {
   id: string;

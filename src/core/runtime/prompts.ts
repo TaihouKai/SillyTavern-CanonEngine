@@ -325,6 +325,9 @@ export function gmRulesFor(v: import('./voice').PlayerVoice, leap = false): stri
 }
 
 /** evaluate, when someone with the player has a canon event coming without warning (chance_events_with_companion). */
+/** Added to the review prompts when the game has more than one player character. */
+export const MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, say which by their id: player_knowers[].player (whom it is known about), grudges[].target and grudges_ended[].target (whom it is held against); left out, it is taken to be the lead.`;
+
 export const EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them — even with its people unnamed or described only by looks, a little before its listed time, or in another place — record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking 佐天 how to use her new phone was 索绮特's encounter, recorded as an unrelated beat.`;
 
 /** evaluate, for a time leap reply (time_leap). */

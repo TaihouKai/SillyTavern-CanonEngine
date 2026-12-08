@@ -396,6 +396,8 @@ export interface LedgerRecord {
   /** A correction of the records the player asked for (copilot): its id (one correction is undone whole), the wish
    *  and the statement of what is true. */
   correction?: { id: string; wish: string; statement: string };
+  /** kind persona_seed: the key of the player character it seeds, when that is not the lead. */
+  protagonist?: string;
   /** Runtime entity definitions created by this record. */
   runtimeEntities?: RuntimeEntity[];
   /** Plan step ids enacted by this record. */

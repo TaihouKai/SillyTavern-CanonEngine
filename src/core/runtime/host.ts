@@ -38,7 +38,10 @@ export interface PublishRequest {
 /** The player's own description of their character. alt: another reading of the same Persona the host may give (so a
  *  game read one way is not taken for a changed Persona after a host setting changes it). source: the host's label for
  *  where the text came from (SillyTavern: the standard Persona, or Persona Library's core text). */
-export interface Persona { name: string; description: string; alt?: string; source?: 'standard_persona' | 'persona_core' }
+export interface Persona { name: string; description: string; alt?: string; source?: 'standard_persona' | 'persona_core';
+  /** Several player characters (HostPort.personas): a stable id of this one, and who controls it (default: the one
+   *  player). The first Persona is the lead's and needs no key. */
+  key?: string; controller?: string }
 
 /** Lore entries the host keeps (SillyTavern: World Info lorebooks), read as background for the Persona and checked
  *  against this game's world. */
@@ -81,6 +84,9 @@ export interface HostPort {
   settle?(): Promise<void>;
   /** The active Persona, as the host reads it. */
   persona(): Persona;
+  /** Several player characters: one Persona each, the lead's first (each of the others with a key). Without it the
+   *  game has the one of persona(). */
+  personas?(): Persona[];
   /** Lore entries active in this conversation, when the host has any. */
   lore?: LorePort;
   sceneTracker: SceneTrackerPort | null;

@@ -284,7 +284,11 @@ function natureOf(n: ProfileOut['nature']): { nature?: PlayerNature } {
  *  and as their leader when the Persona says so (the Persona decides over the pack's leader). One they are about to
  *  join or have left is not joined: play does that. A later revision first takes the previous player out of what the
  *  new Persona no longer makes them a member of. */
-export function seedRecord(profile: PlayerProfile, runtimeEntities: RuntimeEntity[], tick: number, rev: number, prev: PlayerProfile | null = null): RecordDraft {
+export function seedRecord(profile: PlayerProfile, runtimeEntities: RuntimeEntity[], tick: number, rev: number, prev: PlayerProfile | null = null, who?: string): RecordDraft {
+  const rec = seedRecordOf(profile, runtimeEntities, tick, rev, prev);
+  return who ? { ...rec, protagonist: who } : rec;
+}
+function seedRecordOf(profile: PlayerProfile, runtimeEntities: RuntimeEntity[], tick: number, rev: number, prev: PlayerProfile | null): RecordDraft {
   const deltas: FactDelta[] = [];
   const memberOf = (p: PlayerProfile) => p.affiliations.filter((a) => a.status === 'member');
   for (const a of prev ? memberOf(prev) : []) {
@@ -354,6 +358,8 @@ export function playedProfile(index: WorldIndex, profile: PlayerProfile): Player
   const rank = { exists: 0, identity: 1, secrets: 2 } as const;
   let knowers = profile.knowers.map((k) => ({ ...k }));
   for (const t of index.state.ties) {
+    // several player characters: a tie is about one of them (one recorded without a subject: the lead)
+    if ((t.subject ?? index.playerId ?? me) !== me) continue;
     const i = knowers.findIndex((k) => same(k.entityId, k.who, t));
     if (t.removed) { if (i >= 0) knowers.splice(i, 1); continue; }
     const change = (startText: string | null, prev?: TieChange): TieChange => ({ since: t.tick, by: t.source, start: prev ? prev.start : startText, quote: t.quote });
@@ -1037,6 +1043,20 @@ const READ_PLAYER = aspectReader(['abilities'] as const);
 /** What the player character can do, one line each (name: gist). */
 export function playerAbilities(index: WorldIndex, playerId: Id): string[] {
   return READ_PLAYER(index, playerId).abilities.map((a) => `${a.name}: ${a.gist}`.slice(0, 200));
+}
+
+/** Several player characters: the lead's section as it is, then each of the others' under a heading of its own,
+ *  after a note that the rules about "the player character" hold for each. */
+export function presenceSections(index: WorldIndex, profiles: PlayerProfile[], tick: number): string {
+  const [lead, ...others] = profiles;
+  if (!others.length) return presenceSection(index, lead, tick);
+  const head = `PLAYER CHARACTERS: this game has ${profiles.length} player characters: ${profiles.map((p) => `${p.personaName} [${p.playerId}]`).join(', ')}. Everything said of "the player character" — in these sections and in the rules — holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one has seen or been told (what one learns, the others do not know until told in the story). They are separate people of the world, to each other and to everyone else; each is met, known and treated by what the world knows of that one.`;
+  const rest = others.map((p) => {
+    const text = presenceSection(index, p, tick);
+    const cut = text.indexOf(String.fromCharCode(10));
+    return `PLAYER IN THIS WORLD — ${p.personaName} (another player character; read like the section above):` + (cut >= 0 ? text.slice(cut) : '');
+  });
+  return [head, presenceSection(index, lead, tick), ...rest].join(String.fromCharCode(10, 10));
 }
 
 export function presenceSection(index: WorldIndex, profile: PlayerProfile, tick: number): string {

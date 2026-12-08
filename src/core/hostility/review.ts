@@ -12,8 +12,9 @@ import type { HostileDue } from './turn';
 
 /** The review's part (evaluate): grudges taken up and settled in this reply. */
 export interface HostilityEvalOut {
-  grudges?: { who: string; why: string; quote: string; comes?: { day: number; minute: number } | null }[];
-  grudges_ended?: { who: string; quote: string }[];
+  /** target: with several player characters, the one it is held against (default: the lead) */
+  grudges?: { who: string; why: string; quote: string; comes?: { day: number; minute: number } | null; target?: string }[];
+  grudges_ended?: { who: string; quote: string; target?: string }[];
   /** where the player character is at the end, most specific first */
   player_places?: string[];
   /** who comes at the player character in this reply (to hurt, rob, corner, threaten) */
@@ -21,11 +22,12 @@ export interface HostilityEvalOut {
 }
 
 /** What the review of this reply needs: what was due in it. */
-export interface HostilityReview { due: HostileDue | null; playerId: Id | null }
+export interface HostilityReview { due: HostileDue | null; playerId: Id | null; /** every player character, the lead first (several) */ playerIds?: Id[] }
 
 /** The grudges in force, as the reviewer gets them (to end one the reply settles, or not take one up twice). */
 export function grudgesForReview(index: WorldIndex): { who: string; why: string }[] {
-  return grudgesNow(index.state).map((g) => ({ who: `${g.holder} | ${index.entityName(g.holder)}`, why: g.why }));
+  const many = index.playerIds.length > 1;
+  return grudgesNow(index.state).map((g) => ({ who: `${g.holder} | ${index.entityName(g.holder)}`, why: g.why, ...(many ? { target: index.entityName(g.target ?? index.playerId!) } : {}) }));
 }
 
 /** When someone comes who gave no time: the next evening (18:00) at least six hours away. */
@@ -43,32 +45,43 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
   const violations: string[] = [], warnings: string[] = [];
   const st = a.index.state;
   const tick = a.sceneEnd.lo;
-  const open = new Map(grudgesNow(st, tick).map((g) => [g.holder, g]));
+  // several player characters: a grudge is against one of them (one recorded without a target: the lead)
+  const pcs = h.playerIds?.length ? h.playerIds : h.playerId ? [h.playerId] : [];
+  const many = pcs.length > 1;
+  const isPC = (id: Id) => pcs.includes(id);
+  const key = (holder: Id, target?: Id | null) => (many ? `${holder}|${target ?? h.playerId}` : holder);
+  const targetOf = (x?: string): Id => { const t = x ? a.resolve(String(x).trim()) : null; return t && isPC(t) ? t : h.playerId!; };
+  const to = (target?: Id | null) => (many ? { target: target ?? h.playerId! } : {});
+  const pc = (target?: Id | null) => (many ? `${name(target ?? h.playerId!)} (a player character)` : 'the player character');
+  const open = new Map(grudgesNow(st, tick).map((g) => [key(g.holder, g.target), g]));
   const shown = (q: string) => !!q && (quoteInText(q, a.text) || quoteInText(q, a.userText));
   const changes: GrudgeChange[] = [];
   const name = (id: Id) => a.index.entityName(id);
 
   // a fight with the holder begins (the player's message or this reply): the grudge is acted on
   const fought = new Set<Id>([...(fightNow(st).ongoing ? fightNow(st).participants : []), ...a.records.flatMap((r) => (r.fight?.ongoing ? r.fight.participants : []))]);
-  for (const g of open.values()) if (fought.has(g.holder)) changes.push({ holder: g.holder, why: g.why, quote: g.quote, comes: g.comes, ended: 'avenged', source: 'play' });
-  const acted = new Set(changes.map((c) => c.holder));
+  for (const g of open.values()) if (fought.has(g.holder) && (!many || fought.has(g.target ?? h.playerId!))) changes.push({ holder: g.holder, ...to(g.target), why: g.why, quote: g.quote, comes: g.comes, ended: 'avenged', source: 'play' });
+  const acted = new Set(changes.map((c) => key(c.holder, c.target)));
 
   for (const x of ev.grudges || []) {
     const who = a.resolve(String(x.who || '').trim());
     const quote = String(x.quote || '').trim();
-    if (!who || who === h.playerId || !a.isPerson(who)) { warnings.push(`grudge of "${x.who}" left out: not a known person`); continue; }
+    if (!who || isPC(who) || !a.isPerson(who)) { warnings.push(`grudge of "${x.who}" left out: not a known person`); continue; }
+    const k = key(who, many ? targetOf(x.target) : null);
     if (!shown(quote)) { warnings.push(`grudge of ${name(who)} left out: its words are not in the reply or the player's message`); continue; }
-    if (acted.has(who)) continue;
+    if (acted.has(k)) continue;
     const at = x.comes && Number.isFinite(x.comes.day) && Number.isFinite(x.comes.minute) ? Math.max(tick, Math.round(x.comes.day) * 1440 + Math.round(x.comes.minute)) : null;
-    if (open.has(who) && at === null) continue;   // already holds one; nothing new about when
-    changes.push({ holder: who, why: String(x.why || '').trim().slice(0, 200) || open.get(who)?.why || '', quote: quote.slice(0, 300), comes: at ?? defaultComes(tick), source: 'play' });
+    if (open.has(k) && at === null) continue;   // already holds one; nothing new about when
+    changes.push({ holder: who, ...(many ? { target: targetOf(x.target) } : {}), why: String(x.why || '').trim().slice(0, 200) || open.get(k)?.why || '', quote: quote.slice(0, 300), comes: at ?? defaultComes(tick), source: 'play' });
   }
   for (const x of ev.grudges_ended || []) {
     const who = a.resolve(String(x.who || '').trim());
-    const g = who ? open.get(who) : undefined;
-    if (!g || acted.has(g.holder)) continue;
+    // (several player characters and none named: the one grudge this holder has, if it is one)
+    const theirs = who ? [...open.values()].filter((o) => o.holder === who) : [];
+    const g = who ? (many && !x.target && theirs.length === 1 ? theirs[0] : open.get(key(who, many ? targetOf(x.target) : null))) : undefined;
+    if (!g || acted.has(key(g.holder, g.target))) continue;
     if (!shown(String(x.quote || '').trim())) { warnings.push(`the end of ${name(g.holder)}'s grudge left out: its words are not in the reply`); continue; }
-    changes.push({ holder: g.holder, why: g.why, quote: g.quote, comes: g.comes, ended: 'reconciled', source: 'play' });
+    changes.push({ holder: g.holder, ...to(g.target), why: g.why, quote: g.quote, comes: g.comes, ended: 'reconciled', source: 'play' });
   }
 
   // what was due came: a fight with them begins. The reply was told to stop where the attack begins, so when they come
@@ -80,18 +93,18 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
   if (h.due && a.draft) {
     // who came at the player: the review's attackers and the people of a hostile contact (live: two thugs blocked the
     // player and one reached for her; the review gave neither a fight nor a hostile contact)
-    const attackers = uniq([...(ev.attackers || []).map((x) => a.resolve(String(x || '').trim())), ...a.records.filter((r) => r.contact && r.contact.contactKind === 'hostile').flatMap((r) => r.contact!.actors)].filter((x): x is Id => !!x && x !== h.playerId && a.isPerson(x)));
+    const attackers = uniq([...(ev.attackers || []).map((x) => a.resolve(String(x || '').trim())), ...a.records.filter((r) => r.contact && r.contact.contactKind === 'hostile').flatMap((r) => r.contact!.actors)].filter((x): x is Id => !!x && !isPC(x) && a.isPerson(x)));
     const started = a.records.some((r) => r.fight?.ongoing);
-    const begin = (people: Id[], why: string) => {
-      if (!started && h.playerId) fight = { ongoing: true, participants: uniq([h.playerId, ...people]).filter((x) => x === h.playerId || a.isPerson(x)), source: 'engine', why };
+    const begin = (people: Id[], why: string, at: Id | null = h.playerId) => {
+      if (!started && at) fight = { ongoing: true, participants: uniq([at, ...people]).filter((x) => x === at || a.isPerson(x)), source: 'engine', why };
     };
     if (h.due.kind === 'grudge') {
       const g = h.due.grudge;
       if (fought.has(g.holder)) { /* recorded above */ }
       else if (attackers.includes(g.holder)) {
-        begin(attackers, `${name(g.holder)} comes for the player (grudge: ${g.why})`);
-        changes.push({ holder: g.holder, why: g.why, quote: g.quote, comes: g.comes, ended: 'avenged', source: 'play' });
-      } else violations.push(`${name(g.holder)} holds a grudge against the player character (${g.why}) and comes for them in this reply, but the reply does not show it. Bring them in where the player character is — waiting on the way, at a door, catching up in the street — and stop where the attack begins; leave what the player character does to the player.`);
+        begin(attackers, `${name(g.holder)} comes for ${many ? name(g.target ?? h.playerId!) : 'the player'} (grudge: ${g.why})`, g.target ?? h.playerId);
+        changes.push({ holder: g.holder, ...to(g.target), why: g.why, quote: g.quote, comes: g.comes, ended: 'avenged', source: 'play' });
+      } else violations.push(`${name(g.holder)} holds a grudge against ${pc(g.target)} (${g.why}) and comes for them in this reply, but the reply does not show it. Bring them in where the player character is — waiting on the way, at a door, catching up in the street — and stop where the attack begins; leave what the player character does to the player.`);
     } else {
       if (started || attackers.length) {
         danger = { node: h.due.node.id, place: h.due.from };
@@ -101,15 +114,15 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
   }
   const records: RecordDraft[] = [];
   if (changes.length || danger || fight) {
-    const summary = [...changes.map((c) => `${name(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : 'grudge against the player'}`), ...(danger ? [`danger: ${a.index.pack.combat.nodes.get(danger.node)?.name || danger.node}`] : []), ...(fight ? ['a fight begins'] : [])].join('; ');
+    const summary = [...changes.map((c) => `${name(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : many ? `grudge against ${name(c.target!)}` : 'grudge against the player'}`), ...(danger ? [`danger: ${a.index.pack.combat.nodes.get(danger.node)?.name || danger.node}`] : []), ...(fight ? ['a fight begins'] : [])].join('; ');
     records.push(hostilityRecord(a.sceneEnd, [], summary, { grudges: uniqChanges(changes), ...(danger ? { danger } : {}), ...(fight && fight.participants.length >= 2 ? { fight } : {}) }));
   }
   return { records, violations, warnings };
 }
 
-/** One change per holder (the last). */
+/** One change per holder and target (the last). */
 function uniqChanges(list: GrudgeChange[]): GrudgeChange[] {
-  const by = new Map<Id, GrudgeChange>();
-  for (const c of list) by.set(c.holder, c);
+  const by = new Map<string, GrudgeChange>();
+  for (const c of list) by.set(`${c.holder}|${c.target ?? ''}`, c);
   return uniq([...by.values()]);
 }

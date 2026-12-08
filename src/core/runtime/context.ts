@@ -346,7 +346,10 @@ const READ = aspectReader(['nature', 'mind'] as const);
 function natureSection(index: WorldIndex, retrieval: Retrieval, perception?: PacketInput['perception']): string {
   const rank = (t: Set<string>) => (t.has('scene') ? 0 : t.has('mentioned') ? 1 : 2);
   const player = perception?.player;
-  const ids = [...(player ? [player] : []), ...[...retrieval.entities].filter(([id, t]) => id !== player && rank(t) < 2 && index.entityKind(id) === 'person')
+  // several player characters: each is read as one
+  const isP = (id: string) => id === player || (!!player && index.playerIds.includes(id));
+  const others = player ? index.playerIds.filter((id) => id !== player) : [];
+  const ids = [...(player ? [player, ...others] : []), ...[...retrieval.entities].filter(([id, t]) => !isP(id) && rank(t) < 2 && index.entityKind(id) === 'person')
     .sort((a, b) => rank(a[1]) - rank(b[1])).map(([id]) => id)];
   const people = ids.map((id) => ({ id, now: READ(index, id).nature })).filter((p) => p.now).slice(0, NATURE_MAX);
   if (!people.length) return '';
@@ -355,9 +358,9 @@ function natureSection(index: WorldIndex, retrieval: Retrieval, perception?: Pac
     const v = now!.version;
     const parts = (['habits', 'uses', 'others', 'limits'] as const).filter((k) => v[k]?.trim()).map((k) => `${k}: ${v[k].trim()}`);
     if (v.perceives?.kinds.length) parts.push(`perceives: ${v.perceives.kinds.map((k) => PERCEIVE_TEXT[k]).join(', ')}${v.perceives.how ? ` (${v.perceives.how})` : ''}`);
-    return `- ${index.entityName(id)} [${id}]${id === player ? ` (the player character: ${PC_NATURE})` : ''}: ${parts.join(' | ')}`;
-  }).join('\n') + perceptionRule(people.filter((p) => p.id !== player && perceives(p)).map((p) => index.entityName(p.id)), perception)
-    + (people.some((p) => p.id === player && perceives(p)) ? `\n${PC_PERCEIVES}` : '');
+    return `- ${index.entityName(id)} [${id}]${isP(id) ? ` (${id === player ? 'the' : 'a'} player character: ${PC_NATURE})` : ''}: ${parts.join(' | ')}`;
+  }).join('\n') + perceptionRule(people.filter((p) => !isP(p.id) && perceives(p)).map((p) => index.entityName(p.id)), perception)
+    + (people.some((p) => isP(p.id) && perceives(p)) ? `\n${PC_PERCEIVES}` : '');
 }
 const PC_NATURE = 'signs that show by themselves may be written like a reaction; a deliberate use only as the player-character rules allow';
 /** The player character's own power that perceives reaches other people's secrets as anyone's does. */

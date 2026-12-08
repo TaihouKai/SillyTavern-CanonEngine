@@ -110,6 +110,8 @@ export interface GateInput {
   forced: boolean;
   /** Narrative integration: the player character's entity and the suggestion offered to the GM this turn. */
   playerId?: Id | null;
+  /** Every player character, the lead first (several player characters). */
+  playerIds?: Id[];
   /** The player's Persona name (the analysis may name the player character by it). */
   personaName?: string;
   offered?: Opportunity | null;
@@ -204,6 +206,8 @@ export function runGate(g: GateInput): GateResult {
   const { pack, index, text, evaluation: ev } = g;
   const violations: string[] = [];
   const warnings: string[] = [];
+  const pcs: Id[] = g.playerIds?.length ? g.playerIds : g.playerId ? [g.playerId] : [];
+  const isPC = (id: Id | null | undefined) => !!id && pcs.includes(id);
   const records: RecordDraft[] = [];
   const hasQuote = (q?: string | null) => !!q && quoteInText(q, text);
   // live (DeepSeek): the model's own reasoning written into the reply, opened by its thinking marker and never closed,
@@ -248,7 +252,7 @@ export function runGate(g: GateInput): GateResult {
       // (not an object that changes hands in this reply: someone taking it is not who held it)
       const moving = new Set((ev.transitions || []).filter((t) => t.predicate === 'holder').map((t) => index.whoOne(t.entity_id) || String(t.entity_id)));
       const by = uniq(index.scanEntities(words).filter((m) => index.entityKind(m.id) === 'object' && !moving.has(m.id)).map((m) => holderOf(pack, index.state, m.id))
-        .filter((h): h is Id => !!h && h !== g.playerId && index.entityKind(h) === 'person'));
+        .filter((h): h is Id => !!h && !isPC(h) && index.entityKind(h) === 'person'));
       const plain = normalizeName(text);
       if (by.length === 1 && !index.allNames(by[0]).some((n) => normalizeName(n).length >= 2 && plain.includes(normalizeName(n)))) {
         refToId.set(ne.ref, by[0]);
@@ -733,9 +737,9 @@ export function runGate(g: GateInput): GateResult {
       // player_actions (checked above) or at least names the player character; evidence that does neither is
       // someone else's line.
       if (!act && v.quote && g.playerId) {
-        const names = uniq(g.index.allNames(g.playerId).flatMap((n) => [n, ...n.split(/[·・\s]/)]).filter((n) => n.length >= 2));
+        const names = uniq(pcs.flatMap((p) => g.index.allNames(p)).flatMap((n) => [n, ...n.split(/[·・\s]/)]).filter((n) => n.length >= 2));
         // (by a name, or by words the story uses for them: 称呼)
-        if (names.length && !names.some((n) => v.quote!.includes(n)) && !g.index.scanEntities(v.quote).some((m) => m.id === g.playerId)) { warnings.push(`reviewer complaint about the player character ignored: its evidence is not something the player character does ("${v.quote.slice(0, 80)}"): ${v.detail.slice(0, 160)}`); continue; }
+        if (names.length && !names.some((n) => v.quote!.includes(n)) && !g.index.scanEntities(v.quote).some((m) => isPC(m.id))) { warnings.push(`reviewer complaint about the player character ignored: its evidence is not something the player character does ("${v.quote.slice(0, 80)}"): ${v.detail.slice(0, 160)}`); continue; }
       }
     }
     // a caricature is sent back once: a rewrite that still has it stands (the turn never fails over style)
@@ -781,7 +785,7 @@ export function runGate(g: GateInput): GateResult {
   // ---- contacts that reached the player (narrative integration) ---------------------------------------
   for (const k of ev.contacts || []) {
     if (!hasQuote(k.quote)) { warnings.push(`contact "${(k.quote || '').slice(0, 40)}" ignored: evidence not found in text`); continue; }
-    const actors = uniq((k.actors || []).map(resolveId).filter(Boolean) as Id[]).filter((a) => a !== g.playerId);
+    const actors = uniq((k.actors || []).map(resolveId).filter(Boolean) as Id[]).filter((a) => !isPC(a));
     let scopeKind = k.scope_kind, scopeRef = String(k.scope_ref || '').trim(), label = (k.scope_label || '').trim();
     if (scopeKind === 'event') { if (!pack.events.has(scopeRef)) { warnings.push(`contact "${k.quote.slice(0, 40)}": unknown event ${scopeRef}, kept as a storyline`); scopeKind = 'storyline'; label ||= scopeRef; } else label ||= pack.events.get(scopeRef)!.title; }
     else if (scopeKind === 'arc') { const a = pack.pack.arcs.find((x) => x.id === scopeRef); if (!a) { scopeKind = 'storyline'; label ||= scopeRef; } else label ||= a.title; }
@@ -832,7 +836,7 @@ export function runGate(g: GateInput): GateResult {
     const out: typeof all = [];
     for (const f of all) {
       const where = `relation "${label}": form of address 「${f.term}」 (${name(f.by)} → ${name(f.to)}, ${f.use})`;
-      const isPlayer = f.by === g.playerId;
+      const isPlayer = isPC(f.by);
       if (f.use !== 'dropped' && !key(f.quote).includes(key(f.term))) { warnings.push(`${where} ignored: its quote does not have the term`); continue; }
       if (isPlayer ? !(said(f.term) || (f.use === 'dropped' && quoteInText(f.quote, g.userText || ''))) : !hasQuote(f.quote)) {
         warnings.push(`${where} ignored: ${isPlayer ? "the player's message does not have it (the player character's forms are the player's own words)" : 'its quote is not in the reply'}`);
@@ -903,7 +907,7 @@ export function runGate(g: GateInput): GateResult {
   if (g.combat) {
     // the people a canon event brings into this reply (one it must show, or one it shows), who are not in the fight
     const storyPeople = uniq([...(g.chanceCompanions || []).map((c) => c.eventId), ...ev.occurrences.map((o) => o.pack_event_id).filter((x): x is Id => !!x)]
-      .flatMap((e) => pack.events.get(e)?.entity_ids || [])).filter((id) => pack.entities.get(id)?.kind === 'person' && !g.combat!.fighters.includes(id) && id !== g.playerId);
+      .flatMap((e) => pack.events.get(e)?.entity_ids || [])).filter((id) => pack.entities.get(id)?.kind === 'person' && !g.combat!.fighters.includes(id) && !isPC(id));
     const cb = gateCombat(g.combat, ev, text, g.userText, (x) => relationRef(String(x)), sceneEnd, (w) => !!storyPeople.length && index.scanEntities(w).some((m) => storyPeople.includes(m.id)));
     records.push(...cb.records);
     violations.push(...cb.violations);
@@ -922,14 +926,16 @@ export function runGate(g: GateInput): GateResult {
       const name = String(t.who || '').trim();
       if (!name || !evidence(t.quote)) { warnings.push(`knower "${name || (t.quote || '').slice(0, 40)}" ignored: evidence not found in text`); continue; }
       const id = (t.existing_id ? resolveId(t.existing_id) : null) || resolveId(name);
-      if (id === g.playerId) continue;
+      if (isPC(id)) continue;
+      // several player characters: which of them it is about (default: the lead)
+      const subject = pcs.length > 1 ? (((t as { player?: string }).player ? resolveId(String((t as { player?: string }).player)) : null)) : null;
       const about = String(t.about || '').trim().slice(0, 400);
       if (!about && !t.level) continue;
       const label = (id && index.entityExists(id) ? index.entityName(id) : runtimeEntities.find((r) => r.id === id)?.name) || name;
       records.push({
         recordId: newId('rec'), kind: 'player_tie', storyTime: { ...sceneEnd }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
         visibility: { mode: 'public', knower_ids: [] }, summary: `Who knows: ${label} — ${about}`.slice(0, 300), evidenceKind: 'direct',
-        tie: { who: id, name: label, level: t.level || 'identity', about, quote: t.quote.slice(0, 300), source: 'play' },
+        tie: { who: id, name: label, level: t.level || 'identity', about, quote: t.quote.slice(0, 300), source: 'play', ...(pcs.length > 1 ? { subject: isPC(subject) ? subject! : g.playerId! } : {}) },
       });
     }
   }
@@ -962,7 +968,7 @@ export function runGate(g: GateInput): GateResult {
   if (!sceneFrame && !flashback && g.playerId && g.pack.frames.frames.size) {
     const fx = g.pack.frames;
     for (const o of ev.occurrences) {
-      if (o.backstory || !hasQuote(o.quote) || !o.actors.map(resolveId).includes(g.playerId)) continue;
+      if (o.backstory || !hasQuote(o.quote) || !o.actors.map(resolveId).some((x) => x === g.playerId)) continue;
       const fr = (o.locations || []).map(resolveId).map((l) => (!l ? null : fx.placeFrame.get(l) || (g.pack.entities.get(l)?.kind === 'place' ? MAIN_FRAME : null))).find(Boolean);
       if (fr) sceneFrame = fr;
     }

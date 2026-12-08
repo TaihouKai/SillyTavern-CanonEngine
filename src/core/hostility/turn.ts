@@ -58,7 +58,9 @@ const STOP = 'Bring it after what the player does in this reply, or interrupting
 export function hostileSection(index: WorldIndex, due: HostileDue, player: { name: string; looks: string }): string {
   if (due.kind === 'grudge') {
     const g = due.grudge;
-    return `HOSTILE — REQUIRED (someone with a grudge against the player character comes for them in THIS reply): ${index.entityName(g.holder)} — ${g.why}${g.quote ? ` («${g.quote}»)` : ''}. They come where the player character is, as they can: waiting on the way, at a door, catching up with them in the street; with the others they said they would bring. Keep them in character and as strong as they are. ${STOP}`;
+    // several player characters: which of them ("the player character" below is that one)
+    const at = index.playerIds.length > 1 ? ` — against ${index.entityName(g.target ?? index.playerId!)}, the player character meant in this section` : '';
+    return `HOSTILE — REQUIRED (someone with a grudge against the player character comes for them in THIS reply${at}): ${index.entityName(g.holder)} — ${g.why}${g.quote ? ` («${g.quote}»)` : ''}. They come where the player character is, as they can: waiting on the way, at a door, catching up with them in the street; with the others they said they would bring. Keep them in character and as strong as they are. ${STOP}`;
   }
   const n = due.node;
   return `DANGER HERE — REQUIRED (the setting's own danger at ${index.entityName(due.from)} at this hour reaches the player character in THIS reply): ${n.name}: ${n.text} Who comes is the kind of people it says — new people of that sort (describe them), not anyone already known — and they pick the player character for what they see: ${player.name}, ${player.looks}. ${STOP}`;
