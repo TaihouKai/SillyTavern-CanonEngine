@@ -16,6 +16,9 @@ export interface SourceEntry {
   role: 'user' | 'gm' | 'system';
   name: string;
   text: string;
+  /** Several player characters: the ones this player message is written for, by key ('' is the lead), when the host
+   *  says (an input box that picks the character). Without it the engine reads from the text whose acts it has. */
+  speaksFor?: string[];
 }
 
 export interface Intent { quote: string; summary: string }

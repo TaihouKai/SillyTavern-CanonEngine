@@ -55,7 +55,8 @@ export function fightFromMessage(out: FightOut | null | undefined, index: WorldI
   // everyone new_people brings in is in the fight, however participants calls them (live: the thugs of an ambush were
   // new people, and participants named them otherwise: no fight was recorded)
   people.push(...byName.values());
-  if (playerId && !people.includes(playerId) && people.length) people.unshift(playerId);
+  // (several player characters: when one of them is in it, the lead is not added for being the player)
+  if (playerId && !people.includes(playerId) && people.length && !people.some((p) => index.isPlayer(p))) people.unshift(playerId);
   let participants = uniq(people);
   if (out.state === 'continues' && now.ongoing) participants = uniq([...now.participants, ...participants]);
   if (participants.length < 2) { if (out.state === 'starts') warnings.push('fight: fewer than two sides known; no fight recorded'); return { records: [], warnings }; }

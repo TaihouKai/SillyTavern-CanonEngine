@@ -1,496 +1,517 @@
 {
- "type": "object",
- "properties": {
-  "player": {
-   "type": "object",
-   "properties": {
-    "name": {
-     "type": "string",
-     "maxLength": 200
-    },
-    "aliases": {
-     "type": "array",
-     "items": {
-      "type": "string",
-      "maxLength": 200
-     },
-     "maxItems": 10
-    },
-    "summary": {
-     "type": "string",
-     "maxLength": 1500
-    },
-    "public_identity": {
-     "type": "string",
-     "maxLength": 800
-    }
-   },
-   "required": [
-    "name",
-    "summary"
-   ],
-   "additionalProperties": false
-  },
-  "affiliations": {
-   "type": "array",
-   "maxItems": 12,
-   "items": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string",
-      "maxLength": 200
-     },
-     "existing_id": {
-      "type": [
-       "string",
-       "null"
+  "type": "object",
+  "properties": {
+    "player": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "maxItems": 10
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "public_identity": {
+          "type": "string",
+          "maxLength": 800
+        }
+      },
+      "required": [
+        "name",
+        "summary"
       ],
-      "maxLength": 200
-     },
-     "kind": {
-      "enum": [
-       "organization",
-       "other"
-      ]
-     },
-     "role": {
-      "type": "string",
-      "maxLength": 400
-     },
-     "status": {
-      "enum": [
-       "member",
-       "joining",
-       "former"
-      ]
-     },
-     "leads": {
-      "type": "boolean"
-     },
-     "members": {
+      "additionalProperties": false
+    },
+    "affiliations": {
       "type": "array",
-      "maxItems": 20,
+      "maxItems": 12,
       "items": {
-       "type": "string",
-       "maxLength": 200
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "existing_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "kind": {
+            "enum": [
+              "organization",
+              "other"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "status": {
+            "enum": [
+              "member",
+              "joining",
+              "former"
+            ]
+          },
+          "leads": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "secrecy": {
+            "enum": [
+              "public",
+              "restricted",
+              "secret"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 800
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "additionalProperties": false
       }
-     },
-     "secrecy": {
-      "enum": [
-       "public",
-       "restricted",
-       "secret"
-      ]
-     },
-     "description": {
-      "type": "string",
-      "maxLength": 800
-     }
     },
-    "required": [
-     "name",
-     "status"
-    ],
-    "additionalProperties": false
-   }
-  },
-  "places": {
-   "type": "array",
-   "maxItems": 12,
-   "items": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string",
-      "maxLength": 200
-     },
-     "existing_id": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "maxLength": 200
-     },
-     "use": {
-      "type": "string",
-      "maxLength": 400
-     },
-     "description": {
-      "type": "string",
-      "maxLength": 800
-     }
-    },
-    "required": [
-     "name"
-    ],
-    "additionalProperties": false
-   }
-  },
-  "resources": {
-   "type": "array",
-   "items": {
-    "type": "string",
-    "maxLength": 400
-   },
-   "maxItems": 20
-  },
-  "goals": {
-   "type": "array",
-   "items": {
-    "type": "string",
-    "maxLength": 400
-   },
-   "maxItems": 12
-  },
-  "relationships": {
-   "type": "array",
-   "maxItems": 30,
-   "items": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string",
-      "maxLength": 200
-     },
-     "existing_id": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "maxLength": 200
-     },
-     "relation": {
-      "type": "string",
-      "maxLength": 400
-     },
-     "basis": {
-      "enum": [
-       "persona_stated",
-       "implied"
-      ]
-     },
-     "they": {
-      "anyOf": [
-       {
+    "places": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
         "type": "object",
         "properties": {
-         "address": {
-          "type": [
-           "array",
-           "null"
-          ],
-          "items": {
-           "type": "object",
-           "properties": {
-            "term": {
-             "type": "string",
-             "maxLength": 60
-            },
-            "use": {
-             "enum": [
-              "always",
-              "usually",
-              "sometimes"
-             ]
-            },
-            "when": {
-             "type": "string",
-             "maxLength": 200
-            }
-           },
-           "required": [
-            "term",
-            "use"
-           ],
-           "additionalProperties": false
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "existing_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "use": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 800
           }
-         },
-         "sees": {
-          "type": [
-           "string",
-           "null"
-          ],
-          "maxLength": 400
-         }
         },
+        "required": [
+          "name"
+        ],
         "additionalProperties": false
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "player": {
-      "anyOf": [
-       {
-        "type": "object",
-        "properties": {
-         "address": {
-          "type": [
-           "array",
-           "null"
-          ],
-          "items": {
-           "type": "object",
-           "properties": {
-            "term": {
-             "type": "string",
-             "maxLength": 60
-            },
-            "use": {
-             "enum": [
-              "always",
-              "usually",
-              "sometimes"
-             ]
-            },
-            "when": {
-             "type": "string",
-             "maxLength": 200
-            }
-           },
-           "required": [
-            "term",
-            "use"
-           ],
-           "additionalProperties": false
-          }
-         },
-         "sees": {
-          "type": [
-           "string",
-           "null"
-          ],
-          "maxLength": 400
-         }
-        },
-        "additionalProperties": false
-       },
-       {
-        "type": "null"
-       }
-      ]
-     }
+      }
     },
-    "required": [
-     "name"
-    ],
-    "additionalProperties": false
-   }
-  },
-  "knowers": {
-   "type": "array",
-   "maxItems": 30,
-   "items": {
-    "type": "object",
-    "properties": {
-     "who": {
-      "type": "string",
-      "maxLength": 300
-     },
-     "existing_id": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "maxLength": 200
-     },
-     "level": {
-      "enum": [
-       "exists",
-       "identity",
-       "secrets"
-      ]
-     },
-     "about": {
-      "type": "string",
-      "maxLength": 400
-     },
-     "basis": {
-      "enum": [
-       "persona_stated",
-       "implied"
-      ]
-     },
-     "places": {
+    "resources": {
       "type": "array",
       "items": {
-       "type": "string",
-       "maxLength": 200
+        "type": "string",
+        "maxLength": 400
+      },
+      "maxItems": 20
+    },
+    "goals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 400
       },
       "maxItems": 12
-     }
     },
-    "required": [
-     "who",
-     "level",
-     "about",
-     "basis"
-    ],
-    "additionalProperties": false
-   }
-  },
-  "uncertain": {
-   "type": "array",
-   "items": {
-    "type": "string",
-    "maxLength": 400
-   },
-   "maxItems": 20
-  },
-  "roles": {
-   "type": "array",
-   "maxItems": 8,
-   "items": {
-    "type": "object",
-    "required": [
-     "role"
-    ],
-    "additionalProperties": false,
-    "properties": {
-     "role": {
-      "type": "string",
-      "maxLength": 200
-     },
-     "brings": {
+    "relationships": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "existing_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "relation": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "basis": {
+            "enum": [
+              "persona_stated",
+              "implied"
+            ]
+          },
+          "they": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "term": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "use": {
+                          "enum": [
+                            "always",
+                            "usually",
+                            "sometimes"
+                          ]
+                        },
+                        "when": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "term",
+                        "use"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "sees": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 400
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "player": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "term": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "use": {
+                          "enum": [
+                            "always",
+                            "usually",
+                            "sometimes"
+                          ]
+                        },
+                        "when": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "term",
+                        "use"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "sees": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 400
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "knowers": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "existing_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "level": {
+            "enum": [
+              "exists",
+              "identity",
+              "secrets"
+            ]
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "basis": {
+            "enum": [
+              "persona_stated",
+              "implied"
+            ]
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 12
+          }
+        },
+        "required": [
+          "who",
+          "level",
+          "about",
+          "basis"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uncertain": {
       "type": "array",
       "items": {
-       "type": "string",
-       "maxLength": 300
+        "type": "string",
+        "maxLength": 400
+      },
+      "maxItems": 20
+    },
+    "roles": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "brings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "maxItems": 10
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "maxItems": 8
+          },
+          "style": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    "not_suited": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
       },
       "maxItems": 10
-     },
-     "from": {
+    },
+    "voice": {
+      "type": "string",
+      "maxLength": 600
+    },
+    "recognized_by": {
       "type": "array",
+      "maxItems": 10,
       "items": {
-       "type": "string",
-       "maxLength": 300
-      },
-      "maxItems": 8
-     },
-     "style": {
-      "type": "string",
-      "maxLength": 300
-     }
-    }
-   }
-  },
-  "not_suited": {
-   "type": "array",
-   "items": {
-    "type": "string",
-    "maxLength": 300
-   },
-   "maxItems": 10
-  },
-  "voice": {
-   "type": "string",
-   "maxLength": 600
-  },
-  "recognized_by": {
-   "type": "array",
-   "maxItems": 10,
-   "items": {
-    "type": "object",
-    "properties": {
-     "who": {
-      "type": "string",
-      "maxLength": 300
-     },
-     "existing_id": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "maxLength": 200
-     },
-     "places": {
-      "type": "array",
-      "items": {
-       "type": "string",
-       "maxLength": 200
-      },
-      "maxItems": 12
-     },
-     "everywhere": {
-      "type": "boolean"
-     },
-     "as": {
-      "type": "string",
-      "maxLength": 400
-     }
-    },
-    "required": [
-     "who",
-     "as"
-    ],
-    "additionalProperties": false
-   }
-  },
-  "nature": {
-   "type": "object",
-   "properties": {
-    "habits": {
-     "type": "string",
-     "maxLength": 500
-    },
-    "uses": {
-     "type": "string",
-     "maxLength": 500
-    },
-    "others": {
-     "type": "string",
-     "maxLength": 500
-    },
-    "limits": {
-     "type": "string",
-     "maxLength": 500
-    },
-    "perceives": {
-     "type": [
-      "object",
-      "null"
-     ],
-     "properties": {
-      "kinds": {
-       "type": "array",
-       "uniqueItems": true,
-       "items": {
-        "enum": [
-         "thoughts",
-         "memories",
-         "emotions",
-         "hidden",
-         "whereabouts",
-         "lies",
-         "past"
-        ]
-       }
-      },
-      "how": {
-       "type": "string",
-       "maxLength": 300
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "existing_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 12
+          },
+          "everywhere": {
+            "type": "boolean"
+          },
+          "as": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "who",
+          "as"
+        ],
+        "additionalProperties": false
       }
-     },
-     "additionalProperties": false
+    },
+    "nature": {
+      "type": "object",
+      "properties": {
+        "habits": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "uses": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "others": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "limits": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "perceives": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "kinds": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "thoughts",
+                  "memories",
+                  "emotions",
+                  "hidden",
+                  "whereabouts",
+                  "lies",
+                  "past"
+                ]
+              }
+            },
+            "how": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "defenses": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "also_controls": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
     }
-   },
-   "additionalProperties": false
   },
-  "defenses": {
-   "type": "string",
-   "maxLength": 500
-  }
- },
- "required": [
-  "player",
-  "affiliations",
-  "relationships",
-  "knowers"
- ],
- "additionalProperties": false,
- "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "urn:canon-engine:task:profile",
- "title": "Canon Engine task output: profile"
+  "required": [
+    "player",
+    "affiliations",
+    "relationships",
+    "knowers"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:canon-engine:task:profile",
+  "title": "Canon Engine task output: profile"
 }

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
+import { fightNow } from '../../src/core/combat';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const VERA = { name: 'Vera', description: 'Vera runs a tea house at the harbor.' };
@@ -101,6 +102,67 @@ describe('several player characters', () => {
     const [leadPart, oskPart] = ctx.split('PLAYER IN THIS WORLD — Osk');
     expect(oskPart).toContain('the hold under the ferry deck');
     expect(leadPart).not.toContain('the hold under the ferry deck');
+    expect(vera).not.toBe(osk);
+  });
+
+  it('MP6 a fight one of them is in does not pull the lead in; the judge reads that one from their Persona', async () => {
+    const x = await setup([VERA, OSK]);
+    await turn(x, 'I open the tea house.', 'The shutters go up.');
+    const [vera, osk] = x.engine.protagonists().map((p) => p.profile.playerId);
+    const msg = 'Osk shoves Mira out of the door.';
+    x.model.on('extract_user', (i) => i.message === msg, { fight: { state: 'starts', participants: ['Osk', 'mira'], why: 'he shoves her' } }, true);
+    await turn(x, msg, 'Mira stumbles onto the quay.');
+    const fight = fightNow(x.engine.current!.replay.state);
+    expect(fight.participants.sort()).toEqual(['mira', osk].sort());
+    expect(fight.participants).not.toContain(vera);
+    const judged = x.model.tasks('combat').slice(-1)[0]?.input;
+    if (judged) expect(JSON.stringify(judged)).toContain('"player_character":true');
+
+    // with the lead alone, a fight the message starts has the lead in it, as before
+    const one = await setup([VERA]);
+    await turn(one, 'I open the tea house.', 'The shutters go up.');
+    const m2 = 'A brawl with Mira.';
+    one.model.on('extract_user', (i) => i.message === m2, { fight: { state: 'starts', participants: ['mira'], why: 'x' } }, true);
+    await turn(one, m2, 'Cups fly.');
+    expect(fightNow(one.engine.current!.replay.state).participants).toContain(one.engine.playerProfile()!.profile.playerId);
+  });
+
+  it('MP7 one Persona text with two characters the player plays: two player characters, the second read for itself', async () => {
+    const x = makeEngine();
+    const duo = { name: 'Vera', description: 'I play both Vera, who owns a tea house, and Osk, a night ferryman who owes her money.' };
+    (x.host as any).persona = () => duo;
+    x.model.on('profile', (i) => !i.read_for, { ...profile('Vera', 'owner of a dockside tea house'), also_controls: [{ name: 'Osk', about: 'a night ferryman' }, { name: 'Vera' }] });
+    x.model.on('profile', (i) => i.read_for === 'Osk', { ...profile('Osk', 'a night ferryman'), also_controls: [{ name: 'Vera' }] });
+    await x.engine.bind(demo, { startTick: tick(1, 9, 30), mode: 'new' });
+    await x.engine.reconcile('test');
+    await turn(x as any, 'I open the tea house. Osk ties up his ferry.', 'The shutters go up.');
+    const ps = x.engine.protagonists();
+    expect(ps.map((p) => [p.profile.personaName, p.who])).toEqual([['Vera', undefined], ['Osk', '#Osk']]);
+    expect(x.engine.current!.index.playerIds).toEqual(ps.map((p) => p.profile.playerId));
+    const reads = x.model.tasks('profile');
+    expect(reads).toHaveLength(2);
+    expect(reads[1].input.persona).toEqual({ name: 'Osk', description: duo.description });
+    expect(reads[1].messages[0].content).toMatch(/READ FOR ONE OF SEVERAL/);
+    expect(reads[0].messages[0].content).not.toMatch(/READ FOR ONE OF SEVERAL/);
+    expect(x.model.tasks('world_changes')).toHaveLength(1);   // 本局设定 is the text's, read once
+    expect(x.engine.personaChanged()).toBe(false);
+    await turn(x as any, 'I pour the tea.', 'Steam rises.');
+    expect(x.model.tasks('profile')).toHaveLength(2);
+  });
+
+  it('MP8 the host may mark whom a message is written for', async () => {
+    const x = await setup([VERA, OSK]);
+    await turn(x, 'I open the tea house.', 'The shutters go up.');
+    const [vera, osk] = x.engine.protagonists().map((p) => p.profile.playerId);
+    const m = x.host.addUser('He ties up the ferry.');
+    m.speaksFor = ['osk'];
+    x.model.draft('The rope creaks.');
+    await x.engine.runOperation('normal');
+    expect(x.model.tasks('extract_user').slice(-1)[0].input.message_speaks_for).toEqual([`${osk} | Osk`]);
+    expect(x.model.tasks('evaluate').slice(-1)[0].input.message_speaks_for).toEqual([`${osk} | Osk`]);
+    expect(String(x.model.tasks('draft').slice(-1)[0].input.engineContext)).toMatch(/THE PLAYER'S LATEST MESSAGE is written for Osk\. For Vera it has nothing/);
+    await turn(x, 'I wait.', 'Nothing stirs.');
+    expect(x.model.tasks('evaluate').slice(-1)[0].input.message_speaks_for).toBeUndefined();
     expect(vera).not.toBe(osk);
   });
 

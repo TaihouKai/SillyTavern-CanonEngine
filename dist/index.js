@@ -25564,7 +25564,7 @@ function validate99(data, { instancePath = "", parentData, parentDataProperty, r
 }
 validate99.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var profile = validate100;
-var schema142 = { "type": "object", "properties": { "player": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "aliases": { "type": "array", "items": { "type": "string", "maxLength": 200 }, "maxItems": 10 }, "summary": { "type": "string", "maxLength": 1500 }, "public_identity": { "type": "string", "maxLength": 800 } }, "required": ["name", "summary"], "additionalProperties": false }, "affiliations": { "type": "array", "maxItems": 12, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "kind": { "enum": ["organization", "other"] }, "role": { "type": "string", "maxLength": 400 }, "status": { "enum": ["member", "joining", "former"] }, "leads": { "type": "boolean" }, "members": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 200 } }, "secrecy": { "enum": ["public", "restricted", "secret"] }, "description": { "type": "string", "maxLength": 800 } }, "required": ["name", "status"], "additionalProperties": false } }, "places": { "type": "array", "maxItems": 12, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "use": { "type": "string", "maxLength": 400 }, "description": { "type": "string", "maxLength": 800 } }, "required": ["name"], "additionalProperties": false } }, "resources": { "type": "array", "items": { "type": "string", "maxLength": 400 }, "maxItems": 20 }, "goals": { "type": "array", "items": { "type": "string", "maxLength": 400 }, "maxItems": 12 }, "relationships": { "type": "array", "maxItems": 30, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "relation": { "type": "string", "maxLength": 400 }, "basis": { "enum": ["persona_stated", "implied"] }, "they": { "anyOf": [{ "type": "object", "properties": { "address": { "type": ["array", "null"], "items": { "type": "object", "properties": { "term": { "type": "string", "maxLength": 60 }, "use": { "enum": ["always", "usually", "sometimes"] }, "when": { "type": "string", "maxLength": 200 } }, "required": ["term", "use"], "additionalProperties": false } }, "sees": { "type": ["string", "null"], "maxLength": 400 } }, "additionalProperties": false }, { "type": "null" }] }, "player": { "anyOf": [{ "type": "object", "properties": { "address": { "type": ["array", "null"], "items": { "type": "object", "properties": { "term": { "type": "string", "maxLength": 60 }, "use": { "enum": ["always", "usually", "sometimes"] }, "when": { "type": "string", "maxLength": 200 } }, "required": ["term", "use"], "additionalProperties": false } }, "sees": { "type": ["string", "null"], "maxLength": 400 } }, "additionalProperties": false }, { "type": "null" }] } }, "required": ["name"], "additionalProperties": false } }, "knowers": { "type": "array", "maxItems": 30, "items": { "type": "object", "properties": { "who": { "type": "string", "maxLength": 300 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "level": { "enum": ["exists", "identity", "secrets"] }, "about": { "type": "string", "maxLength": 400 }, "basis": { "enum": ["persona_stated", "implied"] }, "places": { "type": "array", "items": { "type": "string", "maxLength": 200 }, "maxItems": 12 } }, "required": ["who", "level", "about", "basis"], "additionalProperties": false } }, "uncertain": { "type": "array", "items": { "type": "string", "maxLength": 400 }, "maxItems": 20 }, "roles": { "type": "array", "maxItems": 8, "items": { "type": "object", "required": ["role"], "additionalProperties": false, "properties": { "role": { "type": "string", "maxLength": 200 }, "brings": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 10 }, "from": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 8 }, "style": { "type": "string", "maxLength": 300 } } } }, "not_suited": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 10 }, "voice": { "type": "string", "maxLength": 600 }, "recognized_by": { "type": "array", "maxItems": 10, "items": { "type": "object", "properties": { "who": { "type": "string", "maxLength": 300 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "places": { "type": "array", "items": { "type": "string", "maxLength": 200 }, "maxItems": 12 }, "everywhere": { "type": "boolean" }, "as": { "type": "string", "maxLength": 400 } }, "required": ["who", "as"], "additionalProperties": false } }, "nature": { "type": "object", "properties": { "habits": { "type": "string", "maxLength": 500 }, "uses": { "type": "string", "maxLength": 500 }, "others": { "type": "string", "maxLength": 500 }, "limits": { "type": "string", "maxLength": 500 }, "perceives": { "type": ["object", "null"], "properties": { "kinds": { "type": "array", "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string", "maxLength": 300 } }, "additionalProperties": false } }, "additionalProperties": false }, "defenses": { "type": "string", "maxLength": 500 } }, "required": ["player", "affiliations", "relationships", "knowers"], "additionalProperties": false, "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:task:profile", "title": "Canon Engine task output: profile" };
+var schema142 = { "type": "object", "properties": { "player": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "aliases": { "type": "array", "items": { "type": "string", "maxLength": 200 }, "maxItems": 10 }, "summary": { "type": "string", "maxLength": 1500 }, "public_identity": { "type": "string", "maxLength": 800 } }, "required": ["name", "summary"], "additionalProperties": false }, "affiliations": { "type": "array", "maxItems": 12, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "kind": { "enum": ["organization", "other"] }, "role": { "type": "string", "maxLength": 400 }, "status": { "enum": ["member", "joining", "former"] }, "leads": { "type": "boolean" }, "members": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 200 } }, "secrecy": { "enum": ["public", "restricted", "secret"] }, "description": { "type": "string", "maxLength": 800 } }, "required": ["name", "status"], "additionalProperties": false } }, "places": { "type": "array", "maxItems": 12, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "use": { "type": "string", "maxLength": 400 }, "description": { "type": "string", "maxLength": 800 } }, "required": ["name"], "additionalProperties": false } }, "resources": { "type": "array", "items": { "type": "string", "maxLength": 400 }, "maxItems": 20 }, "goals": { "type": "array", "items": { "type": "string", "maxLength": 400 }, "maxItems": 12 }, "relationships": { "type": "array", "maxItems": 30, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "relation": { "type": "string", "maxLength": 400 }, "basis": { "enum": ["persona_stated", "implied"] }, "they": { "anyOf": [{ "type": "object", "properties": { "address": { "type": ["array", "null"], "items": { "type": "object", "properties": { "term": { "type": "string", "maxLength": 60 }, "use": { "enum": ["always", "usually", "sometimes"] }, "when": { "type": "string", "maxLength": 200 } }, "required": ["term", "use"], "additionalProperties": false } }, "sees": { "type": ["string", "null"], "maxLength": 400 } }, "additionalProperties": false }, { "type": "null" }] }, "player": { "anyOf": [{ "type": "object", "properties": { "address": { "type": ["array", "null"], "items": { "type": "object", "properties": { "term": { "type": "string", "maxLength": 60 }, "use": { "enum": ["always", "usually", "sometimes"] }, "when": { "type": "string", "maxLength": 200 } }, "required": ["term", "use"], "additionalProperties": false } }, "sees": { "type": ["string", "null"], "maxLength": 400 } }, "additionalProperties": false }, { "type": "null" }] } }, "required": ["name"], "additionalProperties": false } }, "knowers": { "type": "array", "maxItems": 30, "items": { "type": "object", "properties": { "who": { "type": "string", "maxLength": 300 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "level": { "enum": ["exists", "identity", "secrets"] }, "about": { "type": "string", "maxLength": 400 }, "basis": { "enum": ["persona_stated", "implied"] }, "places": { "type": "array", "items": { "type": "string", "maxLength": 200 }, "maxItems": 12 } }, "required": ["who", "level", "about", "basis"], "additionalProperties": false } }, "uncertain": { "type": "array", "items": { "type": "string", "maxLength": 400 }, "maxItems": 20 }, "roles": { "type": "array", "maxItems": 8, "items": { "type": "object", "required": ["role"], "additionalProperties": false, "properties": { "role": { "type": "string", "maxLength": 200 }, "brings": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 10 }, "from": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 8 }, "style": { "type": "string", "maxLength": 300 } } } }, "not_suited": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 10 }, "voice": { "type": "string", "maxLength": 600 }, "recognized_by": { "type": "array", "maxItems": 10, "items": { "type": "object", "properties": { "who": { "type": "string", "maxLength": 300 }, "existing_id": { "type": ["string", "null"], "maxLength": 200 }, "places": { "type": "array", "items": { "type": "string", "maxLength": 200 }, "maxItems": 12 }, "everywhere": { "type": "boolean" }, "as": { "type": "string", "maxLength": 400 } }, "required": ["who", "as"], "additionalProperties": false } }, "nature": { "type": "object", "properties": { "habits": { "type": "string", "maxLength": 500 }, "uses": { "type": "string", "maxLength": 500 }, "others": { "type": "string", "maxLength": 500 }, "limits": { "type": "string", "maxLength": 500 }, "perceives": { "type": ["object", "null"], "properties": { "kinds": { "type": "array", "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string", "maxLength": 300 } }, "additionalProperties": false } }, "additionalProperties": false }, "defenses": { "type": "string", "maxLength": 500 }, "also_controls": { "type": "array", "maxItems": 6, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 200 }, "about": { "type": "string", "maxLength": 600 } }, "required": ["name"], "additionalProperties": false } } }, "required": ["player", "affiliations", "relationships", "knowers"], "additionalProperties": false, "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:task:profile", "title": "Canon Engine task output: profile" };
 function validate100(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -27717,12 +27717,112 @@ function validate100(data, { instancePath = "", parentData, parentDataProperty, 
         errors++;
       }
     }
+    if (data.also_controls !== void 0) {
+      let data88 = data.also_controls;
+      if (Array.isArray(data88)) {
+        if (data88.length > 6) {
+          const err189 = { instancePath: instancePath + "/also_controls", schemaPath: "#/properties/also_controls/maxItems", keyword: "maxItems", params: { limit: 6 }, message: "must NOT have more than 6 items" };
+          if (vErrors === null) {
+            vErrors = [err189];
+          } else {
+            vErrors.push(err189);
+          }
+          errors++;
+        }
+        const len19 = data88.length;
+        for (let i20 = 0; i20 < len19; i20++) {
+          let data89 = data88[i20];
+          if (data89 && typeof data89 == "object" && !Array.isArray(data89)) {
+            if (data89.name === void 0) {
+              const err190 = { instancePath: instancePath + "/also_controls/" + i20, schemaPath: "#/properties/also_controls/items/required", keyword: "required", params: { missingProperty: "name" }, message: "must have required property 'name'" };
+              if (vErrors === null) {
+                vErrors = [err190];
+              } else {
+                vErrors.push(err190);
+              }
+              errors++;
+            }
+            for (const key14 in data89) {
+              if (!(key14 === "name" || key14 === "about")) {
+                const err191 = { instancePath: instancePath + "/also_controls/" + i20, schemaPath: "#/properties/also_controls/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key14 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err191];
+                } else {
+                  vErrors.push(err191);
+                }
+                errors++;
+              }
+            }
+            if (data89.name !== void 0) {
+              let data90 = data89.name;
+              if (typeof data90 === "string") {
+                if (func2(data90) > 200) {
+                  const err192 = { instancePath: instancePath + "/also_controls/" + i20 + "/name", schemaPath: "#/properties/also_controls/items/properties/name/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err192];
+                  } else {
+                    vErrors.push(err192);
+                  }
+                  errors++;
+                }
+              } else {
+                const err193 = { instancePath: instancePath + "/also_controls/" + i20 + "/name", schemaPath: "#/properties/also_controls/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err193];
+                } else {
+                  vErrors.push(err193);
+                }
+                errors++;
+              }
+            }
+            if (data89.about !== void 0) {
+              let data91 = data89.about;
+              if (typeof data91 === "string") {
+                if (func2(data91) > 600) {
+                  const err194 = { instancePath: instancePath + "/also_controls/" + i20 + "/about", schemaPath: "#/properties/also_controls/items/properties/about/maxLength", keyword: "maxLength", params: { limit: 600 }, message: "must NOT have more than 600 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err194];
+                  } else {
+                    vErrors.push(err194);
+                  }
+                  errors++;
+                }
+              } else {
+                const err195 = { instancePath: instancePath + "/also_controls/" + i20 + "/about", schemaPath: "#/properties/also_controls/items/properties/about/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err195];
+                } else {
+                  vErrors.push(err195);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err196 = { instancePath: instancePath + "/also_controls/" + i20, schemaPath: "#/properties/also_controls/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err196];
+            } else {
+              vErrors.push(err196);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err197 = { instancePath: instancePath + "/also_controls", schemaPath: "#/properties/also_controls/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err197];
+        } else {
+          vErrors.push(err197);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err189 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err198 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err189];
+      vErrors = [err198];
     } else {
-      vErrors.push(err189);
+      vErrors.push(err198);
     }
     errors++;
   }
@@ -35853,6 +35953,27 @@ var profile_schema_default = {
     defenses: {
       type: "string",
       maxLength: 500
+    },
+    also_controls: {
+      type: "array",
+      maxItems: 6,
+      items: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            maxLength: 200
+          },
+          about: {
+            type: "string",
+            maxLength: 600
+          }
+        },
+        required: [
+          "name"
+        ],
+        additionalProperties: false
+      }
     }
   },
   required: [
@@ -38114,6 +38235,7 @@ TASK: Read the player's Persona (their character in this story world) and descri
 - player.aliases: every other name the story may call them by \u2014 the given name or the family name alone (a name of two parts written together too: say each part that is used on its own), nicknames, titles, the name in another script (live: the short given name of the player character was missing, and a reply using it was taken for another person of that name).
 - existing_id: a registry id when the Persona names a person, organization or place of this world; null for an original one (the engine creates it). Match names loosely (another script or language, a short form or a name without its prefix).
 - affiliations: every organization (or group) the Persona puts the player in, canon or original \u2014 also one they are about to join or have left. status, at the start of the game as the Persona describes it: "member" (they belong to it now), "joining" (about to join, a candidate, a newcomer not yet taken on: "not yet joined", "starts next week", "applied"), "former" (left, expelled, retired from it). leads (only for a member): true when the Persona makes the player its head or leader. members: the other people the Persona says belong to it (by name; mostly for an original organization) \u2014 never guessed, never the canon members a registry organization already lists.
+- also_controls: only when the Persona text describes MORE THAN ONE character that the player plays (it says the player plays, controls or speaks for each: "I play both A and B", a party the player runs, a character and another one the player also writes): the others besides the main one (the one the Persona is named for, else the first) \u2014 name, about (one line on who they are, from the Persona). Usually empty: companions, allies, family, pets, subordinates and followers the Persona mentions are people the player character knows, not characters the player plays, unless the Persona says the player plays or controls them. Read everything else in this answer for the main one alone.
 - background_lore (when given): the user's lorebook entries for the names the Persona uses, and registry organizations list their leader and members. They are world background to recognise what the Persona means \u2014 they never make anyone related to the player or aware of them, and never put the player into an organization the Persona does not.
 - basis "persona_stated" also covers what follows directly from what the Persona says about a named person: the handler or superior it names (a contact, a superior in the chain) knows who the player is \u2014 list them as a knower with that basis and say the role in the relationship.
 - relationships: basis "persona_stated" (the Persona says it) or "implied" (follows from the role, e.g. the members of an organization the player leads). An implied relationship never names a specific known character of this world: a known person is related to the player only if the Persona says so. relation: what they are to each other, one short phrase. they / player: for a named person, each side as the Persona gives it \u2014 address: how that side addresses or refers to the other where it is not simply by name (a nickname, a title, an honorific, the surname or given name alone\u2026), each form with use: always (the only form), usually or sometimes (with when: in what situation); [] when the Persona gives none; sees: how that side regards and treats the other, one sentence. Only what the Persona states; null for a side it says nothing about.
@@ -38316,7 +38438,8 @@ var CONTINUE_INSTRUCTION = `[Canon Engine private instruction \u2014 not part of
 function gmRulesFor(v, leap2 = false) {
   return GM_INTEGRATION_RULES.replace("{{PLAYER_VOICE}}", voiceRule(v, leap2));
 }
-var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, say which by their id: player_knowers[].player (whom it is known about), grudges[].target and grudges_ended[].target (whom it is held against); left out, it is taken to be the lead.`;
+var READ_FOR_NOTE = `READ FOR ONE OF SEVERAL: this Persona text describes several characters the player plays. This reading is for the one named in read_for alone: "the player" and "the player character" in the rules above mean that one. The other characters of the text are people that one knows (list them among the relationships, as the text has them), not themselves. Leave also_controls empty.`;
+var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, say which by their id: player_knowers[].player (whom it is known about), grudges[].target and grudges_ended[].target (whom it is held against); left out, it is taken to be the lead. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing \u2014 no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
 var EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them \u2014 even with its people unnamed or described only by looks, a little before its listed time, or in another place \u2014 record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking \u4F50\u5929 how to use her new phone was \u7D22\u7EEE\u7279's encounter, recorded as an unrelated beat.`;
 var EVAL_LEAP_NOTE = `10. TIME LEAP (time_leap): this reply is a time skip the player asked for, from the current time to time_leap.to; the GM writes the player character's life in it (their words, decisions and actions are allowed, gm_may_write lists every kind) but never against player_action_scope. The canon events of the leap are already settled (staged_offscreen): do not record them again (no occurrence with their pack_event_id) and report a violation only when the reply contradicts one. Record the player character's own life in the leap as a few occurrences at their times (origin "player"), and the landing scene as usual; scene_end is where the reply lands, at or after time_leap.to. Summarized years are not unsupported claims: what the reply tells of the leap is new history.`;
 var EXTRACT_GROUPS_NOTE = `Also return "scene_groups": when the message moves the scene (the player goes somewhere, a new scene starts, time skips to another situation), the ids from recognition_groups whose people are present or very likely present where the scene will be \u2014 named or as background (the students of a school at a school-wide event, colleagues at the workplace, a crowd at a big public event they would attend); [] when none; null when the message does not move the scene.`;
@@ -40480,7 +40603,7 @@ function fightFromMessage(out, index, text, src, st, playerId, names = [], at) {
     else warnings.push(`fight: "${s}" is nobody known (left out)`);
   }
   people.push(...byName.values());
-  if (playerId && !people.includes(playerId) && people.length) people.unshift(playerId);
+  if (playerId && !people.includes(playerId) && people.length && !people.some((p) => index.isPlayer(p))) people.unshift(playerId);
   let participants = uniq(people);
   if (out.state === "continues" && now.ongoing) participants = uniq([...now.participants, ...participants]);
   if (participants.length < 2) {
@@ -40505,15 +40628,18 @@ async function judgeFight(a) {
   const now = fightNow(a.index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => a.index.entityExists(id));
-  const bystanders = uniq((a.present || []).filter((id) => a.index.entityExists(id) && !fighters.includes(id) && id !== a.playerId)).slice(0, 8);
+  const pcOf = /* @__PURE__ */ new Map();
+  if (a.playerId) pcOf.set(a.playerId, { name: a.personaName, text: a.personaText, public: a.playerPublic || "", ref: "persona" });
+  for (const p of a.otherPlayers || []) pcOf.set(p.id, { ...p, ref: `persona:${p.name}` });
+  const bystanders = uniq((a.present || []).filter((id) => a.index.entityExists(id) && !fighters.includes(id) && !pcOf.has(id))).slice(0, 8);
   if (fighters.length < 1) return null;
   const notes = [];
-  const name2 = (id) => id === a.playerId ? a.personaName || a.index.entityName(id) : a.index.entityName(id);
+  const name2 = (id) => pcOf.get(id)?.name || a.index.entityName(id);
   const namesOf = (id) => {
     const e = L.entities.get(id) || a.index.state.runtimeEntities.get(id);
     return uniq([name2(id), ...e?.aliases || []].filter(Boolean));
   };
-  const loreOf = new Map(fighters.map((id) => [id, id === a.playerId ? [] : loreAbout(a.lore, namesOf(id))]));
+  const loreOf = new Map(fighters.map((id) => [id, pcOf.has(id) ? [] : loreAbout(a.lore, namesOf(id))]));
   const linkLine = (l) => `${l.label} ${l.node}${l.via && l.via !== l.node ? ` (through ${l.via}, which they ${l.how === "holds" ? "hold" : "belong to"})` : ""}${l.source === "fill" ? " (filled in: a guess)" : ""}`;
   const worldNow = (id) => index.entityState(id).facts.filter((f) => index.pack.predicates.get(f.predicate)?.value_type !== "entity_set").slice(0, 10).map((f) => `${f.predicate}: ${f.display}`.slice(0, 200));
   const holdsNow2 = (id) => heldBy(L, index.state, id).map((o) => `${o} | ${a.index.entityName(o)}`);
@@ -40525,7 +40651,7 @@ async function judgeFight(a) {
   const describe = (id) => (L.entities.get(id)?.static_description || a.index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
   let index = a.index;
   const filled = { links: [], styles: [] };
-  const lacking = fighters.filter((id) => !linksOf(L, index.state, id).length || id !== a.playerId && !styleOf(L, index.state, id));
+  const lacking = fighters.filter((id) => !linksOf(L, index.state, id).length || !pcOf.has(id) && !styleOf(L, index.state, id));
   const concepts = [...N.values()].filter((n) => n.kind === "concept");
   if (lacking.length && concepts.length) {
     const out2 = await callStructured(a.port, "combat_fill", PROMPTS.combat_fill, {
@@ -40534,8 +40660,8 @@ async function judgeFight(a) {
         who: id,
         name: name2(id),
         description: describe(id),
-        sources: id === a.playerId ? [{ ref: "persona", text: a.personaText.slice(0, 4e3) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) })),
-        needs_style: id !== a.playerId && !styleOf(L, index.state, id),
+        sources: pcOf.has(id) ? [{ ref: pcOf.get(id).ref, text: pcOf.get(id).text.slice(0, 4e3) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) })),
+        needs_style: !pcOf.has(id) && !styleOf(L, index.state, id),
         has_links: linksOf(L, index.state, id).length > 0
       })),
       scene: a.recent.slice(-1500),
@@ -40551,7 +40677,7 @@ async function judgeFight(a) {
         filled.links.push({ entity: p.who, node: l.node, label: String(l.label || "\u662F").slice(0, 40), source: "fill" });
       }
       const s = p.style;
-      if (p.who !== a.playerId && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === "string" && x.trim()))
+      if (!pcOf.has(p.who) && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === "string" && x.trim()))
         filled.styles.push({ entity: p.who, style: { start: s.start.trim(), force: s.force.trim(), response: s.response.trim(), limit: s.limit.trim(), stop: s.stop.trim() }, source: "fill" });
     }
     if (filled.links.length || filled.styles.length) index = a.overlay([combatRecord({ lo: a.index.state.clock.lo, hi: a.index.state.clock.lo, precision: "minute" }, [], "filled in", { combatLinks: filled.links, styles: filled.styles })]);
@@ -40561,7 +40687,7 @@ async function judgeFight(a) {
   const walk2 = walkCombat(L, index.state, starts, a.settings);
   const objective = new Set(walkCombat(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true }).nodes.map((w) => w.node.id));
   const sourceText = /* @__PURE__ */ new Map();
-  if (a.playerId && a.personaText) sourceText.set("persona", a.personaText);
+  for (const p of pcOf.values()) if (p.text) sourceText.set(p.ref, p.text);
   for (const es of loreOf.values()) for (const e of es) sourceText.set(loreRef(e), e.content);
   const at = index.state.clock.hi;
   const here = /* @__PURE__ */ new Set([...fighters, ...bystanders, ...[...fighters, ...bystanders].flatMap((id) => heldBy(L, index.state, id))]);
@@ -40595,14 +40721,14 @@ async function judgeFight(a) {
       id,
       name: name2(id),
       ...called(id),
-      ...id === a.playerId ? { player_character: true, ...a.playerPublic ? { known_to_all: a.playerPublic.slice(0, 600) } : {} } : {},
+      ...pcOf.has(id) ? { player_character: true, ...pcOf.get(id).public ? { known_to_all: pcOf.get(id).public.slice(0, 600) } : {} } : {},
       description: describe(id),
       states: statesNow(id),
       ...holdsNow2(id).length ? { holds: holdsNow2(id) } : {},
       // what the world says of them now (an arm cut off by the story, a condition): live, a judge that had only the
       // fight's own states had 上条 raise the right arm the story had cut off
       ...worldNow(id).length ? { world_now: worldNow(id) } : {},
-      ...id === a.playerId ? {} : { style: styleOf(L, index.state, id)?.style || null },
+      ...pcOf.has(id) ? {} : { style: styleOf(L, index.state, id)?.style || null },
       linked: linksOf(L, index.state, id).map(linkLine)
     })),
     nodes: walk2.nodes.map((w) => ({
@@ -40841,7 +40967,7 @@ function whoCandidates(index, words, lore, near = []) {
   const lists = words.map((w) => ranked(texts, w, PER_PERSON));
   const picked = [];
   for (let i = 0; i < PER_PERSON; i++) for (const l of lists) if (l[i]) picked.push(l[i]);
-  const nearPeople = near.filter((id) => index.entityKind(id) === "person" && (L.entities.has(id) || index.state.runtimeEntities.has(id) && id !== index.playerId));
+  const nearPeople = near.filter((id) => index.entityKind(id) === "person" && (L.entities.has(id) || index.state.runtimeEntities.has(id) && !index.isPlayer(id)));
   const max = Math.max(MAX_CANDIDATES, Math.min(MAX_CANDIDATES / 2, nearPeople.length) + 4 * lists.length);
   return uniq([...nearPeople.slice(0, MAX_CANDIDATES / 2), ...picked]).slice(0, max);
 }
@@ -44212,7 +44338,7 @@ var CanonEngine = class {
       persona,
       current_time: { label: formatTick(tick, origin), day: Math.floor(tick / 1440), minute: tick % 1440 },
       ...this.currentFrameInput(index, tick),
-      ...this.manyPcs(index),
+      ...this.manyPcs(index, entry),
       registry: this.registry(index, entry.text, [...prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : [], ...peopleOfNow(index), ...present]),
       occurrences: this.occurrenceCatalogue(index, entry.text),
       opportunities,
@@ -44585,6 +44711,7 @@ var CanonEngine = class {
       personaName: profile2?.personaName || "",
       personaText: profile2?.personaText || "",
       playerPublic: profile2?.publicIdentity || "",
+      otherPlayers: this.pcProfiles(index).slice(1).map((p) => ({ id: p.playerId, name: p.personaName, text: p.personaText, public: p.publicIdentity || "" })),
       lore: await this.gameLore(),
       playerMessage: userEntry ? this.ooc(userEntry.text).story : "",
       statements: [...told, ...(userInterp?.intents || []).map((i) => i.summary)],
@@ -44861,7 +44988,7 @@ var CanonEngine = class {
       review: true,
       horizon: this.settings.horizonMinutes,
       // the reviewer needs the player's presence and decisions as required context (review mode drops optional parts)
-      presence: prof ? presenceSections(index, this.pcProfiles(index), tick) : void 0,
+      presence: prof ? presenceSections(index, this.pcProfiles(index), tick) + this.speaksForNote(index, a.userEntry) : void 0,
       perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : void 0,
       decisions: decisionsSection(decisions) || void 0,
       states: statesSection(index, uniq([...prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : [], ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || void 0
@@ -44889,7 +45016,7 @@ var CanonEngine = class {
       registry: this.registry(index, a.text + " " + (a.userEntry?.text || ""), [...retrieval.entities.keys(), ...a.sceneSeeds, ...prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : [], ...a.offered?.actors || [], ...fightNow(index.state).participants, ...grudgesNow(index.state).map((g) => g.holder), ...dangerSources(index.pack).filter((x) => index.entityKind(x) === "place")], { notes: true }),
       reeval_reasons: a.reevalReasons || [],
       player_entity: prof ? { id: prof.profile.playerId, name: prof.profile.personaName } : null,
-      ...this.manyPcs(index),
+      ...this.manyPcs(index, a.userEntry),
       grudges_now: grudgesForReview(index),
       engagement: decisions,
       ...a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact })) } : {},
@@ -45350,7 +45477,7 @@ var CanonEngine = class {
           horizon: this.settings.horizonMinutes,
           timeJumpTo: leapTo ? null : jumpTo,
           leap: lp?.section,
-          presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) : void 0,
+          presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : void 0,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : void 0,
           present: prevGmInterp?.present || (horaeSceneIds.length ? horaeSceneIds : void 0),
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
@@ -45833,7 +45960,13 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
   // ---------------------------------------------------------------------------------------------
   // Narrative integration: the player's profile (from the Persona) and how the world reacts to them
   /** Read the Persona into a checked profile (one model call). */
-  async readProfile(persona, prev, signal, operationId) {
+  async readProfile(given, prev, signal, operationId, readFor) {
+    const persona = readFor ? { ...given, name: readFor } : given;
+    const forOne = readFor ? { read_for: readFor } : {};
+    const profilePrompt = readFor ? `${PROMPTS.profile}
+${READ_FOR_NOTE}` : PROMPTS.profile;
+    const abilitiesPrompt = readFor ? `${PROMPTS.persona_abilities}
+${READ_FOR_NOTE}` : PROMPTS.persona_abilities;
     const pack2 = this.pack();
     const index = this.current?.index || new WorldIndex(pack2, reduce(pack2, []));
     const tick = index.state.clock.lo;
@@ -45854,15 +45987,16 @@ ${persona.description}`, pack2);
     this.lastProfileLore = lore.map((l) => `${l.title}${l.via === "related" ? " (related)" : ""}`);
     const profileInput = {
       persona: { name: persona.name, description: persona.description },
+      ...forOne,
       world: { title: pack2.pack.title, description: pack2.pack.description, language: pack2.pack.language },
       registry: { entities_format: "id | name | aliases | kind | (organizations) leader; members", entities: [...pack2.entities.values()].filter((e) => ["person", "organization", "place", "other"].includes(e.kind)).map(ent) },
       ...lore.length ? { background_lore: lore.map((l) => ({ title: l.title, entity_id: l.entity_id, via: l.via, text: l.text })) } : {},
       ...prev ? { previous_profile: { summary: prev.summary, affiliations: prev.affiliations.map((a) => a.name), places: prev.places.map((p) => p.name) } } : {}
     };
-    const out = await this.asked("profile", PROMPTS.profile, profileInput, () => this.withTimeout(callStructured(
+    const out = await this.asked("profile", profilePrompt, profileInput, () => this.withTimeout(callStructured(
       this.host.model,
       "profile",
-      PROMPTS.profile,
+      profilePrompt,
       profileInput,
       { signal, operationId, log: (l) => this.debugLog("task", l), maxTokens: 6e3 }
     ), this.settings.taskTimeoutMs * 4, signal));
@@ -45871,7 +46005,7 @@ ${persona.description}`, pack2);
       world: { title: pack2.pack.title, description: pack2.pack.description, language: pack2.pack.language },
       ...lore.length ? { background_lore: lore.map((l) => ({ title: l.title, text: l.text })) } : {}
     };
-    const wc = await this.asked("world_changes", PROMPTS.world_changes, wcInput, () => this.withTimeout(callStructured(
+    const wc = readFor ? { world_changes: [] } : await this.asked("world_changes", PROMPTS.world_changes, wcInput, () => this.withTimeout(callStructured(
       this.host.model,
       "world_changes",
       PROMPTS.world_changes,
@@ -45885,14 +46019,15 @@ ${persona.description}`, pack2);
     try {
       const abInput = {
         persona: { name: persona.name, description: persona.description },
+        ...forOne,
         public_identity: built.profile.publicIdentity,
         setting: personaSettingMenu(pack2),
         ...lore.length ? { background_lore: lore.map((l) => ({ title: l.title, text: l.text.slice(0, 1500) })) } : {}
       };
-      const ab = await this.asked("persona_abilities", PROMPTS.persona_abilities, abInput, () => this.withTimeout(callStructured(
+      const ab = await this.asked("persona_abilities", abilitiesPrompt, abInput, () => this.withTimeout(callStructured(
         this.host.model,
         "persona_abilities",
-        PROMPTS.persona_abilities,
+        abilitiesPrompt,
         abInput,
         { signal, operationId, log: (l) => this.debugLog("task", l), maxTokens: 5e3 }
       ), this.settings.taskTimeoutMs * 2, signal));
@@ -45901,7 +46036,22 @@ ${persona.description}`, pack2);
       if (signal?.aborted) throw e;
       built.profile.notes.push(`abilities not read from the Persona: ${e.message}`);
     }
-    return built;
+    const n = (x) => normalizeName(String(x || ""));
+    const also = readFor ? [] : (out.also_controls || []).filter((a) => n(a.name) && n(a.name) !== n(persona.name) && !(out.player.aliases || []).some((x) => n(x) === n(a.name))).slice(0, 6);
+    return { ...built, also };
+  }
+  /** One Persona text with several characters the player plays: each of the others is read from the same text and
+   *  enters the world as a player character of its own (key: `<the Persona's key>#<name>`). */
+  async readAlso(parent, also, anchor, tick, signal, operationId) {
+    const c = this.campaign();
+    for (const a of also) {
+      const who = `${String(parent.key || "").trim()}#${a.name.trim()}`;
+      if ((c.playerProfiles || []).some((r) => r.who === who)) continue;
+      const { profile: profile2, runtimeEntities } = await this.readProfile(parent, null, signal, operationId, a.name.trim());
+      c.playerProfiles = [...c.playerProfiles || [], { rev: 1, afterMessageId: anchor, profile: profile2, createdAt: this.host.now(), who, ...parent.controller ? { controller: parent.controller } : {} }];
+      c.manualRecords = [...c.manualRecords || [], { afterMessageId: anchor, record: seedRecord(profile2, runtimeEntities, tick, 1, null, who), at: this.host.now() }];
+      c.configRevisions.push({ at: this.host.now(), summary: `player character "${a.name}" read from the Persona "${parent.name}" (the player plays several characters of it)` });
+    }
   }
   /** Which organizations the Persona puts the player in, decided one by one (live: "Level 5的第八位", in the Persona's
    *  本局设定, was read as a change of the world only, and the player was not one of the Level 5s, while an
@@ -46237,10 +46387,25 @@ ${lines.join("\n")}`;
     return this.protagonists().filter((r, i) => i === 0 || index.playerIds.includes(r.profile.playerId)).map((r) => r.profile);
   }
   /** Several player characters: the list the review tasks get (nothing with one). */
-  manyPcs(index) {
+  manyPcs(index, message) {
     if (index.playerIds.length < 2) return {};
     const by = new Map(this.protagonists().map((r) => [r.profile.playerId, r]));
-    return { player_characters: index.playerIds.map((id) => `${id} | ${index.entityName(id)} | ${by.get(id)?.controller || "the player"}`) };
+    const marked = this.speaksFor(index, message);
+    return { player_characters: index.playerIds.map((id) => `${id} | ${index.entityName(id)} | ${by.get(id)?.controller || "the player"}`), ...marked ? { message_speaks_for: marked.map((id) => `${id} | ${index.entityName(id)}`) } : {} };
+  }
+  /** The player characters the host says a player message is written for (null: it does not say, or there is one). */
+  speaksFor(index, message) {
+    if (index.playerIds.length < 2 || !message?.speaksFor?.length) return null;
+    const keys = new Set(message.speaksFor.map((k) => String(k || "")));
+    const ids = this.protagonists().filter((r) => keys.has(r.who || "") && index.playerIds.includes(r.profile.playerId)).map((r) => r.profile.playerId);
+    return ids.length ? ids : null;
+  }
+  /** The same, as the game master is told. */
+  speaksForNote(index, message) {
+    const ids = this.speaksFor(index, message);
+    if (!ids) return "";
+    const rest = index.playerIds.filter((id) => !ids.includes(id));
+    return `${String.fromCharCode(10, 10)}THE PLAYER'S LATEST MESSAGE is written for ${ids.map((id) => index.entityName(id)).join(" and ")}${rest.length ? `. For ${rest.map((id) => index.entityName(id)).join(" and ")} it has nothing: the player has not said what they do or say now` : ""}.`;
   }
   /** Every player character of this game, the lead first: the latest profile of each. */
   protagonists() {
@@ -46259,10 +46424,11 @@ ${lines.join("\n")}`;
     if (!latest) {
       if (!persona.name && !persona.description) return;
       this.setStatus("planning", "Reading the Persona\u2026");
-      const { profile: profile2, runtimeEntities } = await this.readProfile(persona, null, signal, operationId);
+      const { profile: profile2, runtimeEntities, also } = await this.readProfile(persona, null, signal, operationId);
       const rev = { rev: 1, afterMessageId: null, profile: profile2, createdAt: this.host.now() };
       c.playerProfiles = [rev];
       c.manualRecords = [...c.manualRecords || [], { afterMessageId: null, record: seedRecord(profile2, runtimeEntities, c.binding.startTick, 1), at: this.host.now() }];
+      await this.readAlso(persona, also, null, c.binding.startTick, signal, operationId);
       c.configRevisions.push({ at: this.host.now(), summary: `player profile read from the Persona "${persona.name}" (${persona.description.length} characters)` });
       await this.checkWorld(signal, operationId);
       await this.flushMemo();
@@ -46290,7 +46456,7 @@ ${lines.join("\n")}`;
       const who = String(p.key || "").trim();
       if (!who || !p.name && !p.description || (c.playerProfiles || []).some((r) => r.who === who)) continue;
       this.setStatus("planning", "Reading the Persona\u2026");
-      const { profile: profile2, runtimeEntities } = await this.readProfile(p, null, signal, operationId);
+      const { profile: profile2, runtimeEntities, also } = await this.readProfile(p, null, signal, operationId);
       const msgs = this.host.readTranscript().filter((e) => e.role !== "system");
       const last2 = msgs[msgs.length - 1]?.role === "user" ? msgs[msgs.length - 2] : msgs[msgs.length - 1];
       const anchor = last2 ? last2.messageId : null;
@@ -46298,6 +46464,7 @@ ${lines.join("\n")}`;
       const tick = this.current?.replay.state.clock.lo ?? c.binding.startTick;
       c.manualRecords = [...c.manualRecords || [], { afterMessageId: anchor, record: seedRecord(profile2, runtimeEntities, tick, 1, null, who), at: this.host.now() }];
       c.configRevisions.push({ at: this.host.now(), summary: `player character "${p.name}" (${who}) read from its Persona` });
+      await this.readAlso(p, also, anchor, tick, signal, operationId);
       await this.flushMemo();
       await this.host.save();
     }

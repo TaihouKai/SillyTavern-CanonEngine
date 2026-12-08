@@ -76,6 +76,8 @@ export async function judgeFight(a: {
   playerId: Id | null; personaName: string; personaText: string; lore: LoreEntry[];
   /** What anyone may know of the player character (their public identity). */
   playerPublic?: string;
+  /** Several player characters: the others (read like the lead: their Persona is their source). */
+  otherPlayers?: { id: Id; name: string; text: string; public: string }[];
   playerMessage: string; statements: string[]; recent: string; timeLabel: string; places: Id[];
   /** The people here not (yet) in the fight: they may join it on their own. */
   present?: Id[];
@@ -87,12 +89,15 @@ export async function judgeFight(a: {
   const now = fightNow(a.index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => a.index.entityExists(id));
-  const bystanders = uniq((a.present || []).filter((id) => a.index.entityExists(id) && !fighters.includes(id) && id !== a.playerId)).slice(0, 8);
+  const pcOf = new Map<Id, { name: string; text: string; public: string; ref: string }>();
+  if (a.playerId) pcOf.set(a.playerId, { name: a.personaName, text: a.personaText, public: a.playerPublic || '', ref: 'persona' });
+  for (const p of a.otherPlayers || []) pcOf.set(p.id, { ...p, ref: `persona:${p.name}` });
+  const bystanders = uniq((a.present || []).filter((id) => a.index.entityExists(id) && !fighters.includes(id) && !pcOf.has(id))).slice(0, 8);
   if (fighters.length < 1) return null;
   const notes: string[] = [];
-  const name = (id: Id) => (id === a.playerId ? a.personaName || a.index.entityName(id) : a.index.entityName(id));
+  const name = (id: Id) => pcOf.get(id)?.name || a.index.entityName(id);
   const namesOf = (id: Id) => { const e = L.entities.get(id) || a.index.state.runtimeEntities.get(id); return uniq([name(id), ...(e?.aliases || [])].filter(Boolean)); };
-  const loreOf = new Map(fighters.map((id) => [id, id === a.playerId ? [] : loreAbout(a.lore, namesOf(id))]));
+  const loreOf = new Map(fighters.map((id) => [id, pcOf.has(id) ? [] : loreAbout(a.lore, namesOf(id))]));
   // a link as the analysis reads it: what it is, the node, and what it comes with (an object held, an organization)
   const linkLine = (l: ReturnType<typeof linksOf>[number]) => `${l.label} ${l.node}${l.via && l.via !== l.node ? ` (through ${l.via}, which they ${l.how === 'holds' ? 'hold' : 'belong to'})` : ''}${l.source === 'fill' ? ' (filled in: a guess)' : ''}`;
   const worldNow = (id: Id) => index.entityState(id).facts.filter((f) => index.pack.predicates.get(f.predicate)?.value_type !== 'entity_set').slice(0, 10).map((f) => `${f.predicate}: ${f.display}`.slice(0, 200));
@@ -107,15 +112,15 @@ export async function judgeFight(a: {
   // 1. what nothing says: filled in from the setting's concepts (lowest source, kept with the reply)
   let index = a.index;
   const filled: Ruling['filled'] = { links: [], styles: [] };
-  const lacking = fighters.filter((id) => !linksOf(L, index.state, id).length || (id !== a.playerId && !styleOf(L, index.state, id)));
+  const lacking = fighters.filter((id) => !linksOf(L, index.state, id).length || (!pcOf.has(id) && !styleOf(L, index.state, id)));
   const concepts = [...N.values()].filter((n) => n.kind === 'concept');
   if (lacking.length && concepts.length) {
     const out = await callStructured<FillOut>(a.port, 'combat_fill', PROMPTS.combat_fill, {
       concepts: concepts.map((n) => `${n.id} | ${n.name} | ${n.gist}`),
       people: lacking.map((id) => ({
         who: id, name: name(id), description: describe(id),
-        sources: id === a.playerId ? [{ ref: 'persona', text: a.personaText.slice(0, 4000) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) })),
-        needs_style: id !== a.playerId && !styleOf(L, index.state, id),
+        sources: pcOf.has(id) ? [{ ref: pcOf.get(id)!.ref, text: pcOf.get(id)!.text.slice(0, 4000) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) })),
+        needs_style: !pcOf.has(id) && !styleOf(L, index.state, id),
         has_links: linksOf(L, index.state, id).length > 0,
       })),
       scene: a.recent.slice(-1500), player_message: a.playerMessage,
@@ -127,7 +132,7 @@ export async function judgeFight(a: {
         filled.links.push({ entity: p.who, node: l.node, label: String(l.label || '是').slice(0, 40), source: 'fill' });
       }
       const s = p.style;
-      if (p.who !== a.playerId && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === 'string' && x.trim()))
+      if (!pcOf.has(p.who) && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === 'string' && x.trim()))
         filled.styles.push({ entity: p.who, style: { start: s.start.trim(), force: s.force.trim(), response: s.response.trim(), limit: s.limit.trim(), stop: s.stop.trim() }, source: 'fill' });
     }
     if (filled.links.length || filled.styles.length) index = a.overlay([rec({ lo: a.index.state.clock.lo, hi: a.index.state.clock.lo, precision: 'minute' }, [], 'filled in', { combatLinks: filled.links, styles: filled.styles })]);
@@ -141,7 +146,7 @@ export async function judgeFight(a: {
   const walk = walkCombat(L, index.state, starts, a.settings);
   const objective = new Set(walkCombat(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true }).nodes.map((w) => w.node.id));
   const sourceText = new Map<string, string>();
-  if (a.playerId && a.personaText) sourceText.set('persona', a.personaText);
+  for (const p of pcOf.values()) if (p.text) sourceText.set(p.ref, p.text);
   for (const es of loreOf.values()) for (const e of es) sourceText.set(loreRef(e), e.content);
   // what the story fixes for later: an outcome of a near HARD event about someone here, what they hold, or the very
   // thing at work in the fight (an object of the pack that is that device) happens only by that event. The fight is
@@ -175,13 +180,13 @@ export async function judgeFight(a: {
     basis: L.combat.basis,
     time: a.timeLabel,
     fighters: fighters.map((id) => ({
-      id, name: name(id), ...called(id), ...(id === a.playerId ? { player_character: true, ...(a.playerPublic ? { known_to_all: a.playerPublic.slice(0, 600) } : {}) } : {}), description: describe(id),
+      id, name: name(id), ...called(id), ...(pcOf.has(id) ? { player_character: true, ...(pcOf.get(id)!.public ? { known_to_all: pcOf.get(id)!.public.slice(0, 600) } : {}) } : {}), description: describe(id),
       states: statesNow(id),
       ...(holdsNow(id).length ? { holds: holdsNow(id) } : {}),
       // what the world says of them now (an arm cut off by the story, a condition): live, a judge that had only the
       // fight's own states had 上条 raise the right arm the story had cut off
       ...(worldNow(id).length ? { world_now: worldNow(id) } : {}),
-      ...(id === a.playerId ? {} : { style: styleOf(L, index.state, id)?.style || null }),
+      ...(pcOf.has(id) ? {} : { style: styleOf(L, index.state, id)?.style || null }),
       linked: linksOf(L, index.state, id).map(linkLine),
     })),
     nodes: walk.nodes.map((w) => ({

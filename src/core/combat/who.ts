@@ -82,7 +82,7 @@ export function whoCandidates(index: WorldIndex, words: string[], lore: LoreEntr
   for (let i = 0; i < PER_PERSON; i++) for (const l of lists) if (l[i]) picked.push(l[i]);
   // (the people near now include the ones the story brought in, live: the reply's 「寸头混混」 was not offered for the
   // next message's 「那个寸头」, who was then taken for someone of the setting)
-  const nearPeople = near.filter((id) => index.entityKind(id) === 'person' && (L.entities.has(id) || (index.state.runtimeEntities.has(id) && id !== index.playerId)));
+  const nearPeople = near.filter((id) => index.entityKind(id) === 'person' && (L.entities.has(id) || (index.state.runtimeEntities.has(id) && !index.isPlayer(id))));
   // (more newcomers, more room: each keeps at least four of their own)
   const max = Math.max(MAX_CANDIDATES, Math.min(MAX_CANDIDATES / 2, nearPeople.length) + 4 * lists.length);
   return uniq([...nearPeople.slice(0, MAX_CANDIDATES / 2), ...picked]).slice(0, max);

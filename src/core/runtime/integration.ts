@@ -40,6 +40,8 @@ export const samePersona = (hash: string | undefined, p: { name: string; descrip
 // Player presence (profile)
 
 export interface ProfileOut {
+  /** other characters of the same Persona text that the player plays too */
+  also_controls?: { name: string; about?: string }[];
   player: { name: string; aliases?: string[]; summary: string; public_identity?: string };
   affiliations: { name: string; existing_id?: string | null; kind?: 'organization' | 'other'; role?: string; status: AffiliationStatus; leads?: boolean; members?: string[]; secrecy?: 'public' | 'restricted' | 'secret'; description?: string }[];
   places?: { name: string; existing_id?: string | null; use?: string; description?: string }[];

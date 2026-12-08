@@ -36,7 +36,7 @@ function logState(engine: CanonEngine) {
   logPrompt('state', { state: digest(rest), view: digest(view), records: st.records.length, facts: st.facts.size });
 }
 
-export interface FakeMsg { role: 'user' | 'gm' | 'system'; text: string; mid: string; vid: string; swipes?: { text: string; vid: string }[]; swipeId?: number }
+export interface FakeMsg { role: 'user' | 'gm' | 'system'; text: string; mid: string; vid: string; swipes?: { text: string; vid: string }[]; swipeId?: number; speaksFor?: string[] }
 
 export class FakeHost implements HostPort {
   chat: FakeMsg[] = [];
@@ -67,7 +67,7 @@ export class FakeHost implements HostPort {
   isGroup() { return this.group; }
   integrity() { return this.integrityValue; }
   readTranscript(): SourceEntry[] {
-    return this.chat.map((m, index) => ({ index, messageId: m.mid, variantId: m.vid, contentHash: sha256(`${m.role}\u0000${m.text}`), role: m.role, name: m.role, text: m.text }));
+    return this.chat.map((m, index) => ({ index, messageId: m.mid, variantId: m.vid, contentHash: sha256(`${m.role}\u0000${m.text}`), role: m.role, name: m.role, text: m.text, ...(m.speaksFor ? { speaksFor: m.speaksFor } : {}) }));
   }
   hashAssistant(text: string) { return sha256(`gm\u0000${text}`); }
   getCampaign() { return this.campaignData; }

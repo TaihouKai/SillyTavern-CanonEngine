@@ -22,7 +22,7 @@ import { checkProposal, copilotSystem, correctionRecord, COPILOT_GUIDE_EN, COPIL
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
-import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
+import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { buildPacket, DELIBERATION_TEXT, MIND_FIELDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { MAIN_FRAME, conversionText, frameName, localTime } from '../domain/frames';
@@ -887,7 +887,7 @@ export class CanonEngine {
       persona,
       current_time: { label: formatTick(tick, origin), day: Math.floor(tick / 1440), minute: tick % 1440 },
       ...this.currentFrameInput(index, tick),
-      ...this.manyPcs(index),
+      ...this.manyPcs(index, entry),
       registry: this.registry(index, entry.text, [...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...peopleOfNow(index), ...present]),
       occurrences: this.occurrenceCatalogue(index, entry.text),
       opportunities,
@@ -1214,6 +1214,7 @@ export class CanonEngine {
       port: this.host.model, index, overlay: (records) => new WorldIndex(index.pack, this.overlay(index.state, records)),
       playerId: profile?.playerId ?? null, personaName: profile?.personaName || '', personaText: profile?.personaText || '',
       playerPublic: profile?.publicIdentity || '',
+      otherPlayers: this.pcProfiles(index).slice(1).map((p) => ({ id: p.playerId, name: p.personaName, text: p.personaText, public: p.publicIdentity || '' })),
       lore: await this.gameLore(),
       playerMessage: userEntry ? this.ooc(userEntry.text).story : '',
       statements: [...told, ...(userInterp?.intents || []).map((i) => i.summary)],
@@ -1484,7 +1485,7 @@ export class CanonEngine {
       playerScope: a.userEntry ? [this.ooc(a.userEntry.text).story] : [], plan: a.plan, forced: a.forced, stagedNotes: a.stagedNotes, opportunities: [], budgetChars: this.settings.budgetChars * 2, review: true,
       horizon: this.settings.horizonMinutes,
       // the reviewer needs the player's presence and decisions as required context (review mode drops optional parts)
-      presence: prof ? presenceSections(index, this.pcProfiles(index), tick) : undefined,
+      presence: prof ? presenceSections(index, this.pcProfiles(index), tick) + this.speaksForNote(index, a.userEntry) : undefined,
       perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
       decisions: decisionsSection(decisions) || undefined,
       states: statesSection(index, uniq([...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
@@ -1509,7 +1510,7 @@ export class CanonEngine {
       registry: this.registry(index, a.text + ' ' + (a.userEntry?.text || ''), [...retrieval.entities.keys(), ...a.sceneSeeds, ...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...(a.offered?.actors || []), ...fightNow(index.state).participants, ...grudgesNow(index.state).map((g) => g.holder), ...dangerSources(index.pack).filter((x) => index.entityKind(x) === 'place')], { notes: true }),
       reeval_reasons: a.reevalReasons || [],
       player_entity: prof ? { id: prof.profile.playerId, name: prof.profile.personaName } : null,
-      ...this.manyPcs(index),
+      ...this.manyPcs(index, a.userEntry),
       grudges_now: grudgesForReview(index),
       engagement: decisions,
       ...(a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact })) } : {}),
@@ -1915,7 +1916,7 @@ export class CanonEngine {
           plan: leapTo ? null : plan, forced: planInfo.forced, stagedNotes: [] as string[], opportunities: opps.map((o) => `${o.title} (${o.when}): ${o.hook}`), focus: legacy ? this.focusLines(index, clock) : [], budgetChars: this.settings.budgetChars, horizon: this.settings.horizonMinutes,
           timeJumpTo: leapTo ? null : jumpTo,
           leap: lp?.section,
-          presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) : undefined,
+          presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : undefined,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
           present: prevGmInterp?.present || (horaeSceneIds.length ? horaeSceneIds : undefined),
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
@@ -2340,7 +2341,12 @@ export class CanonEngine {
   // Narrative integration: the player's profile (from the Persona) and how the world reacts to them
 
   /** Read the Persona into a checked profile (one model call). */
-  private async readProfile(persona: Persona, prev: PlayerProfile | null, signal: AbortSignal | undefined, operationId: string): Promise<{ profile: PlayerProfile; runtimeEntities: import('../domain/types').RuntimeEntity[] }> {
+  private async readProfile(given: Persona, prev: PlayerProfile | null, signal: AbortSignal | undefined, operationId: string, readFor?: string): Promise<{ profile: PlayerProfile; runtimeEntities: import('../domain/types').RuntimeEntity[]; also: { name: string; about?: string }[] }> {
+    // readFor: the Persona text describes several characters the player plays; this reading is for that one
+    const persona: Persona = readFor ? { ...given, name: readFor } : given;
+    const forOne = readFor ? { read_for: readFor } : {};
+    const profilePrompt = readFor ? `${PROMPTS.profile}\n${READ_FOR_NOTE}` : PROMPTS.profile;
+    const abilitiesPrompt = readFor ? `${PROMPTS.persona_abilities}\n${READ_FOR_NOTE}` : PROMPTS.persona_abilities;
     const pack = this.pack();
     const index = this.current?.index || new WorldIndex(pack, reduceRecords(pack, []));
     // organizations with their leader and members at the game's time (pack facts), so the Persona's "SCHOOL" is
@@ -2359,13 +2365,14 @@ export class CanonEngine {
     this.lastProfileLore = lore.map((l) => `${l.title}${l.via === 'related' ? ' (related)' : ''}`);
     const profileInput = {
       persona: { name: persona.name, description: persona.description },
+      ...forOne,
       world: { title: pack.pack.title, description: pack.pack.description, language: pack.pack.language },
       registry: { entities_format: 'id | name | aliases | kind | (organizations) leader; members', entities: [...pack.entities.values()].filter((e) => ['person', 'organization', 'place', 'other'].includes(e.kind)).map(ent) },
       ...(lore.length ? { background_lore: lore.map((l) => ({ title: l.title, entity_id: l.entity_id, via: l.via, text: l.text })) } : {}),
       ...(prev ? { previous_profile: { summary: prev.summary, affiliations: prev.affiliations.map((a) => a.name), places: prev.places.map((p) => p.name) } } : {}),
     };
     // the same Persona read against the same world again (a new game): the reading it had (memo.ts)
-    const out = await this.asked<ProfileOut>('profile', PROMPTS.profile, profileInput, () => this.withTimeout(callStructured<ProfileOut>(this.host.model, 'profile', PROMPTS.profile, profileInput,
+    const out = await this.asked<ProfileOut>('profile', profilePrompt, profileInput, () => this.withTimeout(callStructured<ProfileOut>(this.host.model, 'profile', profilePrompt, profileInput,
       { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: 6000 }), this.settings.taskTimeoutMs * 4, signal));
     // 本局设定 is the Persona's alone, read apart from the start-dependent rest (the organizations' people at the game's
     // time): a game started at another time takes the same reading, and with it every lorebook verdict made for it
@@ -2375,7 +2382,8 @@ export class CanonEngine {
       world: { title: pack.pack.title, description: pack.pack.description, language: pack.pack.language },
       ...(lore.length ? { background_lore: lore.map((l) => ({ title: l.title, text: l.text })) } : {}),
     };
-    const wc = await this.asked<{ world_changes: NonNullable<ProfileOut['world_changes']> }>('world_changes', PROMPTS.world_changes, wcInput, () => this.withTimeout(callStructured(this.host.model, 'world_changes', PROMPTS.world_changes, wcInput,
+    // (本局设定 is the Persona text's: read once, with its main character)
+    const wc = readFor ? { world_changes: [] } : await this.asked<{ world_changes: NonNullable<ProfileOut['world_changes']> }>('world_changes', PROMPTS.world_changes, wcInput, () => this.withTimeout(callStructured(this.host.model, 'world_changes', PROMPTS.world_changes, wcInput,
       { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: 4000 }), this.settings.taskTimeoutMs * 2, signal));
     out.world_changes = wc.world_changes;
     out.affiliations = await this.checkAffiliations(out, pack, persona, signal, operationId);
@@ -2386,18 +2394,35 @@ export class CanonEngine {
     try {
       const abInput = {
         persona: { name: persona.name, description: persona.description },
+        ...forOne,
         public_identity: built.profile.publicIdentity,
         setting: personaSettingMenu(pack),
         ...(lore.length ? { background_lore: lore.map((l) => ({ title: l.title, text: l.text.slice(0, 1500) })) } : {}),
       };
-      const ab = await this.asked<PersonaAbilitiesOut>('persona_abilities', PROMPTS.persona_abilities, abInput, () => this.withTimeout(callStructured<PersonaAbilitiesOut>(this.host.model, 'persona_abilities', PROMPTS.persona_abilities, abInput,
+      const ab = await this.asked<PersonaAbilitiesOut>('persona_abilities', abilitiesPrompt, abInput, () => this.withTimeout(callStructured<PersonaAbilitiesOut>(this.host.model, 'persona_abilities', abilitiesPrompt, abInput,
         { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: 5000 }), this.settings.taskTimeoutMs * 2, signal));
       built.profile.notes.push(...applyPersonaAbilities(ab, built, pack));
     } catch (e) {
       if (signal?.aborted) throw e;
       built.profile.notes.push(`abilities not read from the Persona: ${(e as Error).message}`);
     }
-    return built;
+    const n = (x: string) => normalizeName(String(x || ''));
+    const also = readFor ? [] : (out.also_controls || []).filter((a) => n(a.name) && n(a.name) !== n(persona.name) && !(out.player.aliases || []).some((x) => n(x) === n(a.name))).slice(0, 6);
+    return { ...built, also };
+  }
+
+  /** One Persona text with several characters the player plays: each of the others is read from the same text and
+   *  enters the world as a player character of its own (key: `<the Persona's key>#<name>`). */
+  private async readAlso(parent: Persona, also: { name: string }[], anchor: string | null, tick: number, signal: AbortSignal | undefined, operationId: string): Promise<void> {
+    const c = this.campaign()!;
+    for (const a of also) {
+      const who = `${String(parent.key || '').trim()}#${a.name.trim()}`;
+      if ((c.playerProfiles || []).some((r) => r.who === who)) continue;
+      const { profile, runtimeEntities } = await this.readProfile(parent, null, signal, operationId, a.name.trim());
+      c.playerProfiles = [...(c.playerProfiles || []), { rev: 1, afterMessageId: anchor, profile, createdAt: this.host.now(), who, ...(parent.controller ? { controller: parent.controller } : {}) }];
+      c.manualRecords = [...(c.manualRecords || []), { afterMessageId: anchor, record: seedRecord(profile, runtimeEntities, tick, 1, null, who), at: this.host.now() }];
+      c.configRevisions.push({ at: this.host.now(), summary: `player character "${a.name}" read from the Persona "${parent.name}" (the player plays several characters of it)` });
+    }
   }
 
   /** Which organizations the Persona puts the player in, decided one by one (live: "Level 5的第八位", in the Persona's
@@ -2696,10 +2721,25 @@ export class CanonEngine {
     return this.protagonists().filter((r, i) => i === 0 || index.playerIds.includes(r.profile.playerId)).map((r) => r.profile);
   }
   /** Several player characters: the list the review tasks get (nothing with one). */
-  private manyPcs(index: WorldIndex): { player_characters?: string[] } {
+  private manyPcs(index: WorldIndex, message?: SourceEntry | null): { player_characters?: string[]; message_speaks_for?: string[] } {
     if (index.playerIds.length < 2) return {};
     const by = new Map(this.protagonists().map((r) => [r.profile.playerId, r]));
-    return { player_characters: index.playerIds.map((id) => `${id} | ${index.entityName(id)} | ${by.get(id)?.controller || 'the player'}`) };
+    const marked = this.speaksFor(index, message);
+    return { player_characters: index.playerIds.map((id) => `${id} | ${index.entityName(id)} | ${by.get(id)?.controller || 'the player'}`), ...(marked ? { message_speaks_for: marked.map((id) => `${id} | ${index.entityName(id)}`) } : {}) };
+  }
+  /** The player characters the host says a player message is written for (null: it does not say, or there is one). */
+  private speaksFor(index: WorldIndex, message?: SourceEntry | null): Id[] | null {
+    if (index.playerIds.length < 2 || !message?.speaksFor?.length) return null;
+    const keys = new Set(message.speaksFor.map((k) => String(k || '')));
+    const ids = this.protagonists().filter((r) => keys.has(r.who || '') && index.playerIds.includes(r.profile.playerId)).map((r) => r.profile.playerId);
+    return ids.length ? ids : null;
+  }
+  /** The same, as the game master is told. */
+  private speaksForNote(index: WorldIndex, message?: SourceEntry | null): string {
+    const ids = this.speaksFor(index, message);
+    if (!ids) return '';
+    const rest = index.playerIds.filter((id) => !ids.includes(id));
+    return `${String.fromCharCode(10, 10)}THE PLAYER'S LATEST MESSAGE is written for ${ids.map((id) => index.entityName(id)).join(' and ')}${rest.length ? `. For ${rest.map((id) => index.entityName(id)).join(' and ')} it has nothing: the player has not said what they do or say now` : ''}.`;
   }
 
   /** Every player character of this game, the lead first: the latest profile of each. */
@@ -2720,10 +2760,11 @@ export class CanonEngine {
     if (!latest) {
       if (!persona.name && !persona.description) return;
       this.setStatus('planning', 'Reading the Persona…');
-      const { profile, runtimeEntities } = await this.readProfile(persona, null, signal, operationId);
+      const { profile, runtimeEntities, also } = await this.readProfile(persona, null, signal, operationId);
       const rev: ProfileRevision = { rev: 1, afterMessageId: null, profile, createdAt: this.host.now() };
       c.playerProfiles = [rev];
       c.manualRecords = [...(c.manualRecords || []), { afterMessageId: null, record: seedRecord(profile, runtimeEntities, c.binding.startTick, 1), at: this.host.now() }];
+      await this.readAlso(persona, also, null, c.binding.startTick, signal, operationId);
       c.configRevisions.push({ at: this.host.now(), summary: `player profile read from the Persona "${persona.name}" (${persona.description.length} characters)` });
       await this.checkWorld(signal, operationId);
       await this.flushMemo();
@@ -2750,7 +2791,7 @@ export class CanonEngine {
       const who = String(p.key || '').trim();
       if (!who || (!p.name && !p.description) || (c.playerProfiles || []).some((r) => r.who === who)) continue;
       this.setStatus('planning', 'Reading the Persona…');
-      const { profile, runtimeEntities } = await this.readProfile(p, null, signal, operationId);
+      const { profile, runtimeEntities, also } = await this.readProfile(p, null, signal, operationId);
       // in the world from before the message being answered (the player's message may already speak of them)
       const msgs = this.host.readTranscript().filter((e) => e.role !== 'system');
       const last = msgs[msgs.length - 1]?.role === 'user' ? msgs[msgs.length - 2] : msgs[msgs.length - 1];
@@ -2759,6 +2800,7 @@ export class CanonEngine {
       const tick = this.current?.replay.state.clock.lo ?? c.binding.startTick;
       c.manualRecords = [...(c.manualRecords || []), { afterMessageId: anchor, record: seedRecord(profile, runtimeEntities, tick, 1, null, who), at: this.host.now() }];
       c.configRevisions.push({ at: this.host.now(), summary: `player character "${p.name}" (${who}) read from its Persona` });
+      await this.readAlso(p, also, anchor, tick, signal, operationId);
       await this.flushMemo();
       await this.host.save();
     }
