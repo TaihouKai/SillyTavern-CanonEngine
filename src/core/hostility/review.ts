@@ -4,6 +4,7 @@
 import type { GrudgeChange, Id, StoryTime } from '../domain/types';
 import type { WorldIndex } from '../domain/world-query';
 import { quoteInText, uniq } from '../domain/util';
+import { factAt } from '../domain/reducer';
 import { fightNow } from '../combat';
 import type { RecordDraft } from '../runtime/types';
 import { hostilityRecord } from './record';
@@ -109,7 +110,10 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
     };
     if (h.due.kind === 'grudge') {
       const g = h.due.grudge;
-      if (fought.has(g.holder)) { /* recorded above */ }
+      // (live: the holder died in an event of the story's own that fell within this reply's time; the reply was still
+      // told to bring them, and every draft that did was sent back for showing a dead person alive)
+      const alive = factAt(st, g.holder, 'alive', { tick });
+      if (fought.has(g.holder) || (alive.known && alive.value === false)) { /* recorded above; or nobody is left to come */ }
       // (several player characters — live: the holder came for the second one, and the reviewer, asked who comes at
       // "the player character", listed nobody; every draft was sent back. What the reply's own events have decides
       // too: the holder does something to the one they hold it against.)

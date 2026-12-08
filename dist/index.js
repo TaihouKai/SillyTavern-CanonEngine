@@ -41530,7 +41530,8 @@ function gateHostility(h, ev, a) {
     };
     if (h.due.kind === "grudge") {
       const g = h.due.grudge;
-      if (fought.has(g.holder)) {
+      const alive = factAt(st, g.holder, "alive", { tick });
+      if (fought.has(g.holder) || alive.known && alive.value === false) {
       } else if (attackers.includes(g.holder) || many && a.records.some((r) => (r.occurrences || []).some((o) => o.actors.includes(g.holder) && (o.affected.includes(g.target ?? h.playerId) || o.actors.includes(g.target ?? h.playerId))))) {
         begin(uniq([g.holder, ...attackers]), `${name2(g.holder)} comes for ${many ? name2(g.target ?? h.playerId) : "the player"} (grudge: ${g.why})`, g.target ?? h.playerId);
         changes.push({ holder: g.holder, ...to(g.target), why: g.why, quote: g.quote, comes: g.comes, ended: "avenged", source: "play" });

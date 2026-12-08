@@ -76,6 +76,18 @@ describe('主动敌对: the world comes for the player', () => {
     expect(st(x).hostility.grudges.at(-1)).toMatchObject({ holder: thug, ended: 'avenged' });
   });
 
+  it('HO1c a holder who dies within the reply (an event of the story) is not required to come', async () => {
+    const x = await setup();
+    await turn(x, 'I shove Mira aside.', [{ text: 'Mira glares. "You will answer for that." [M1]', evaluate: { scene_end: at(1, 7, 0), grudges: [{ who: 'mira', why: 'Ash shoved her', quote: 'You will answer for that.', comes: { day: 1, minute: 7 * 60 } }] } }]);
+    expect(grudgesNow(st(x)).map((g) => g.holder)).toEqual(['mira']);
+    // due now; the reply runs past 10:00, when the pack's ambush kills her: a reply without her stands
+    await turn(x, 'I work on the docks until noon.', [{ text: 'Crates all morning. Word comes of an ambush on the coast road. [M2]', evaluate: { scene_end: at(1, 11, 0) } }]);
+    expect(ctx(x)).toContain('HOSTILE — REQUIRED');
+    expect(x.engine.lastTrace?.outcome).toBe('committed');
+    expect(x.host.chat.at(-1)!.text).toContain('[M2]');
+    expect(grudgesNow(st(x))).toEqual([]);   // the dead hold none
+  });
+
   it('HO1b when they come at the player and the review saw no fight yet, the code starts it (live: the reply stopped as the attack began, the review called it a hostile contact)', async () => {
     const x = await setup();
     await turn(x, 'I knock the thug down.', [{ text: "The thug spits: \"Tomorrow night.\" [J1]", evaluate: {
