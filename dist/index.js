@@ -30145,6 +30145,9 @@ function buildLoaded(pack2, warnings) {
   return {
     pack: pack2,
     hash: hashObject(normalized),
+    language: pack2.language,
+    start: toTick(pack2.coverage.start),
+    markers: new Map(timeIndex.map((t2) => [t2.id, t2.hi])),
     predicates,
     entities,
     events,
@@ -30593,10 +30596,10 @@ function emptyState(pack2) {
     runtimeEntities: /* @__PURE__ */ new Map(),
     names: [],
     enactedSteps: /* @__PURE__ */ new Map(),
-    clock: { lo: pack2.coverage.start, hi: pack2.coverage.start, precision: "minute" },
+    clock: { lo: pack2.start, hi: pack2.start, precision: "minute" },
     sceneFrame: null,
     told: /* @__PURE__ */ new Map(),
-    eventEnds: new Map(pack2.timeIndex.map((t2) => [t2.id, t2.hi])),
+    eventEnds: new Map(pack2.markers),
     records: [],
     recordById: /* @__PURE__ */ new Map(),
     lastSeq: 0
@@ -31346,6 +31349,10 @@ var ENTITY_NOTE_CHARS = 160;
 var WorldIndex = class _WorldIndex {
   /** Display origin (calendar date of day 0) of the active binding; affects labels only. */
   static displayOrigin = null;
+  /** The world the state is about. */
+  world;
+  /** The same, as a history pack with its timeline (empty for a world made without one): what the parts that work
+   *  on an original story read. */
   pack;
   state;
   byEntity = /* @__PURE__ */ new Map();
@@ -31357,8 +31364,9 @@ var WorldIndex = class _WorldIndex {
   /** The player character (the latest Persona read's), or null before one. */
   playerId;
   names;
-  constructor(pack2, state) {
-    this.pack = pack2;
+  constructor(world, state) {
+    this.world = world;
+    this.pack = world;
     this.state = state;
     for (const o of state.occurrences.values()) this.indexOccurrence(o);
     for (const re of state.runtimeEntities.values()) {
@@ -31398,17 +31406,17 @@ var WorldIndex = class _WorldIndex {
     for (const t2 of tf2.keys()) this.df.set(t2, (this.df.get(t2) || 0) + 1);
   }
   entityName(id) {
-    return this.pack.entities.get(id)?.name || this.state.runtimeEntities.get(id)?.name || id;
+    return this.world.entities.get(id)?.name || this.state.runtimeEntities.get(id)?.name || id;
   }
   /** The short description of an entity (the pack's static description, or a runtime entity's), for analysis
    *  inputs; '' when there is none. */
   entityNote(id) {
-    const d = this.pack.entities.get(id)?.static_description ?? this.state.runtimeEntities.get(id)?.description ?? "";
+    const d = this.world.entities.get(id)?.static_description ?? this.state.runtimeEntities.get(id)?.description ?? "";
     const t2 = String(d).replace(/\s+/g, " ").trim();
     return t2.length > ENTITY_NOTE_CHARS ? `${t2.slice(0, ENTITY_NOTE_CHARS - 1)}\u2026` : t2;
   }
   allNames(id) {
-    const e = this.pack.entities.get(id);
+    const e = this.world.entities.get(id);
     if (e) return [e.name, ...e.aliases];
     const r = this.state.runtimeEntities.get(id);
     return r ? [r.name, ...r.aliases] : [id];
@@ -31418,7 +31426,7 @@ var WorldIndex = class _WorldIndex {
    *  start). An event of a stage that went differently or did not happen breaks the line: the original stages after
    *  it no longer simply follow (broken). index -1: no stage reached. */
   canonLine(k, beforeSeq = Infinity) {
-    const r = this.pack.relations.get(k);
+    const r = this.world.relations.get(k);
     let index = -1, since = null;
     if (!r) return { index, since, broken: false };
     for (let i = 0; i < r.stages.length; i++) {
@@ -31447,7 +31455,7 @@ var WorldIndex = class _WorldIndex {
    *  since: the story time of the last change (null: the story start). */
   relationNow(a, b) {
     const k = pairKey(a, b);
-    const r = this.pack.relations.get(k);
+    const r = this.world.relations.get(k);
     const stage = (i) => r && i >= 0 ? { bond: r.stages[i].bond, views: r.stages[i].views, ...r.stages[i].together ? { together: r.stages[i].together } : {} } : null;
     const changes = this.relationChanges(k);
     if (!changes.length) {
@@ -31471,7 +31479,7 @@ var WorldIndex = class _WorldIndex {
       const d = this.state.dispositions.get(e);
       if (!d || d.disposition === "omitted") continue;
       for (const k of this.pack.relationsAt.get(e) || []) {
-        const r = this.pack.relations.get(k);
+        const r = this.world.relations.get(k);
         const i = r.stages.findIndex((s2) => s2.from_event === e);
         const changes = this.relationChanges(k);
         if (changes.some((c) => c.event === e)) continue;
@@ -31486,7 +31494,7 @@ var WorldIndex = class _WorldIndex {
   /** Everyone someone has a relation with now (pack pairs and the changes play made), by id. */
   relationsOf(id) {
     const others = /* @__PURE__ */ new Set();
-    for (const k of this.pack.relationsOf.get(id) || []) {
+    for (const k of this.world.relationsOf.get(id) || []) {
       const [x, y] = k.split("|");
       others.add(x === id ? y : x);
     }
@@ -31494,18 +31502,18 @@ var WorldIndex = class _WorldIndex {
     return [...others].map((other) => ({ other, rel: this.relationNow(id, other) })).filter((x) => !!x.rel);
   }
   entityExists(id) {
-    return this.pack.entities.has(id) || this.state.runtimeEntities.has(id);
+    return this.world.entities.has(id) || this.state.runtimeEntities.has(id);
   }
   entityKind(id) {
-    return this.pack.entities.get(id)?.kind || this.state.runtimeEntities.get(id)?.kind || "other";
+    return this.world.entities.get(id)?.kind || this.state.runtimeEntities.get(id)?.kind || "other";
   }
   /** Exact identity resolution through names/aliases/ids; collisions are reported as ambiguous. */
   resolveEntity(phrase) {
     const k = normalizeName(phrase);
-    const ids = [.../* @__PURE__ */ new Set([...this.pack.aliasIndex.get(k) || [], ...this.runtimeAlias.get(k) || []])];
+    const ids = [.../* @__PURE__ */ new Set([...this.world.aliasIndex.get(k) || [], ...this.runtimeAlias.get(k) || []])];
     if (ids.length) return { ids, ambiguous: ids.length > 1 };
     const hits = [];
-    const all = [...this.pack.entities.values()].map((e) => ({ id: e.id, names: [e.name, ...e.aliases] })).concat([...this.state.runtimeEntities.values()].map((e) => ({ id: e.id, names: [e.name, ...e.aliases] })));
+    const all = [...this.world.entities.values()].map((e) => ({ id: e.id, names: [e.name, ...e.aliases] })).concat([...this.state.runtimeEntities.values()].map((e) => ({ id: e.id, names: [e.name, ...e.aliases] })));
     for (const e of all) {
       if (e.names.some((n) => {
         const nn = normalizeName(n);
@@ -31529,7 +31537,7 @@ var WorldIndex = class _WorldIndex {
         }
       }
     };
-    for (const e of this.pack.entities.values()) consider(e.id, [e.name, ...e.aliases]);
+    for (const e of this.world.entities.values()) consider(e.id, [e.name, ...e.aliases]);
     for (const e of this.state.runtimeEntities.values()) consider(e.id, [e.name, ...e.aliases]);
     for (const n of this.names.now.values()) if (n.key.length >= 2 && norm3.includes(n.key) && this.entityExists(n.id) && !found.has(n.id)) found.set(n.id, n.words);
     return [...found].map(([id, phrase]) => ({ id, phrase }));
@@ -31601,7 +31609,7 @@ var WorldIndex = class _WorldIndex {
     const byWords = bound?.source === "ui" ? bound.id : extra.length ? extra[extra.length - 1].id : bound?.id;
     if (byWords) return fit(byWords) ? [byWords] : [];
     const plain = normalizeName(`${o.text || ""} ${w}`);
-    const named = o.exact ? [.../* @__PURE__ */ new Set([...this.pack.aliasIndex.get(k) || [], ...this.runtimeAlias.get(k) || []])] : this.resolveEntity(w).ids;
+    const named = o.exact ? [.../* @__PURE__ */ new Set([...this.world.aliasIndex.get(k) || [], ...this.runtimeAlias.get(k) || []])] : this.resolveEntity(w).ids;
     const notPlayer = !!this.playerId && table.denied.has(`${k}|${this.playerId}`);
     const ids = [...new Set(named.map((id) => !notPlayer && this.playerByName(id, plain) ? this.playerId : id))];
     return ids.filter((id) => fit(id) && !table.denied.has(`${k}|${id}`));
@@ -31755,7 +31763,7 @@ var WorldIndex = class _WorldIndex {
       facts.push({
         predicate: pred,
         value: f.value,
-        display: Array.isArray(f.value) ? f.value.map((x) => this.entityName(x)).join(", ") : this.pack.predicates.get(pred)?.value_type === "entity_ref" ? this.entityName(String(f.value)) : String(f.value),
+        display: Array.isArray(f.value) ? f.value.map((x) => this.entityName(x)).join(", ") : this.world.predicates.get(pred)?.value_type === "entity_ref" ? this.entityName(String(f.value)) : String(f.value),
         since: formatTick(f.validFrom, _WorldIndex.displayOrigin),
         supportRecordId: f.supportRecordId,
         support: rec ? rec.summary : ""
@@ -31763,14 +31771,14 @@ var WorldIndex = class _WorldIndex {
     }
     const unknown = [];
     const kind = this.entityKind(entityId);
-    for (const p of this.pack.predicates.values()) {
+    for (const p of this.world.predicates.values()) {
       if (seenPreds.has(p.id)) continue;
       if (this.predicateRelevantForKind(p.id, kind)) unknown.push(p.id);
     }
     const parents = [];
     if (depth < 3) {
       for (const f of facts) {
-        const pd = this.pack.predicates.get(f.predicate);
+        const pd = this.world.predicates.get(f.predicate);
         if (pd?.value_type === "entity_ref" && CONTAINMENT_RE.test(pd.id + " " + pd.description) && typeof f.value === "string" && this.entityExists(f.value)) {
           const ps = this.entityState(f.value, cp, depth + 1);
           parents.push({ predicate: f.predicate, parentId: f.value, parentName: ps.name, parentFacts: ps.facts.map((x) => `${x.predicate}=${x.display}`) });

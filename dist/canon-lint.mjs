@@ -29752,6 +29752,9 @@ function buildLoaded(pack2, warnings) {
   return {
     pack: pack2,
     hash: hashObject(normalized),
+    language: pack2.language,
+    start: toTick(pack2.coverage.start),
+    markers: new Map(timeIndex.map((t) => [t.id, t.hi])),
     predicates,
     entities,
     events,
