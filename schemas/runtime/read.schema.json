@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:canon-engine:read",
+  "title": "read (kernel reasoning): what a text establishes",
+  "type": "object",
+  "required": [
+    "events"
+  ],
+  "properties": {
+    "now": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "new_entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "name"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "ref": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "actors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "affected": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caused_by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quote": {
+            "type": "string"
+          },
+          "known_to": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "entity",
+                "predicate"
+              ],
+              "properties": {
+                "entity": {
+                  "type": "string"
+                },
+                "predicate": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "set",
+                    "clear",
+                    "add",
+                    "drop"
+                  ]
+                },
+                "value": {},
+                "lasts": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "words",
+          "entity"
+        ],
+        "properties": {
+          "words": {
+            "type": "string"
+          },
+          "entity": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "grudges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "holder",
+          "target"
+        ],
+        "properties": {
+          "holder": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "comes_in": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "over": {
+            "type": "boolean"
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "learned": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "who",
+          "event"
+        ],
+        "properties": {
+          "who": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "event": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "entity",
+          "predicate"
+        ],
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "value": {},
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
