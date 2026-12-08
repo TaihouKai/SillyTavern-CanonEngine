@@ -332,3 +332,19 @@ const result = read.accept(step, answer);
 4. **命名**：无偏好，按稿中暂定名，写示例宿主时再调整。
 
 状态改为：**已确认，按第 8 节实施中**。
+
+---
+
+## 10. 进度
+
+| 日期 | 完成 | 说明 |
+|---|---|---|
+| 2026-12-08 | 第 0 步 | 重构保险：`STATE_LOG=1 PROMPT_LOG=<目录>` 跑单元测试，每次存档记下整个世界状态和检查面板视图的摘要；`scripts/prompt-log-compare.mjs <改前> <改后> <改前再跑一次>` 对比（第三个目录用来排除本身带随机数的测试）。 |
+| 2026-12-08 | 第 1 步 | `domain/world.ts`：`World` 与 `createWorld(def)`；历史包加载后是「世界 + 时间线」；归并器和 `WorldIndex` 改为吃 `World`。内核入口 `src/core/kernel.ts` 第一版。 |
+| 2026-12-08 | 第 3 步（内核部分） | 仇怨带 `target`、知情带 `subject`、`learned`（事后得知某件事，按时间生效）。内核条目 `grudge` / `learn` / `knows`，查询 `grudges` / `due` / `knowledge`，检索带 `viewer`。会话层还没写 `target`（等多主角一起做）。 |
+| 2026-12-08 | 第 5 步（内核部分） | `src/core/reasoning.ts`：`read.prepare` / `read.accept`，把一段文字读成账本条目并报告与账面的矛盾；DeepSeek 4.1 flash 实测通过。会话层的 `evaluate` 还没有按小节重组。 |
+| 2026-12-08 | 示例宿主 | `examples/minimal-host/story.mjs`，只 import `dist/canon-kernel.mjs`；有测试跑它。写它时改了三处接口（见提交 cb3941b）。 |
+
+尚未做：第 2 步（归并器扩展点、`until:{marker}` 在记录格式里改名）、第 3 步的会话层部分（**多主角**）、第 4 步（历法参数、去全局状态）、第 5 步的会话层部分、第 6 步（拆 `engine.ts`）、第 7 步（`API_VERSION` 契约测试、类型声明文件、JSON Schema、命令行）、外部文档。
+
+已知问题：`dist/canon-kernel.mjs` 有 1.6 MB，因为历史包校验器被一起打包了（`domain/pack.ts` 里索引和校验在同一个文件）；第 6 步拆开后会小很多。
