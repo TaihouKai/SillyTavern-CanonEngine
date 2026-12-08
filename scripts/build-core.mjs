@@ -12,3 +12,16 @@ await build({
   banner: { js: '/* Canon Engine core (built). Source: src/core. Do not edit by hand. */' },
 });
 console.log('built dist/canon-core.mjs');
+// The general engine by its public interface alone (src/core/api.ts → dist/canon-kernel.mjs): committed, so that
+// someone can take the one file from the repository.
+await build({
+  entryPoints: ['src/core/api.ts'],
+  bundle: true,
+  format: 'esm',
+  target: 'es2022',
+  platform: 'neutral',
+  outfile: 'dist/canon-kernel.mjs',
+  legalComments: 'none',
+  banner: { js: '/* Canon Engine kernel and reasoning (built). Source: src/core/api.ts. Do not edit by hand. */' },
+});
+console.log('built dist/canon-kernel.mjs');

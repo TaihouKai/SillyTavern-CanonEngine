@@ -34,7 +34,7 @@ export interface ReadInput {
   language?: string;
 }
 /** Something the text takes for true that the ledger has otherwise. */
-export interface Contradiction { quote: string; entity: Id; predicate: Id; claimed: FactValue; actual: FactValue; since: number; because?: string }
+export interface Contradiction { quote: string; entity: Id; predicate: Id; claimed: FactValue; actual: FactValue; since: number; event?: string; note?: string }
 export type ReadResult =
   /** entries: what the text establishes, ready to append to the ledger. contradictions: where the text takes for
    *  true what the ledger has otherwise (the entries are given all the same; whether to keep the text is the
@@ -56,7 +56,7 @@ OUTPUT: one JSON object, no other text:
 RULES
 - Refer to an entity by its id from entities, or by the ref of a new_entities entry. new_entities: only someone or something the text brings in that is not in entities and that takes part in what happens (not something only mentioned, such as whose thing an object is); description: one sentence.
 - now: the story time the text reaches, in ticks, when the text shows time passing ("two days later" with a tick of one minute is now + 2880); null when it does not.
-- events: each thing of consequence that happens in the text, one entry each. One scene is usually one event: what leads up to it, what is said in it and how people react belong in its account, not in events of their own (a threat spoken during a quarrel is part of the quarrel). A second event only for a second thing that happens. title (short), account (one or two sentences: what happened and how it ended), actors (who did it), affected (to whom or what), places, quote (words copied exactly from the text that show it), caused_by (ids from recent_events, or refs of earlier events of this answer, that this one clearly follows from). known_to: null when anyone around could know of it; else the ids of the only ones who know (a secret deed: those who took part are added by themselves).
+- events: each thing of consequence that happens in the text, one entry each. One scene is usually one event: what leads up to it, what is said in it and how people react belong in its account, not in events of their own (a threat spoken during a quarrel is part of the quarrel). A second event only for a second thing that happens. title (short), account (one or two sentences: what happened and how it ended), actors (who did it), affected (to whom or what), places, quote (words copied exactly from the text that show it), caused_by (ids from recent_events, or refs of earlier events of this answer, that this one clearly follows from). known_to: null when anyone around could know of it; else the ids of the only ones who know of it besides those who did it (a secret deed; someone it was done to is listed only when they know of it: the victim of an unseen theft is not).
 - changes: the facts the event changes, each with the entity, the predicate, and op: "set" (value: the new value), "clear" (no longer true, nothing in its place), "add"/"drop" (value: ids joining or leaving a set, such as an organization's members). lasts: "lasting" (until something changes it again: a death, a new holder, a new post, a lasting injury) or a number of ticks after which it is over by itself (stunned, a short stay). A value's type follows its predicate: true/false, a number, text, an entity id, or a list of ids.
 - names: words the text uses for someone already in entities that are not among their names ("the tall one" for Kol), when the text makes clear whom they mean.
 - grudges: someone who, in this text, comes to hold something against someone and means to act on it (revenge, a reckoning): holder, target, why, comes_in (ticks from now until they can come, when the text says or implies it; else null), quote. over=true for a grudge in grudges_now that this text settles (acted on, or truly made up).
@@ -217,7 +217,7 @@ export const read = {
       const changed = entries.some((e) => e.type === 'event' && (e.changes || []).some((ch) => ch.entity === ent && ch.predicate === c.predicate));
       if (changed) continue; // the text itself shows the change
       const rec = f.supportRecordId ? s._state.recordById.get(f.supportRecordId) : undefined;
-      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value!, since: f.validFrom!, because: rec?.eventOccurrenceIds[0] ?? rec?.summary });
+      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value!, since: f.validFrom!, ...(!rec ? {} : rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : { note: rec.summary }) });
     }
     return { ok: true, entries, contradictions, notes };
   },

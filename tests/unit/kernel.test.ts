@@ -13,7 +13,7 @@ const world = () => createWorld({
 });
 const DAY = 1440;
 const story: Entry[] = [
-  { type: 'event', at: 100, id: 'debt', title: 'Kol refuses to pay Anna what he owes', actors: ['kol'], affected: ['anna'], places: ['market'], knownTo: ['bela'] },
+  { type: 'event', at: 100, id: 'debt', title: 'Kol refuses to pay Anna what he owes', actors: ['kol'], affected: ['anna'], places: ['market'], knownTo: ['anna', 'bela'] },
   { type: 'event', at: 130, id: 'smash', title: "Anna smashes Kol's stall", account: 'Anna overturns the stall and breaks its awning.', actors: ['anna'], affected: ['kol'], places: ['market'],
     causes: ['debt'], phrases: ['the day of the stall'], changes: [{ entity: 'stall', predicate: 'condition', set: 'wrecked' }], knownTo: [] },
   { type: 'facts', at: 140, changes: [{ entity: 'guild', predicate: 'members', add: ['kol', 'bela'] }] },
@@ -34,7 +34,8 @@ describe('kernel: a world of its own', () => {
 
   it('K2 a fact has a value, a time it holds from and the event that made it so', () => {
     const s = reduce(world(), story);
-    expect(query.fact(s, 'stall', 'condition')).toEqual({ known: true, value: 'wrecked', since: 130, because: 'smash' });
+    expect(query.fact(s, 'stall', 'condition')).toEqual({ known: true, value: 'wrecked', since: 130, event: 'smash' });
+    expect(query.fact(s, 'guild', 'members').note).toBe('Facts');
     expect(query.fact(s, 'stall', 'condition', 120)).toEqual({ known: false });
     expect(query.fact(s, 'guild', 'members').value).toEqual(['bela', 'kol']);
     expect(query.now(s)).toBe(3 * DAY);
@@ -65,7 +66,8 @@ describe('kernel: a world of its own', () => {
     const s = reduce(world(), story);
     const ids = (viewer?: string) => query.recall(s, { about: ['market'], viewer }).map((x) => x.id).sort();
     expect(ids()).toEqual(['debt', 'fair', 'smash']);
-    expect(ids('anna')).toEqual(['debt', 'fair', 'smash']); // she was in both
+    expect(ids('anna')).toEqual(['debt', 'fair', 'smash']); // told to her face, and her own deed
+    expect(ids('kol')).toEqual(['debt', 'fair']);            // his own deed; the stall was wrecked behind his back
     expect(ids('bela')).toEqual(['debt', 'fair']);          // told of the debt, not there for the stall
     expect(ids('guild')).toEqual(['fair']);
   });
@@ -119,6 +121,7 @@ describe('kernel: grudges and who knows what', () => {
     const s = s0([{ type: 'learn', at: 3 * DAY + 60, who: ['bela'], event: 'smash' }]);
     const ids = (at?: number) => query.recall(s, { about: ['stall'], viewer: 'bela', at }).map((x) => x.id);
     expect(ids()).toEqual(['smash', 'debt']);
+    expect(ids(3 * DAY)).toEqual([]);   // not before she was told
     expect(query.event(s, 'smash')!.knownTo).toEqual(['bela']);
     expect(() => s0([{ type: 'learn', at: 9, who: ['bela'], event: 'nothing' }])).toThrow(/not an earlier event/);
   });

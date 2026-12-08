@@ -42,7 +42,7 @@ describe('reasoning: read', () => {
     expect(r.entries.map((e) => e.type)).toEqual(['time', 'entity', 'event', 'grudge', 'learn']);
     const after = reduce(world(), [...base, ...r.entries]);
     expect(query.now(after)).toBe(2890);
-    expect(query.fact(after, 'ledger', 'condition')).toMatchObject({ value: 'burnt', because: 'm1.1' });
+    expect(query.fact(after, 'ledger', 'condition')).toMatchObject({ value: 'burnt', event: 'm1.1' });
     expect(query.fact(after, 'ledger', 'holder').known).toBe(false);
     expect(query.event(after, 'm1.1')).toMatchObject({ causes: ['loan'], actors: ['anna'], affected: ['ledger'] });
     expect(query.due(after, { target: 'anna', at: 2890 + 1440 }).map((g) => g.holder)).toEqual(['kol']);
@@ -71,7 +71,7 @@ describe('reasoning: read', () => {
     const s = reduce(world(), base);
     const step = read.prepare(s, { text: 'Kol patted the ledger in his coat pocket.', idPrefix: 'm2' });
     const r = read.accept(s, step, answer({ events: [], claims: [{ entity: 'ledger', predicate: 'holder', value: 'kol', quote: 'the ledger in his coat pocket' }] }));
-    expect(r.ok && r.contradictions).toEqual([{ quote: 'the ledger in his coat pocket', entity: 'ledger', predicate: 'holder', claimed: 'kol', actual: 'anna', since: 10, because: 'loan' }]);
+    expect(r.ok && r.contradictions).toEqual([{ quote: 'the ledger in his coat pocket', entity: 'ledger', predicate: 'holder', claimed: 'kol', actual: 'anna', since: 10, event: 'loan' }]);
     // a claim that agrees, or about what the same text changes, is none
     const ok = read.accept(s, step, answer({ events: [{ title: 'Kol takes the ledger back', quote: 'Kol patted the ledger', changes: [{ entity: 'ledger', predicate: 'holder', value: 'kol' }] }],
       claims: [{ entity: 'ledger', predicate: 'holder', value: 'kol', quote: 'the ledger in his coat pocket' }] }));

@@ -5,7 +5,7 @@
 // This file is a public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md): what it exports is the kernel's interface,
 // versioned by API_VERSION. Everything it imports is internal and may change.
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './domain/world';
-import { applyRecord, emptyState, factAt, factHistory, type WorldState } from './domain/reducer';
+import { applyRecord, emptyState, factAt, factHistory, type OccurrenceEntry, type WorldState } from './domain/reducer';
 import { WorldIndex } from './domain/world-query';
 import { grudgesNow } from './domain/grudges';
 import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Until } from './domain/types';
@@ -31,7 +31,8 @@ export type Change =
   | { entity: Id; predicate: Id; add: Id[]; lasts?: Lasts }
   | { entity: Id; predicate: Id; drop: Id[] };
 
-/** Who knows of something that happened: everyone, or only those named (those who took part always do). */
+/** Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done
+ *  to knows only when named (a theft is done to its victim, who need not know of it). */
 export type KnownTo = 'public' | Id[];
 
 /** One entry of the ledger. Entries are applied in the order given; `at` never moves the clock back. */
@@ -139,8 +140,8 @@ export function reduce(world: World, entries: readonly Entry[]): State {
 
 export interface FactAnswer {
   known: boolean; value?: FactValue;
-  /** Since when it holds, and the event (or note) that made it so. */
-  since?: number; because?: string;
+  /** Since when it holds, and what made it so: the id of an event, or the note of a facts entry. */
+  since?: number; event?: string; note?: string;
 }
 export interface EventView { id: string; title: string; account: string; at: { from: number; to: number }; actors: Id[]; affected: Id[]; places: Id[]; causes: string[]; knownTo: KnownTo }
 export interface GrudgeView { holder: Id; target: Id; why: string; since: number; comes: number }
@@ -149,11 +150,14 @@ export interface Recalled extends EventView {
   why: ('about' | 'text' | 'cause')[];
 }
 
-const view = (o: Occurrence): EventView => ({ id: o.occurrenceId, title: o.title, account: o.account, at: { from: o.time.lo, to: o.time.hi }, actors: o.actors, affected: o.affected, places: o.locations,
-  causes: o.causes, knownTo: o.visibility.mode === 'public' ? 'public' : [...o.visibility.knower_ids] });
-/** Whether someone has reason to know of an event: it is public, they took part or it was done to them, or they are
- *  among those it is known to. */
-const knows = (o: Occurrence, viewer: Id) => o.visibility.mode === 'public' || o.actors.includes(viewer) || o.affected.includes(viewer) || o.visibility.knower_ids.includes(viewer);
+const view = (o: OccurrenceEntry, at = Infinity): EventView => ({ id: o.occurrenceId, title: o.title, account: o.account, at: { from: o.time.lo, to: o.time.hi }, actors: o.actors, affected: o.affected, places: o.locations,
+  causes: o.causes, knownTo: o.visibility.mode === 'public' ? 'public' : [...new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])] });
+/** Whether someone has reason to know of an event: it is public, they did it, or they are among those it is known
+ *  to (told at the time or later). */
+const knows = (o: OccurrenceEntry, viewer: Id, at: number) => o.visibility.mode === 'public' || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer)
+  || (o.learned || []).some((l) => l.who === viewer && l.tick <= at);
+
+const why = (rec: LedgerRecord | undefined): { event?: string; note?: string } => (!rec ? {} : rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : { note: rec.summary });
 
 export const query = {
   /** The clock: the latest time the entries reached. */
@@ -163,11 +167,11 @@ export const query = {
     const f = factAt(s._state, entity, predicate, at === undefined ? undefined : { tick: at });
     if (!f.known) return { known: false };
     const rec = f.supportRecordId ? s._state.recordById.get(f.supportRecordId) : undefined;
-    return { known: true, value: f.value, since: f.validFrom, because: rec?.eventOccurrenceIds[0] ?? rec?.summary };
+    return { known: true, value: f.value, since: f.validFrom, ...why(rec) };
   },
   /** Every change a fact went through, in order. */
-  history(s: State, entity: Id, predicate: Id): { at: number; value?: FactValue; cleared: boolean; because?: string }[] {
-    return factHistory(s._state, entity, predicate).map((t) => { const rec = s._state.recordById.get(t.recordId); return { at: t.tick, ...(t.op === 'set' ? { value: t.value } : {}), cleared: t.op === 'unset', because: rec?.eventOccurrenceIds[0] ?? rec?.summary }; });
+  history(s: State, entity: Id, predicate: Id): { at: number; value?: FactValue; cleared: boolean; event?: string; note?: string }[] {
+    return factHistory(s._state, entity, predicate).map((t) => ({ at: t.tick, ...(t.op === 'set' ? { value: t.value } : {}), cleared: t.op === 'unset', ...why(s._state.recordById.get(t.recordId)) }));
   },
   /** An entity as it stands: its name, kind and every fact known of it now (or at a time). */
   entity(s: State, id: Id, at?: number): { id: Id; name: string; kind: string; facts: { predicate: Id; value: FactValue; since: number }[] } | null {
@@ -205,7 +209,8 @@ export const query = {
   who(s: State, words: string): Id[] { return s._index.whoIs(words); },
   /** One event. */
   event(s: State, id: string): EventView | null { const o = s._state.occurrences.get(id); return o ? view(o) : null; },
-  /** What is worth recalling now: the events that involve those asked about or changed a fact of theirs, or whose
+  /** (What a viewer knows is as of `at`: someone told of an event later did not know of it before.)
+   *  What is worth recalling now: the events that involve those asked about or changed a fact of theirs, or whose
    *  words match the text, with
    *  the events that caused them (two steps back). Only what happened by `at`. viewer: only what that character has
    *  reason to know of (without it: everything, as a narrator who knows all). Newest first, causes after what they
@@ -219,10 +224,10 @@ export const query = {
     const about = new Set(q.about || []);
     if (about.size) for (const o of s._state.occurrences.values()) if (o.outcome.some((d) => about.has(d.entity_id))) mark(o.occurrenceId, 'about');
     if (q.text) for (const h of s._index.semanticSearch(q.text, 8)) mark(h.occurrenceId, 'text');
-    const ok = (id: string) => { const o = s._state.occurrences.get(id); return !!o && o.time.lo <= at && (!q.viewer || knows(o, q.viewer)); };
+    const ok = (id: string) => { const o = s._state.occurrences.get(id); return !!o && o.time.lo <= at && (!q.viewer || knows(o, q.viewer, at)); };
     const direct = [...why.keys()].filter(ok);
     for (const id of s._index.causalClosure(direct, { maxDepth: 2 })) if (!why.has(id) || !direct.includes(id)) { if (ok(id)) mark(id, 'cause'); }
-    const out = [...why.keys()].filter(ok).map((id) => ({ ...view(s._state.occurrences.get(id)!), why: [...why.get(id)!] }));
+    const out = [...why.keys()].filter(ok).map((id) => ({ ...view(s._state.occurrences.get(id)!, at), why: [...why.get(id)!] }));
     const rank = (r: Recalled) => (r.why.includes('about') || r.why.includes('text') ? 0 : 1);
     out.sort((a, b) => rank(a) - rank(b) || b.at.to - a.at.to || (a.id < b.id ? -1 : 1));
     return out.slice(0, q.limit ?? 12);

@@ -31445,7 +31445,7 @@ function applyRecord(state, rec) {
   applyNames(state.names, rec, tick);
   for (const l of rec.learned || []) {
     const o = state.occurrences.get(l.occurrenceId);
-    if (o) state.occurrences.set(l.occurrenceId, { ...o, visibility: { ...o.visibility, knower_ids: [.../* @__PURE__ */ new Set([...o.visibility.knower_ids, ...l.who])] } });
+    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...o.learned || [], ...l.who.map((who) => ({ who, tick }))] });
   }
   for (const s of rec.enactedStepIds || []) if (!state.enactedSteps.has(s)) state.enactedSteps.set(s, rec.recordId);
   if (rec.kind === "scene_frame" && rec.frameId) state.sceneFrame = { frameId: rec.frameId, since: tick, recordId: rec.recordId };
