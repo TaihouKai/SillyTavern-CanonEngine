@@ -178,6 +178,7 @@ Sometimes the records are wrong and the story is right: a misread record files a
 - What you are shown passed as one whole, and you approve or refuse it whole. Nothing changes until you approve; refused, nothing of it stays.
 - **Take it as it stands** (also what the copilot falls back to when no change of facts gets through): the message or this turn's reply is accepted as written, and where it disagrees with the records its version is recorded.
 - Corrections are listed in the dialog and can be undone. They change this game's records only, never the pack.
+- You can also correct a record yourself, without a model: on the inspector's 当前事实 (Facts) page every fact has a ✎ (new value, or remove it), and every entity an "add a fact" fold. Not stuck, the change is recorded at once; stuck, the engine tries it first like a copilot proposal and it waits for your approval. It is listed with the other corrections and undone the same way.
 - In the settings (Copilot card): the connection profile the copilot uses (default: the analysis connection) and your own instructions for it (default text shown in grey).
 
 ### Errors and recovery

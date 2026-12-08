@@ -347,6 +347,13 @@ details.canon-card[open] > summary.canon-card-title { margin-bottom:4px; }
 .ci-kv tr:first-child th, .ci-kv tr:first-child td { border-top:0; }
 .ci-kv th { font-weight:normal; opacity:.7; white-space:nowrap; width:1%; }
 .ci-kv td { overflow-wrap:anywhere; }
+.ci-kv td.ci-fact-btn { width:1%; white-space:nowrap; padding-right:0; }
+.ci-kv td.ci-fact-btn .ci-btn { padding:0 6px; min-width:0; opacity:.6; }
+.ci-kv td.ci-fact-btn .ci-btn:hover { opacity:1; }
+.ci-fact-add { display:flex; gap:6px; }
+.ci-fact-add select { flex:0 0 40%; }
+.ci-fact-fix { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px; }
+.ci-fact-hint { margin-bottom:8px; }
 .ci-kv td.ci-meta { white-space:nowrap; width:1%; }
 .ci-pre { white-space:pre-wrap; word-break:break-word; font-size:.8em; margin:0; }
 .ci-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin:10px 0 16px; }

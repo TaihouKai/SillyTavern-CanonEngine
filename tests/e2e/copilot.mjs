@@ -117,6 +117,26 @@ try {
   await page.waitForFunction(() => window.CanonEngine.engine.copilot.phase === 'idle', null, { timeout: 60000 });
   st = await engineState(page);
   check(results, 'CP-UI11 按原样接受: the reply is out as written and its version is recorded', va.proposal?.accept === true && (await chat(page)).slice(-1)[0].mes.includes('ALIVE_G') && st.facts['mira|alive'] === true && st.status.phase === 'idle', JSON.stringify({ a: va.proposal?.accept, f: st.facts['mira|alive'], s: st.status.phase }));
+  // ---- a fact corrected by hand in the inspector (no model) ----
+  const asked = (await taskLogs('copilot')).length;
+  await page.evaluate(() => document.getElementById('canon-copilot')?.remove());
+  if (!(await page.$('#canon-inspector'))) await page.click('.canon-status [data-act="inspect"]');
+  await page.waitForSelector('#canon-inspector [data-tab="facts"]', { timeout: 15000 });
+  await page.click('#canon-inspector [data-tab="facts"]');
+  await page.click('#canon-inspector [data-act="fact-edit"][data-e="mira"][data-p="alive"]');
+  await page.selectOption('#canon-inspector .ci-fact-val', 'false');
+  await shot('05-hand');
+  await page.click('#canon-inspector [data-act="fact-save"]');
+  await page.waitForFunction(() => window.CanonEngine.engine.corrections().length === 2, null, { timeout: 30000, polling: 200 });
+  await waitIdle(page);
+  st = await engineState(page);
+  const listed = await page.textContent('#canon-inspector .ci-scroll');
+  check(results, 'CP-UI12 当前事实: a fact corrected by hand is recorded at once, without the model, and listed', st.facts['mira|alive'] === false && /alive/.test(listed || '') && !!(await page.$('#canon-inspector [data-act="fact-undo"]')) && (await taskLogs('copilot')).length === asked, JSON.stringify({ f: st.facts['mira|alive'] }));
+  await page.click('#canon-inspector [data-act="fact-undo"]');
+  await page.waitForFunction(() => window.CanonEngine.engine.corrections().length === 1, null, { timeout: 30000, polling: 200 });
+  await waitIdle(page);
+  st = await engineState(page);
+  check(results, 'CP-UI13 撤销 in the inspector takes the correction out again', st.facts['mira|alive'] === true && st.status.phase === 'idle', JSON.stringify({ f: st.facts['mira|alive'], s: st.status.phase }));
   const errs = consoleLines.filter((l) => /Uncaught|TypeError|ReferenceError/.test(l) && !/Horae|TavernHelper/.test(l));
   check(results, 'No script errors in the page console (other extensions aside)', errs.length === 0, errs.slice(0, 3).join(' | '));
 } catch (e) {

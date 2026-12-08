@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.56.0 — 2026-12-08
+
+- **A record of the game can be corrected by hand.** The inspector's 当前事实 page has a ✎ on every fact: give the new value (or remove the fact), or add a fact the entity does not have yet. No model is asked. It is the same kind of record as a copilot correction and is checked the same way: the entity, the predicate and the value must be real, a value that changes nothing is refused, and what a HARD event that has not happened results in cannot be set.
+  - Not stuck: the change is recorded at once, after the last message.
+  - Stuck (the engine stopped at a message, or every draft of a reply was sent back): the engine tries the change first, exactly as it tries a copilot proposal (on a copy of the game, or by running the turn), and it then waits for approval in the copilot dialog. A change the engine cannot go on with is refused with the reasons, and nothing is changed.
+  - Corrections are listed at the top of the page (and in the copilot dialog) with **撤销**; this game's records only, never the pack.
+
 ## 1.55.0 — 2026-12-07
 
 - **Copilot (许愿): a way out when the game is stuck over what the records say.** When every draft of a reply is sent back, or the engine stops at a message, the status bar shows **许愿**. The player says in their own words what they want; a model (its connection profile and its instructions are the player's choice, in the new Copilot card of the settings) proposes a correction of the records: a set of recorded facts changed from the stuck point on, with one sentence of what is true in this game.

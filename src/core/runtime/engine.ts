@@ -2,7 +2,7 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import type { AddressForm, FactDelta, Id, LedgerRecord, MindProfile, NameBinding, NatureVersion, StoryTime, Until } from '../domain/types';
+import type { AddressForm, FactDelta, FactValue, Id, LedgerRecord, MindProfile, NameBinding, NatureVersion, StoryTime, Until } from '../domain/types';
 import { NAMED_KINDS, bindingFrom, describes } from '../domain/names';
 import { loadPinnedPack, validatePack, validatePackText, type LoadedPack, type LintIssue } from '../domain/pack';
 import { normalizeName, valuesEqual } from '../domain/pack';
@@ -3599,10 +3599,12 @@ export class CanonEngine {
       const [e, p] = [k.slice(0, k.indexOf('|')), k.slice(k.indexOf('|') + 1)];
       const f = factAt(s, e, p);
       const rec = f.supportRecordId ? s.recordById.get(f.supportRecordId) : undefined;
-      return f.known ? { entity: idx.entityName(e), predicate: p, value: JSON.stringify(f.value), since: formatTick(f.validFrom!, origin), source: rec ? `${rec.kind}: ${rec.summary}` : '' } : null;
+      const pd = pack.predicates.get(p);
+      return f.known ? { entity: idx.entityName(e), entityId: e, type: pd?.value_type || (Array.isArray(f.value) ? 'entity_set' : typeof f.value), allowed: pd?.allowed_values || [], predicate: p, value: JSON.stringify(f.value), since: formatTick(f.validFrom!, origin), source: rec ? `${rec.kind}: ${rec.summary}` : '' } : null;
     }).filter(Boolean);
     const hidden = (evId?: string) => !spoilers && !!evId && pack.events.get(evId)?.visibility.mode === 'secret';
     return {
+      factKinds: [...pack.predicates.values()].map((p) => ({ id: p.id, type: p.value_type, allowed: (p.allowed_values || []).map(String) })),
       title: `${pack.pack.title} (${pack.pack.pack_version})`,
       packHash: c.packHash.slice(0, 12),
       time: formatStoryTime(s.clock, origin),
@@ -3901,7 +3903,7 @@ export class CanonEngine {
 
   /** Ask the copilot. acceptOnly: no model, the message is taken as it stands (按原样接受). Ends with a proposal
    *  waiting for copilotDecide, or with phase "failed" and why. */
-  async copilotWish(wish: string, opts: { acceptOnly?: boolean } = {}): Promise<void> {
+  async copilotWish(wish: string, opts: { acceptOnly?: boolean; byHand?: CopilotOut } = {}): Promise<void> {
     const c = this.campaign();
     const st0 = this.stuck();
     if (!c || !st0 || this.opActive) throw new EngineError('invalid_input', this.tr('现在没有卡住的地方可以更正。', 'Nothing is stuck that a correction could help.'));
@@ -3912,7 +3914,7 @@ export class CanonEngine {
     const chat = this.host.chatId();
     const guide = (this.settings.copilotPrompt || '').trim() || this.tr(COPILOT_GUIDE_ZH, COPILOT_GUIDE_EN);
     const attempts: { proposal: CopilotOut; refused: string[] }[] = [];
-    const rounds = opts.acceptOnly ? 0 : st0.kind === 'turn' ? 2 : 3;
+    const rounds = opts.acceptOnly ? 0 : opts.byHand ? 1 : st0.kind === 'turn' ? 2 : 3;
     let diagnosis = '';
     let triedAccept = false;
     try {
@@ -3921,11 +3923,14 @@ export class CanonEngine {
         if (this.host.chatId() !== chat) throw new EngineError('cancelled', 'the conversation changed');
         if (!st) break; // no longer stuck this way (the last try ended on something else: see the refusals)
         const lastResort = round > rounds;
+        if (lastResort && opts.byHand) break; // what the player wrote is tried as written, and nothing else
         if (lastResort && triedAccept) break;
         let out: CopilotOut;
         if (lastResort) {
           // no change of facts got through: the message is taken as it stands
           out = { diagnosis, statement: '', corrections: [], accept_as_is: true };
+        } else if (opts.byHand) {
+          out = opts.byHand;
         } else {
           this.setCopilot({ phase: 'working', message: this.tr(`第 ${round} 次提议：询问 copilot…`, `Proposal ${round}: asking the copilot…`) });
           out = await callStructured<CopilotOut>(this.host.model, 'copilot', copilotSystem(guide), this.copilotInput(wish, st, attempts), { signal: abort.signal, operationId: 'copilot', maxTokens: 4096, log: (l) => this.debugLog('task', l) });
@@ -3949,6 +3954,39 @@ export class CanonEngine {
     } finally {
       if (this.copilotAbort === abort) this.copilotAbort = null;
     }
+  }
+
+  /** The player corrects facts by hand (the inspector's 当前事实 page): no model. The same kind of record as a copilot
+   *  correction, checked the same way. Not stuck: recorded after the last message. Stuck: tried by the engine like a
+   *  copilot proposal (on a copy, or by running the turn) and then waiting for approval; a change the engine cannot
+   *  go on with is refused with its reasons and nothing is changed.
+   *  text null: the fact is removed. Returns what became of it. */
+  async correctByHand(lines: { entityId: string; predicate: string; text: string | null }[]): Promise<'recorded' | 'pending'> {
+    const c = this.campaign();
+    if (!c || !c.enabled || !this.current) throw new EngineError('invalid_input', this.tr('没有进行中的游戏。', 'No game is running.'));
+    if (this.copilot.phase === 'working' || this.copilot.phase === 'pending' || this.opActive) throw new EngineError('busy', this.tr('Canon Engine 正在工作，稍后再试。', 'Canon Engine is working; try again when it is done.'));
+    if (this.host.isWriter && !this.host.isWriter()) throw new EngineError('busy', 'Another tab is the active writer for this campaign.');
+    const index = this.current.index;
+    const out: CopilotOut = { diagnosis: '', statement: '', accept_as_is: false, corrections: lines.map((l) => ({ entity: l.entityId, predicate: l.predicate, value: l.text === null ? null : handValue(index, l.entityId, l.predicate, l.text) })) };
+    const chk = checkProposal(index, out);
+    if (chk.errors.length) throw new EngineError('invalid_input', chk.errors.join('; '));
+    out.statement = chk.lines.map((l) => `${l.name} · ${l.predicate}: ${l.from} → ${l.to}`).join('; ');
+    const wish = this.tr('（手动修改）', '(edited by hand)');
+    if (this.stuck()) {
+      await this.copilotWish(wish, { byHand: out });
+      const v = this.copilot;
+      if (v.phase === 'pending') return 'pending';
+      if (v.phase === 'failed') throw new EngineError('invalid_input', [this.tr('引擎带着这项修改仍然走不下去，没有改动任何东西：', 'The engine cannot go on with this change; nothing was changed:'), ...(v.refusals || [])].join(' '));
+      if (v.message) return 'recorded'; // a turn: approved, and the reply is out
+      throw new EngineError('cancelled', this.tr('已取消，没有改动。', 'Cancelled; nothing was changed.'));
+    }
+    const msgs = this.host.readTranscript().filter((e) => e.role !== 'system');
+    const id = newId('fix');
+    c.manualRecords = [...(c.manualRecords || []), { afterMessageId: msgs.length ? msgs[msgs.length - 1].messageId : null, record: correctionRecord({ id, deltas: chk.deltas, statement: out.statement, wish, tick: this.current.replay.state.clock.lo }), at: this.host.now() }];
+    c.configRevisions.push({ at: this.host.now(), summary: `correction by hand ${id}: ${out.statement}`.slice(0, 300) });
+    await this.reconcile('correction', { allowModel: false });
+    await this.host.save();
+    return 'recorded';
   }
 
   /** Stop asking (or refuse what is waiting). */
@@ -4101,6 +4139,17 @@ export interface ReviewResult {
   names: NameBinding[];
 }
 
+
+/** What the player typed for a fact, as a value of the fact's type (checkProposal judges it). */
+function handValue(index: WorldIndex, entityId: string, predicate: string, text: string): FactValue {
+  const cur = factAt(index.state, entityId, predicate);
+  const type = index.pack.predicates.get(predicate)?.value_type || (Array.isArray(cur.value) ? 'entity_set' : typeof cur.value);
+  const s = text.trim();
+  if (type === 'boolean') return /^(true|是|yes|1)$/i.test(s) ? true : /^(false|否|no|0)$/i.test(s) ? false : s;
+  if (type === 'number') return s !== '' && Number.isFinite(Number(s)) ? Number(s) : s;
+  if (type === 'entity_set') return s.split(/[、,，;；\n]/).map((x) => x.trim()).filter(Boolean);
+  return s;
+}
 
 function replayRecords(pack: LoadedPack, recs: LedgerRecord[]): WorldState {
   return reduceRecords(pack, recs);

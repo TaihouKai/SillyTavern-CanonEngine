@@ -60,6 +60,8 @@ export function createInspector(d: InspectorDeps) {
   const opened = new Set<string>();
   // 战斗: the people ticked for a fight the player starts (kept while the page is rebuilt)
   const cbPicked = new Set<string>();
+  // 当前事实: the fact being corrected by hand (entity id|predicate)
+  let factEdit: string | null = null;
   // the centre of the 战斗设定 graph (null: the page picks one)
   let cbFocus: string | null = null;
   /** the 设定 graph shown in a large window over the page (outside the panel: the panel's backdrop blur would hold a
@@ -288,9 +290,29 @@ export function createInspector(d: InspectorDeps) {
     const by = new Map<string, any[]>();
     for (const f of v.facts as any[]) by.set(f.entity, [...(by.get(f.entity) || []), f]);
     const val = (s: string) => { try { const x = JSON.parse(s); return Array.isArray(x) ? x.join('、') : typeof x === 'string' ? x : s; } catch { return s; } };
+    // a fact corrected by hand: the value as text (an entity by its id or exact name; several divided by 、)
+    const input = (type: string, allowed: string[], cur: string, cls: string, attr: string) => type === 'boolean' || allowed.length
+      ? `<select class="text_pole ${cls}" ${attr}>${(type === 'boolean' ? ['true', 'false'] : allowed).map((x) => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`
+      : `<input class="text_pole ${cls}" ${attr} value="${esc(cur)}" placeholder="${esc(t(type === 'entity_ref' || type === 'entity_set' ? 'factEntityTip' : 'factValue'))}">`;
+    const row = (f: any) => {
+      const k = `${f.entityId}|${f.predicate}`;
+      const a = `data-e="${esc(f.entityId)}" data-p="${esc(f.predicate)}"`;
+      if (k !== factEdit) return `<tr title="${esc(f.source)}"><th>${esc(f.predicate)}</th><td>${esc(val(f.value))}</td><td class="ci-meta">${esc(f.since)}</td><td class="ci-fact-btn"><button class="menu_button ci-btn" data-act="fact-edit" ${a} title="${esc(t('factEdit'))}">✎</button></td></tr>`;
+      return `<tr class="ci-fact-editing"><th>${esc(f.predicate)}</th><td colspan="3">${input(f.type, (f.allowed || []).map(String), val(f.value), 'ci-fact-val', '')}`
+        + `<div class="ci-actions">${btn(t('wsSave'), `data-act="fact-save" ${a}`, 'primary')}${btn(t('factRemove'), `data-act="fact-del" ${a}`, 'danger')}${btn(t('cancel'), 'data-act="fact-cancel"')}</div></td></tr>`;
+    };
+    const kinds = ((v as any).factKinds || []) as { id: string; type: string; allowed: string[] }[];
+    const add = (eid: string, fs: any[]) => {
+      const free = kinds.filter((p) => !fs.some((f) => f.predicate === p.id));
+      if (!free.length) return '';
+      return fold(`fa-${eid}`, t('factAdd'), `<div class="ci-fact-add"><select class="text_pole ci-fact-pred">${free.map((p) => `<option value="${esc(p.id)}">${esc(p.id)}</option>`).join('')}</select>`
+        + `<input class="text_pole ci-fact-new" placeholder="${esc(t('factValueAny'))}"></div><div class="ci-actions">${btn(t('wsSave'), `data-act="fact-add" data-e="${esc(eid)}"`, 'primary')}</div>`, 'ci-add');
+    };
     const cards = [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([e, fs]) => item(`f-${e}`, `<span class="ci-title">${esc(e)}</span>${chip(String(fs.length), 'muted')}`,
-      `<table class="ci-kv">${fs.map((f) => `<tr title="${esc(f.source)}"><th>${esc(f.predicate)}</th><td>${esc(val(f.value))}</td><td class="ci-meta">${esc(f.since)}</td></tr>`).join('')}</table>`));
-    return { html: cards.join('') || empty(), secs: [] };
+      `<table class="ci-kv">${fs.map(row).join('')}</table>${add(fs[0].entityId, fs)}`));
+    const fixes = E().corrections();
+    const done = fixes.length ? `<div class="ci-banner"><b>${esc(t('cpDone'))}</b>${fixes.map((f) => `<div class="ci-fact-fix"><span>${esc(f.statement || f.changes.join('; '))}</span>${btn(t('cpUndo'), `data-act="fact-undo" data-id="${esc(f.id)}"`)}</div>`).join('')}</div>` : '';
+    return { html: `<div class="ci-meta ci-fact-hint">${esc(t('factHint'))}</div>${done}${cards.join('') || empty()}`, secs: [] };
   }
 
   function history(v: NonNullable<View>): Page {
@@ -542,6 +564,18 @@ export function createInspector(d: InspectorDeps) {
       if (act === 'addr-del') { b.closest('.ci-addr-row')?.remove(); return; }
       if (act === 'spoilers' || act === 'ni-jobs') return;
       if (act === 'cb-big') { cbBig = true; render(true); return; }
+      if (act === 'fact-edit') { factEdit = `${b.dataset.e}|${b.dataset.p}`; render(true); return; }
+      if (act === 'fact-cancel') { factEdit = null; render(true); return; }
+      if (act === 'fact-undo') { run(E0.undoCorrection(b.dataset.id || '').then(() => d.refreshUi())); return; }
+      if (act === 'fact-save' || act === 'fact-del' || act === 'fact-add') {
+        const box = act === 'fact-add' ? b.closest('.ci-fold') : b.closest('tr');
+        const predicate = act === 'fact-add' ? (box?.querySelector('.ci-fact-pred') as HTMLSelectElement | null)?.value || '' : b.dataset.p || '';
+        const text = act === 'fact-del' ? null : (box?.querySelector(act === 'fact-add' ? '.ci-fact-new' : '.ci-fact-val') as HTMLInputElement | null)?.value ?? '';
+        (b as HTMLButtonElement).disabled = true;
+        run(E0.correctByHand([{ entityId: b.dataset.e || '', predicate, text }]).then((r) => { factEdit = null; d.toast('info', t(r === 'pending' ? 'factPending' : 'factDone')); d.refreshUi(); }));
+        d.refreshUi();
+        return;
+      }
       // a node (or person) of the setting named on any page: the 设定 page, centred on it, the graph scrolled to
       if (act === 'cb-node' && b.dataset.node) {
         cbFocus = b.dataset.node;

@@ -236,3 +236,58 @@ describe('copilot: what a proposal may name', () => {
     expect(r.deltas).toEqual([]);
   });
 });
+
+describe('a fact corrected by hand (the inspector), without a model', () => {
+  const calls = (x: X) => x.model.tasks('copilot').length;
+  it('CP12 not stuck: recorded after the last message, by name or id, and undone whole', async () => {
+    const x = makeEngine();
+    await x.engine.bind(withBox(), { startTick: tick(4, 19, 0), mode: 'new' });
+    await x.engine.reconcile('t');
+    x.host.addUser('I look.');
+    x.model.draft('Mira picks up the Tin Box. [GIVE]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[GIVE]'), give(A, 'picks up the Tin Box'));
+    expect(await x.engine.runOperation('normal')).toBe(true);
+    expect(await x.engine.correctByHand([{ entityId: 'box', predicate: 'holder', text: ' Cy ' }])).toBe('recorded');
+    expect(holder(x)).toBe(C);
+    expect(x.engine.corrections()[0].statement).toBe('Tin Box · holder: Mira → Cy');
+    expect(calls(x)).toBe(0);
+    // what is not a real thing, or changes nothing, is refused and nothing is recorded
+    await expect(x.engine.correctByHand([{ entityId: 'box', predicate: 'holder', text: 'Nobody Known' }])).rejects.toThrow(/entity id/);
+    await expect(x.engine.correctByHand([{ entityId: 'box', predicate: 'holder', text: 'cy' }])).rejects.toThrow(/changes nothing/);
+    expect(x.engine.corrections().length).toBe(1);
+    x.host.reload();
+    await x.engine.onChatLoaded();
+    expect(holder(x)).toBe(C);
+    // a fact removed, then all taken out again
+    expect(await x.engine.correctByHand([{ entityId: 'box', predicate: 'holder', text: null }])).toBe('recorded');
+    expect(factAt(x.engine.current!.replay.state, 'box', 'holder').known).toBe(false);
+    for (const c of x.engine.corrections()) await x.engine.undoCorrection(c.id);
+    expect(holder(x)).toBe(A);
+  });
+
+  it('CP13 stopped at a message: tried on a copy and waiting for approval; a change the engine cannot go on with changes nothing', async () => {
+    const x = await stuckMessage();
+    await expect(x.engine.correctByHand([{ entityId: 'box', predicate: 'holder', text: 'Cy' }])).rejects.toThrow(/still cannot follow/);
+    expect(x.engine.corrections()).toEqual([]);
+    expect(x.engine.campaign()!.recoveryState.status).toBe('conflict');
+    expect(await x.engine.correctByHand([{ entityId: 'box', predicate: 'holder', text: 'Mira' }])).toBe('pending');
+    expect(x.engine.copilot.proposal).toMatchObject({ kind: 'conflict', accept: false });
+    expect(x.engine.corrections()).toEqual([]);
+    await x.engine.copilotDecide(true);
+    expect(x.engine.campaign()!.recoveryState.status).toBe('ok');
+    expect(holder(x)).toBe(A);
+    expect(calls(x)).toBe(0);
+  });
+
+  it('CP14 a turn whose drafts were sent back: the change is run in the turn and the reply waits', async () => {
+    const x = await stuckTurn();
+    const run = x.engine.correctByHand([{ entityId: 'box', predicate: 'holder', text: 'cy' }]);
+    await until(() => x.engine.copilot.phase === 'pending');
+    expect(x.engine.copilot.proposal).toMatchObject({ kind: 'turn', reply: CY });
+    await x.engine.copilotDecide(true);
+    expect(await run).toBe('recorded');
+    expect(gmTexts(x).slice(-1)[0]).toBe(CY);
+    expect(holder(x)).toBe(C);
+    expect(calls(x)).toBe(0);
+  });
+});

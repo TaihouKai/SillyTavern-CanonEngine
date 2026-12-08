@@ -37459,7 +37459,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.55.0";
+var ENGINE_RELEASE = "1.56.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -46193,10 +46193,12 @@ ${lines.join("\n")}`;
       const [e, p] = [k.slice(0, k.indexOf("|")), k.slice(k.indexOf("|") + 1)];
       const f = factAt(s, e, p);
       const rec = f.supportRecordId ? s.recordById.get(f.supportRecordId) : void 0;
-      return f.known ? { entity: idx.entityName(e), predicate: p, value: JSON.stringify(f.value), since: formatTick(f.validFrom, origin), source: rec ? `${rec.kind}: ${rec.summary}` : "" } : null;
+      const pd = pack2.predicates.get(p);
+      return f.known ? { entity: idx.entityName(e), entityId: e, type: pd?.value_type || (Array.isArray(f.value) ? "entity_set" : typeof f.value), allowed: pd?.allowed_values || [], predicate: p, value: JSON.stringify(f.value), since: formatTick(f.validFrom, origin), source: rec ? `${rec.kind}: ${rec.summary}` : "" } : null;
     }).filter(Boolean);
     const hidden = (evId) => !spoilers && !!evId && pack2.events.get(evId)?.visibility.mode === "secret";
     return {
+      factKinds: [...pack2.predicates.values()].map((p) => ({ id: p.id, type: p.value_type, allowed: (p.allowed_values || []).map(String) })),
       title: `${pack2.pack.title} (${pack2.pack.pack_version})`,
       packHash: c.packHash.slice(0, 12),
       time: formatStoryTime(s.clock, origin),
@@ -46552,7 +46554,7 @@ ${lines.join("\n")}`;
     const chat = this.host.chatId();
     const guide = (this.settings.copilotPrompt || "").trim() || this.tr(COPILOT_GUIDE_ZH, COPILOT_GUIDE_EN);
     const attempts = [];
-    const rounds = opts.acceptOnly ? 0 : st0.kind === "turn" ? 2 : 3;
+    const rounds = opts.acceptOnly ? 0 : opts.byHand ? 1 : st0.kind === "turn" ? 2 : 3;
     let diagnosis = "";
     let triedAccept = false;
     try {
@@ -46561,10 +46563,13 @@ ${lines.join("\n")}`;
         if (this.host.chatId() !== chat) throw new EngineError("cancelled", "the conversation changed");
         if (!st) break;
         const lastResort = round > rounds;
+        if (lastResort && opts.byHand) break;
         if (lastResort && triedAccept) break;
         let out;
         if (lastResort) {
           out = { diagnosis, statement: "", corrections: [], accept_as_is: true };
+        } else if (opts.byHand) {
+          out = opts.byHand;
         } else {
           this.setCopilot({ phase: "working", message: this.tr(`\u7B2C ${round} \u6B21\u63D0\u8BAE\uFF1A\u8BE2\u95EE copilot\u2026`, `Proposal ${round}: asking the copilot\u2026`) });
           out = await callStructured(this.host.model, "copilot", copilotSystem(guide), this.copilotInput(wish, st, attempts), { signal: abort.signal, operationId: "copilot", maxTokens: 4096, log: (l) => this.debugLog("task", l) });
@@ -46594,6 +46599,38 @@ ${lines.join("\n")}`;
     } finally {
       if (this.copilotAbort === abort) this.copilotAbort = null;
     }
+  }
+  /** The player corrects facts by hand (the inspector's 当前事实 page): no model. The same kind of record as a copilot
+   *  correction, checked the same way. Not stuck: recorded after the last message. Stuck: tried by the engine like a
+   *  copilot proposal (on a copy, or by running the turn) and then waiting for approval; a change the engine cannot
+   *  go on with is refused with its reasons and nothing is changed.
+   *  text null: the fact is removed. Returns what became of it. */
+  async correctByHand(lines) {
+    const c = this.campaign();
+    if (!c || !c.enabled || !this.current) throw new EngineError("invalid_input", this.tr("\u6CA1\u6709\u8FDB\u884C\u4E2D\u7684\u6E38\u620F\u3002", "No game is running."));
+    if (this.copilot.phase === "working" || this.copilot.phase === "pending" || this.opActive) throw new EngineError("busy", this.tr("Canon Engine \u6B63\u5728\u5DE5\u4F5C\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002", "Canon Engine is working; try again when it is done."));
+    if (this.host.isWriter && !this.host.isWriter()) throw new EngineError("busy", "Another tab is the active writer for this campaign.");
+    const index = this.current.index;
+    const out = { diagnosis: "", statement: "", accept_as_is: false, corrections: lines.map((l) => ({ entity: l.entityId, predicate: l.predicate, value: l.text === null ? null : handValue(index, l.entityId, l.predicate, l.text) })) };
+    const chk = checkProposal(index, out);
+    if (chk.errors.length) throw new EngineError("invalid_input", chk.errors.join("; "));
+    out.statement = chk.lines.map((l) => `${l.name} \xB7 ${l.predicate}: ${l.from} \u2192 ${l.to}`).join("; ");
+    const wish = this.tr("\uFF08\u624B\u52A8\u4FEE\u6539\uFF09", "(edited by hand)");
+    if (this.stuck()) {
+      await this.copilotWish(wish, { byHand: out });
+      const v = this.copilot;
+      if (v.phase === "pending") return "pending";
+      if (v.phase === "failed") throw new EngineError("invalid_input", [this.tr("\u5F15\u64CE\u5E26\u7740\u8FD9\u9879\u4FEE\u6539\u4ECD\u7136\u8D70\u4E0D\u4E0B\u53BB\uFF0C\u6CA1\u6709\u6539\u52A8\u4EFB\u4F55\u4E1C\u897F\uFF1A", "The engine cannot go on with this change; nothing was changed:"), ...v.refusals || []].join(" "));
+      if (v.message) return "recorded";
+      throw new EngineError("cancelled", this.tr("\u5DF2\u53D6\u6D88\uFF0C\u6CA1\u6709\u6539\u52A8\u3002", "Cancelled; nothing was changed."));
+    }
+    const msgs = this.host.readTranscript().filter((e) => e.role !== "system");
+    const id = newId("fix");
+    c.manualRecords = [...c.manualRecords || [], { afterMessageId: msgs.length ? msgs[msgs.length - 1].messageId : null, record: correctionRecord({ id, deltas: chk.deltas, statement: out.statement, wish, tick: this.current.replay.state.clock.lo }), at: this.host.now() }];
+    c.configRevisions.push({ at: this.host.now(), summary: `correction by hand ${id}: ${out.statement}`.slice(0, 300) });
+    await this.reconcile("correction", { allowModel: false });
+    await this.host.save();
+    return "recorded";
   }
   /** Stop asking (or refuse what is waiting). */
   copilotCancel() {
@@ -46728,6 +46765,15 @@ ${lines.join("\n")}`;
     else this.setCopilot({ phase: "failed", message: this.tr("\u66F4\u6B63\u5DF2\u8BB0\u5165\uFF0C\u4F46\u5F15\u64CE\u4ECD\u505C\u5728\u4E00\u6761\u6D88\u606F\u4E0A\uFF1B\u8BF7\u67E5\u770B\u72B6\u6001\u680F\u7684\u8BE6\u60C5\u3002", "The correction is recorded, but the engine still stops at a message; see Details in the status bar."), refusals: r?.issue ? r.issue.reasons.slice(0, 3) : [] });
   }
 };
+function handValue(index, entityId, predicate, text) {
+  const cur = factAt(index.state, entityId, predicate);
+  const type = index.pack.predicates.get(predicate)?.value_type || (Array.isArray(cur.value) ? "entity_set" : typeof cur.value);
+  const s = text.trim();
+  if (type === "boolean") return /^(true|是|yes|1)$/i.test(s) ? true : /^(false|否|no|0)$/i.test(s) ? false : s;
+  if (type === "number") return s !== "" && Number.isFinite(Number(s)) ? Number(s) : s;
+  if (type === "entity_set") return s.split(/[、,，;；\n]/).map((x) => x.trim()).filter(Boolean);
+  return s;
+}
 function replayRecords(pack2, recs) {
   return reduce(pack2, recs);
 }
@@ -47498,6 +47544,15 @@ Affects later reads only: in a started chat, use "Update this game's identity" o
   cpNotStuck: { zh: "\u73B0\u5728\u6CA1\u6709\u5361\u4F4F\u7684\u5730\u65B9\u3002\u6E38\u620F\u5361\u4F4F\u65F6\uFF0C\u72B6\u6001\u680F\u4F1A\u51FA\u73B0\u300C\u8BB8\u613F\u300D\u3002", en: "Nothing is stuck now. When the game is stuck, Copilot appears in the status bar." },
   cpDone: { zh: "\u5DF2\u505A\u7684\u66F4\u6B63", en: "Corrections made" },
   cpUndo: { zh: "\u64A4\u9500", en: "Undo" },
+  factEdit: { zh: "\u624B\u52A8\u4FEE\u6539\u8FD9\u4E00\u9879", en: "Correct this fact by hand" },
+  factRemove: { zh: "\u5220\u53BB\u8FD9\u4E00\u9879", en: "Remove this fact" },
+  factAdd: { zh: "\u6DFB\u52A0\u4E00\u9879", en: "Add a fact" },
+  factValue: { zh: "\u65B0\u7684\u503C", en: "New value" },
+  factValueAny: { zh: "\u503C\uFF08\u5B9E\u4F53\u5199 ID \u6216\u5168\u540D\uFF0C\u591A\u4E2A\u7528\u3001\u5206\u9694\uFF1B\u662F\u5426\u5199 true / false\uFF09", en: "Value (an entity by id or exact name, several divided by commas; true / false)" },
+  factEntityTip: { zh: "\u5B9E\u4F53\u7684 ID \u6216\u5168\u540D\uFF0C\u591A\u4E2A\u7528\u3001\u5206\u9694", en: "Entity id or exact name; several divided by commas" },
+  factHint: { zh: "\u70B9 \u270E \u53EF\u4EE5\u624B\u52A8\u4FEE\u6539\u672C\u5C40\u7684\u4E00\u9879\u8BB0\u5F55\uFF08\u4E0D\u7ECF\u8FC7\u6A21\u578B\uFF09\u3002\u4FEE\u6539\u8BB0\u4E3A\u4E00\u6761\u66F4\u6B63\uFF0C\u53EF\u6574\u6761\u64A4\u9500\uFF1B\u4E0D\u6539\u5386\u53F2\u5305\u3002\u6E38\u620F\u5361\u4F4F\u65F6\uFF0C\u4FEE\u6539\u4F1A\u5148\u7531\u5F15\u64CE\u8BD5\u8DD1\uFF0C\u901A\u8FC7\u540E\u7B49\u4F60\u6279\u51C6\u3002", en: "Use \u270E to correct one of this game's records by hand (no model). The change is kept as a correction and can be undone whole; the pack is not changed. When the game is stuck, the engine tries the change first and it then waits for your approval." },
+  factDone: { zh: "\u5DF2\u8BB0\u5165\u3002", en: "Recorded." },
+  factPending: { zh: "\u5F15\u64CE\u5DF2\u8BD5\u8DD1\u901A\u8FC7\uFF0C\u7B49\u5F85\u6279\u51C6\u3002", en: "The engine has tried it; it waits for approval." },
   conflictQuote: { zh: "\u539F\u6587\uFF1A", en: "Text:" },
   conflictWhy: { zh: "\u51B2\u7A81\u4E4B\u5904\uFF1A", en: "What conflicts:" },
   branchRegen: { zh: "\u4ECE\u6B64\u5904\u5206\u652F\u5E76\u91CD\u65B0\u751F\u6210", en: "Branch here and regenerate" },
@@ -49026,6 +49081,7 @@ function createInspector(d) {
   const scrolls = /* @__PURE__ */ new Map();
   const opened = /* @__PURE__ */ new Set();
   const cbPicked = /* @__PURE__ */ new Set();
+  let factEdit = null;
   let cbFocus = null;
   let cbBig = false;
   let bigEl = null;
@@ -49256,12 +49312,27 @@ function createInspector(d) {
         return s;
       }
     };
+    const input = (type, allowed, cur, cls, attr) => type === "boolean" || allowed.length ? `<select class="text_pole ${cls}" ${attr}>${(type === "boolean" ? ["true", "false"] : allowed).map((x) => `<option value="${esc5(x)}" ${x === cur ? "selected" : ""}>${esc5(x)}</option>`).join("")}</select>` : `<input class="text_pole ${cls}" ${attr} value="${esc5(cur)}" placeholder="${esc5(t(type === "entity_ref" || type === "entity_set" ? "factEntityTip" : "factValue"))}">`;
+    const row = (f) => {
+      const k = `${f.entityId}|${f.predicate}`;
+      const a = `data-e="${esc5(f.entityId)}" data-p="${esc5(f.predicate)}"`;
+      if (k !== factEdit) return `<tr title="${esc5(f.source)}"><th>${esc5(f.predicate)}</th><td>${esc5(val(f.value))}</td><td class="ci-meta">${esc5(f.since)}</td><td class="ci-fact-btn"><button class="menu_button ci-btn" data-act="fact-edit" ${a} title="${esc5(t("factEdit"))}">\u270E</button></td></tr>`;
+      return `<tr class="ci-fact-editing"><th>${esc5(f.predicate)}</th><td colspan="3">${input(f.type, (f.allowed || []).map(String), val(f.value), "ci-fact-val", "")}<div class="ci-actions">${btn4(t("wsSave"), `data-act="fact-save" ${a}`, "primary")}${btn4(t("factRemove"), `data-act="fact-del" ${a}`, "danger")}${btn4(t("cancel"), 'data-act="fact-cancel"')}</div></td></tr>`;
+    };
+    const kinds = v.factKinds || [];
+    const add2 = (eid, fs) => {
+      const free = kinds.filter((p) => !fs.some((f) => f.predicate === p.id));
+      if (!free.length) return "";
+      return fold2(`fa-${eid}`, t("factAdd"), `<div class="ci-fact-add"><select class="text_pole ci-fact-pred">${free.map((p) => `<option value="${esc5(p.id)}">${esc5(p.id)}</option>`).join("")}</select><input class="text_pole ci-fact-new" placeholder="${esc5(t("factValueAny"))}"></div><div class="ci-actions">${btn4(t("wsSave"), `data-act="fact-add" data-e="${esc5(eid)}"`, "primary")}</div>`, "ci-add");
+    };
     const cards = [...by].sort((a, b) => a[0].localeCompare(b[0])).map(([e, fs]) => item(
       `f-${e}`,
       `<span class="ci-title">${esc5(e)}</span>${chip4(String(fs.length), "muted")}`,
-      `<table class="ci-kv">${fs.map((f) => `<tr title="${esc5(f.source)}"><th>${esc5(f.predicate)}</th><td>${esc5(val(f.value))}</td><td class="ci-meta">${esc5(f.since)}</td></tr>`).join("")}</table>`
+      `<table class="ci-kv">${fs.map(row).join("")}</table>${add2(fs[0].entityId, fs)}`
     ));
-    return { html: cards.join("") || empty2(), secs: [] };
+    const fixes = E2().corrections();
+    const done = fixes.length ? `<div class="ci-banner"><b>${esc5(t("cpDone"))}</b>${fixes.map((f) => `<div class="ci-fact-fix"><span>${esc5(f.statement || f.changes.join("; "))}</span>${btn4(t("cpUndo"), `data-act="fact-undo" data-id="${esc5(f.id)}"`)}</div>`).join("")}</div>` : "";
+    return { html: `<div class="ci-meta ci-fact-hint">${esc5(t("factHint"))}</div>${done}${cards.join("") || empty2()}`, secs: [] };
   }
   function history(v) {
     return { html: v.occurrences.slice().reverse().map((o) => item(`h-${o.id}`, `<span class="ci-meta ci-when">${esc5(o.before ? t("ciUndated").replace("{t}", o.before) : o.time)}</span><span class="ci-title">${esc5(o.title)}</span>${chip4(o.origin, o.origin === "player" ? "accent" : "muted")}`, esc5(o.account))).join("") || empty2(), secs: [] };
@@ -49564,6 +49635,33 @@ function createInspector(d) {
       if (act === "cb-big") {
         cbBig = true;
         render(true);
+        return;
+      }
+      if (act === "fact-edit") {
+        factEdit = `${b.dataset.e}|${b.dataset.p}`;
+        render(true);
+        return;
+      }
+      if (act === "fact-cancel") {
+        factEdit = null;
+        render(true);
+        return;
+      }
+      if (act === "fact-undo") {
+        run(E0.undoCorrection(b.dataset.id || "").then(() => d.refreshUi()));
+        return;
+      }
+      if (act === "fact-save" || act === "fact-del" || act === "fact-add") {
+        const box = act === "fact-add" ? b.closest(".ci-fold") : b.closest("tr");
+        const predicate = act === "fact-add" ? box?.querySelector(".ci-fact-pred")?.value || "" : b.dataset.p || "";
+        const text = act === "fact-del" ? null : box?.querySelector(act === "fact-add" ? ".ci-fact-new" : ".ci-fact-val")?.value ?? "";
+        b.disabled = true;
+        run(E0.correctByHand([{ entityId: b.dataset.e || "", predicate, text }]).then((r) => {
+          factEdit = null;
+          d.toast("info", t(r === "pending" ? "factPending" : "factDone"));
+          d.refreshUi();
+        }));
+        d.refreshUi();
         return;
       }
       if (act === "cb-node" && b.dataset.node) {
