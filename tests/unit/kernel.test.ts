@@ -91,3 +91,46 @@ describe('kernel: a world of its own', () => {
     expect(query.event(s, 'old')!.at).toEqual({ from: 200, to: 200 });
   });
 });
+
+describe('kernel: grudges and who knows what', () => {
+  const s0 = (extra: Entry[] = []) => reduce(world(), [...story,
+    { type: 'grudge', at: 130, holder: 'kol', target: 'anna', why: 'she wrecked his stall', comes: 130 + 2 * DAY },
+    ...extra]);
+
+  it('K9 a grudge is held by someone against someone, and comes when its time has come', () => {
+    const s = s0();
+    expect(query.grudges(s, { target: 'anna' })).toEqual([{ holder: 'kol', target: 'anna', why: 'she wrecked his stall', since: 130, comes: 130 + 2 * DAY }]);
+    expect(query.grudges(s, { target: 'bela' })).toEqual([]);
+    expect(query.due(s, { target: 'anna', at: DAY })).toEqual([]);
+    expect(query.due(s, { target: 'anna' }).map((g) => g.holder)).toEqual(['kol']);   // the clock is at day 3
+    expect(query.due(s, { target: 'bela' })).toEqual([]);
+  });
+
+  it('K10 several grudges at once, each against its own target; one that is over is gone', () => {
+    const s = s0([{ type: 'grudge', at: 200, holder: 'kol', target: 'bela', why: 'she laughed' }, { type: 'grudge', at: 300, holder: 'bela', target: 'anna', why: 'an old slight' }]);
+    expect(query.grudges(s, { holder: 'kol' }).map((g) => g.target).sort()).toEqual(['anna', 'bela']);
+    expect(query.grudges(s, { target: 'anna' }).map((g) => g.holder).sort()).toEqual(['bela', 'kol']);
+    const over = s0([{ type: 'grudge', at: 4 * DAY, holder: 'kol', target: 'anna', over: true }]);
+    expect(query.grudges(over, { target: 'anna' })).toEqual([]);
+    expect(query.grudges(over, { target: 'anna', at: 3 * DAY }).length).toBe(1);
+  });
+
+  it('K11 someone told of an event later knows of it from then on', () => {
+    const s = s0([{ type: 'learn', at: 3 * DAY + 60, who: ['bela'], event: 'smash' }]);
+    const ids = (at?: number) => query.recall(s, { about: ['stall'], viewer: 'bela', at }).map((x) => x.id);
+    expect(ids()).toEqual(['smash', 'debt']);
+    expect(query.event(s, 'smash')!.knownTo).toEqual(['bela']);
+    expect(() => s0([{ type: 'learn', at: 9, who: ['bela'], event: 'nothing' }])).toThrow(/not an earlier event/);
+  });
+
+  it('K12 what one knows about another: per pair, the latest holds', () => {
+    const s = s0([
+      { type: 'knows', at: 150, knower: 'bela', subject: 'anna', about: 'Anna was at the market that morning' },
+      { type: 'knows', at: 160, knower: 'kol', subject: 'bela', about: 'Bela owes the Guild' },
+      { type: 'knows', at: 400, knower: 'bela', subject: 'anna', about: 'Anna wrecked the stall' },
+    ]);
+    expect(query.knowledge(s, { knower: 'bela' })).toEqual([{ knower: 'bela', subject: 'anna', about: 'Anna wrecked the stall', since: 400 }]);
+    expect(query.knowledge(s, { subject: 'bela' }).map((k) => k.knower)).toEqual(['kol']);
+    expect(query.knowledge(s, { knower: 'bela', at: 200 })[0].about).toMatch(/that morning/);
+  });
+});

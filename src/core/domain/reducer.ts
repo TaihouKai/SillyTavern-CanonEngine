@@ -160,6 +160,10 @@ export function applyRecord(state: WorldState, rec: LedgerRecord): void {
     if (re && re.name !== r.name) state.runtimeEntities.set(r.id, { ...re, name: r.name, aliases: [...new Set([...(re.aliases || []), re.name])].filter((x) => x !== r.name) });
   }
   applyNames(state.names, rec, tick);
+  for (const l of rec.learned || []) {
+    const o = state.occurrences.get(l.occurrenceId);
+    if (o) state.occurrences.set(l.occurrenceId, { ...o, visibility: { ...o.visibility, knower_ids: [...new Set([...o.visibility.knower_ids, ...l.who])] } });
+  }
   for (const s of rec.enactedStepIds || []) if (!state.enactedSteps.has(s)) state.enactedSteps.set(s, rec.recordId);
   if (rec.kind === 'scene_frame' && rec.frameId) state.sceneFrame = { frameId: rec.frameId, since: tick, recordId: rec.recordId };
   // The committed clock moves only through time-advance/bootstrap records and never backwards;

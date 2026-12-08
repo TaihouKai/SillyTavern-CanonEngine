@@ -30524,6 +30524,26 @@ function walkCombat(L, state, starts, opts) {
   return { nodes, cut, chars };
 }
 
+// src/core/domain/grudges.ts
+function grudgesNow(state, tick = state.clock.lo, target) {
+  const last2 = /* @__PURE__ */ new Map();
+  for (const g of state.hostility.grudges) {
+    if (g.tick > tick) continue;
+    if (target !== void 0 && g.target !== void 0 && g.target !== target) continue;
+    const key2 = `${g.holder}|${g.target ?? ""}`;
+    const prev = last2.get(key2);
+    last2.set(key2, { g, since: prev && !prev.g.ended ? prev.since : g.tick });
+  }
+  const out = [];
+  for (const { g, since } of last2.values()) {
+    if (g.ended) continue;
+    const alive = factAt(state, g.holder, "alive", { tick });
+    if (alive.known && alive.value === false) continue;
+    out.push({ holder: g.holder, target: g.target ?? null, why: g.why, quote: g.quote, comes: g.comes, since, source: g.source, recordId: g.recordId });
+  }
+  return out.sort((a, b) => a.comes - b.comes);
+}
+
 // src/core/hostility/state.ts
 var READ2 = aspectReader(["setting"]);
 var WRITTEN = aspectWritten(["setting"]);
@@ -30532,22 +30552,6 @@ function applyHostility(hs, rec, tick) {
   const at = { recordId: rec.recordId, seq: rec.sequence, tick };
   for (const g of rec.grudges || []) hs.grudges.push({ ...g, ...at });
   if (rec.danger) hs.dangers.push({ ...rec.danger, ...at });
-}
-function grudgesNow(state, tick = state.clock.lo) {
-  const last2 = /* @__PURE__ */ new Map();
-  for (const g of state.hostility.grudges) {
-    if (g.tick > tick) continue;
-    const prev = last2.get(g.holder);
-    last2.set(g.holder, { g, since: prev && !prev.g.ended ? prev.since : g.tick });
-  }
-  const out = [];
-  for (const { g, since } of last2.values()) {
-    if (g.ended) continue;
-    const alive = factAt(state, g.holder, "alive", { tick });
-    if (alive.known && alive.value === false) continue;
-    out.push({ holder: g.holder, why: g.why, quote: g.quote, comes: g.comes, since, source: g.source, recordId: g.recordId });
-  }
-  return out.sort((a, b) => a.comes - b.comes);
 }
 var hm = (x) => {
   const [h, m] = x.split(":").map(Number);
@@ -30646,6 +30650,10 @@ function applyRecord(state, rec) {
     if (re && re.name !== r.name) state.runtimeEntities.set(r.id, { ...re, name: r.name, aliases: [.../* @__PURE__ */ new Set([...re.aliases || [], re.name])].filter((x) => x !== r.name) });
   }
   applyNames(state.names, rec, tick);
+  for (const l of rec.learned || []) {
+    const o = state.occurrences.get(l.occurrenceId);
+    if (o) state.occurrences.set(l.occurrenceId, { ...o, visibility: { ...o.visibility, knower_ids: [.../* @__PURE__ */ new Set([...o.visibility.knower_ids, ...l.who])] } });
+  }
   for (const s of rec.enactedStepIds || []) if (!state.enactedSteps.has(s)) state.enactedSteps.set(s, rec.recordId);
   if (rec.kind === "scene_frame" && rec.frameId) state.sceneFrame = { frameId: rec.frameId, since: tick, recordId: rec.recordId };
   if ((rec.kind === "time_advance" || rec.kind === "initial_bootstrap") && rec.storyTime.lo >= state.clock.lo) {

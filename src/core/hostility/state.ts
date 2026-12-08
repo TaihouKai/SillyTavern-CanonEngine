@@ -24,27 +24,7 @@ export function applyHostility(hs: HostilityState, rec: LedgerRecord, tick: numb
   if (rec.danger) hs.dangers.push({ ...rec.danger, ...at });
 }
 
-/** A grudge in force: the latest change of its holder, not ended. since: when it began (the first change of this
- *  run of it); comes: the earliest story time they come. */
-export interface Grudge { holder: Id; why: string; quote: string; comes: number; since: number; source: GrudgeChange['source']; recordId: string }
-
-/** The grudges in force against the player at `tick` (latest change per holder; ended ones and the dead are out). */
-export function grudgesNow(state: WorldState, tick: number = state.clock.lo): Grudge[] {
-  const last = new Map<Id, { g: Replayed<GrudgeChange>; since: number }>();
-  for (const g of state.hostility.grudges) {
-    if (g.tick > tick) continue;
-    const prev = last.get(g.holder);
-    last.set(g.holder, { g, since: prev && !prev.g.ended ? prev.since : g.tick });
-  }
-  const out: Grudge[] = [];
-  for (const { g, since } of last.values()) {
-    if (g.ended) continue;
-    const alive = factAt(state, g.holder, 'alive', { tick });
-    if (alive.known && alive.value === false) continue;
-    out.push({ holder: g.holder, why: g.why, quote: g.quote, comes: g.comes, since, source: g.source, recordId: g.recordId });
-  }
-  return out.sort((a, b) => a.comes - b.comes);
-}
+export { grudgesNow, type Grudge } from '../domain/grudges';
 
 /** Minutes of the day ("HH:MM"). */
 const hm = (x: string) => { const [h, m] = x.split(':').map(Number); return h * 60 + m; };
