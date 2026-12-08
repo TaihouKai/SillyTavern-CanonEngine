@@ -18,6 +18,24 @@ function logPrompt(task: string, payload: unknown) {
   appendFileSync(join(dir, basename(st.testPath || 'unknown') + '.jsonl'), JSON.stringify({ test: st.currentTestName, task, payload }) + '\n');
 }
 
+/** STATE_LOG=<dir>: at every save, a digest of the whole world state and of what the inspector reads from it is
+ *  appended there (random ids masked), so a refactor of the reducer and the queries can be checked to change nothing
+ *  (scripts/prompt-log-compare.mjs compares two such directories as well). */
+const plain = (v: unknown): unknown => v instanceof Map ? [...v].map(([k, x]) => [k, plain(x)])
+  : v instanceof Set ? [...v].map(plain) : Array.isArray(v) ? v.map(plain)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, plain((v as Record<string, unknown>)[k])])) : v;
+const maskIds = (t: string) => t.replace(/\b([a-z]+)_[0-9a-f]{8,24}\b/g, '$1_ID').replace(/\b(rt\.[^\s\]"\\]*\.)[0-9a-f]{6}\b/g, '$1HEX').replace(/\b[0-9a-f]{32,64}\b/g, 'HASH');
+function logState(engine: CanonEngine) {
+  const st = engine.current?.replay.state;
+  if (!st) return;
+  const { recordById: _r, ...rest } = st as any;
+  let view: unknown = null;
+  // (a failed turn's report carries its timings)
+  try { const v: any = engine.inspector(true); view = v && v.recovery ? { ...v, recovery: { ...v.recovery, details: undefined } } : v; } catch (e) { view = String(e); }
+  const digest = (v: unknown) => sha256(maskIds(JSON.stringify(plain(v)).replace(/"(createdAt|at)":\d{10,}/g, '"$1":0')));
+  logPrompt('state', { state: digest(rest), view: digest(view), records: st.records.length, facts: st.facts.size });
+}
+
 export interface FakeMsg { role: 'user' | 'gm' | 'system'; text: string; mid: string; vid: string; swipes?: { text: string; vid: string }[]; swipeId?: number }
 
 export class FakeHost implements HostPort {
@@ -221,6 +239,10 @@ export function makeEngine(settings: Partial<EngineSettings> = {}) {
   const model = new ScriptedModel();
   const host = new FakeHost(model);
   const engine = new CanonEngine(host, { taskTimeoutMs: 5000, draftTimeoutMs: 5000, ...settings });
+  if (process.env.STATE_LOG) {
+    const save = host.save.bind(host);
+    host.save = async () => { await save(); logState(engine); };
+  }
   return { model, host, engine };
 }
 
