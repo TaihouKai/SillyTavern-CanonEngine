@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.56.1 — 2026-12-08
+
+- **Where an object stands is not who holds it.** Reported: the engine stopped at a message with `"the silver box standing by the shoe cabinet" presupposes <box>.holder=<the player>, but the actual state is <someone else>`, a few hours of story after the player had handed the box over. The sentence said where the box was, not who had it; the reviewer made a holder of it. Two changes:
+  - The reviewer is told that a holder is claimed only where the words say who has, carries, keeps or owns the object; where a thing stands, lies or is stored says nothing about it. (Measured with the model in use on made-up scenes: the old instructions drew a holder from "stands by the shoe cabinet" in 1 of 6 readings, the new ones in 0 of 6; a reply that does say someone else has kept the object all along is still sent back.)
+  - In code: a holder claim that disagrees with the records is ignored when the sentence it is quoted from speaks of nobody, neither the claimed holder by a name nor anyone by a pronoun. A sentence that does speak of a person is checked as before.
+  - After the update, Retry reads a message the engine stopped at again, under the new rule.
+
 ## 1.56.0 — 2026-12-08
 
 - **A record of the game can be corrected by hand.** The inspector's 当前事实 page has a ✎ on every fact: give the new value (or remove the fact), or add a fact the entity does not have yet. No model is asked. It is the same kind of record as a copilot correction and is checked the same way: the entity, the predicate and the value must be real, a value that changes nothing is refused, and what a HARD event that has not happened results in cannot be set.

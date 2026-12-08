@@ -54,4 +54,10 @@ describe('who holds an object', () => {
     expect(holder(x)).toBe(C);
     expect(x.engine.lastTrace!.attempts[0].violations).toEqual([]);
   });
+  it('HC5 where the box stands says nothing of who holds it: such a claim is ignored, the reply passes and the holder stays', async () => {
+    const x = await setup();
+    expect(await turn(x, 'I look around.', `Cy laughs at the far end. The Tin Box stands by the door. [HC5]`, claim(C, 'stands by the door'))).toBe(true);
+    expect(holder(x)).toBe(B);
+    expect(x.engine.lastTrace!.attempts[0].violations).toEqual([]);
+  });
 });
