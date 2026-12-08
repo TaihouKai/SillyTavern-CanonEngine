@@ -50,7 +50,15 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
   const many = pcs.length > 1;
   const isPC = (id: Id) => pcs.includes(id);
   const key = (holder: Id, target?: Id | null) => (many ? `${holder}|${target ?? h.playerId}` : holder);
-  const targetOf = (x?: string): Id => { const t = x ? a.resolve(String(x).trim()) : null; return t && isPC(t) ? t : h.playerId!; };
+  // whom: the one the review names; else the only one its words name (live: the reviewer left the target out of a
+  // grudge whose reason began with the other player character's name, and it was taken for the lead's); else the lead
+  const namedIn = (words: string) => pcs.filter((p) => a.index.allNames(p).some((n) => n.length >= 2 && words.includes(n)));
+  const targetOf = (x?: string, words = ''): Id => {
+    const t = x ? a.resolve(String(x).trim()) : null;
+    if (t && isPC(t)) return t;
+    const named = namedIn(words);
+    return named.length === 1 ? named[0] : h.playerId!;
+  };
   const to = (target?: Id | null) => (many ? { target: target ?? h.playerId! } : {});
   const pc = (target?: Id | null) => (many ? `${name(target ?? h.playerId!)} (a player character)` : 'the player character');
   const open = new Map(grudgesNow(st, tick).map((g) => [key(g.holder, g.target), g]));
@@ -67,18 +75,19 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
     const who = a.resolve(String(x.who || '').trim());
     const quote = String(x.quote || '').trim();
     if (!who || isPC(who) || !a.isPerson(who)) { warnings.push(`grudge of "${x.who}" left out: not a known person`); continue; }
-    const k = key(who, many ? targetOf(x.target) : null);
+    const target = many ? targetOf(x.target, `${x.why || ''} ${quote}`) : null;
+    const k = key(who, target);
     if (!shown(quote)) { warnings.push(`grudge of ${name(who)} left out: its words are not in the reply or the player's message`); continue; }
     if (acted.has(k)) continue;
     const at = x.comes && Number.isFinite(x.comes.day) && Number.isFinite(x.comes.minute) ? Math.max(tick, Math.round(x.comes.day) * 1440 + Math.round(x.comes.minute)) : null;
     if (open.has(k) && at === null) continue;   // already holds one; nothing new about when
-    changes.push({ holder: who, ...(many ? { target: targetOf(x.target) } : {}), why: String(x.why || '').trim().slice(0, 200) || open.get(k)?.why || '', quote: quote.slice(0, 300), comes: at ?? defaultComes(tick), source: 'play' });
+    changes.push({ holder: who, ...(many ? { target: target! } : {}), why: String(x.why || '').trim().slice(0, 200) || open.get(k)?.why || '', quote: quote.slice(0, 300), comes: at ?? defaultComes(tick), source: 'play' });
   }
   for (const x of ev.grudges_ended || []) {
     const who = a.resolve(String(x.who || '').trim());
     // (several player characters and none named: the one grudge this holder has, if it is one)
     const theirs = who ? [...open.values()].filter((o) => o.holder === who) : [];
-    const g = who ? (many && !x.target && theirs.length === 1 ? theirs[0] : open.get(key(who, many ? targetOf(x.target) : null))) : undefined;
+    const g = who ? (many && !x.target && theirs.length === 1 ? theirs[0] : open.get(key(who, many ? targetOf(x.target, String(x.quote || '')) : null))) : undefined;
     if (!g || acted.has(key(g.holder, g.target))) continue;
     if (!shown(String(x.quote || '').trim())) { warnings.push(`the end of ${name(g.holder)}'s grudge left out: its words are not in the reply`); continue; }
     changes.push({ holder: g.holder, ...to(g.target), why: g.why, quote: g.quote, comes: g.comes, ended: 'reconciled', source: 'play' });

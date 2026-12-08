@@ -71,7 +71,7 @@ export function natureView(idx: WorldIndex, spoilers: boolean, player?: Id | nul
     const versions = (e.nature || []).map((v, i) => ({ ...v, from: title(v.from_event), until: title(v.until_event),
       state: (i === nowAt ? 'now' : i === 0 || occurred(v.from_event) ? 'ended' : 'later') as 'now' | 'ended' | 'later' }))
       .filter((v) => { if (v.state === 'later' && !spoilers) { hidden++; return false; } return true; });
-    return { id: e.id, name: e.name, ...(e.id === player ? { player: true } : {}), ...(e.mind ? { mind: e.mind } : {}), versions };
+    return { id: e.id, name: e.name, ...(e.id === player || idx.isPlayer(e.id) ? { player: true } : {}), ...(e.mind ? { mind: e.mind } : {}), versions };
   });
   return { people, hidden };
 }
@@ -98,7 +98,7 @@ export function relationsView(idx: WorldIndex, spoilers: boolean, player?: Id | 
   let hidden = 0;
   const rows: RelationsViewData['rows'] = [];
   for (const [k, [a, b]] of keys) {
-    const base = { a: idx.entityName(a), b: idx.entityName(b), ...(a === player || b === player ? { player: true } : {}) };
+    const base = { a: idx.entityName(a), b: idx.entityName(b), ...(a === player || b === player || idx.isPlayer(a) || idx.isPlayer(b) ? { player: true } : {}) };
     const rel = idx.relationNow(a, b);
     if (rel) rows.push({ ...base, state: 'now', when: rel.since === null ? null : formatTick(rel.since, origin), source: rel.source, bond: rel.bond, ...(rel.ended ? { ended: true } : {}), ...sides(a, rel.views), ...(rel.together ? { together: rel.together } : {}) });
     (idx.pack.relations.get(k)?.stages || []).forEach((st, i) => {

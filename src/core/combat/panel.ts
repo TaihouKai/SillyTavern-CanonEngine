@@ -84,7 +84,7 @@ export function combatView(idx: WorldIndex, spoilers: boolean, player: Id | null
   const people: CombatViewData['people'] = [...ids].map((id) => {
     const style = styleOf(L, s, id);
     return {
-      id, name: name(id), ...(id === player ? { player: true } : {}), ...(f.ongoing && f.participants.includes(id) ? { fighting: true } : {}),
+      id, name: name(id), ...(id === player || idx.isPlayer(id) ? { player: true } : {}), ...(f.ongoing && f.participants.includes(id) ? { fighting: true } : {}),
       states: statusesOf(s, id, tick).map((x) => ({ text: x.text, count: x.count ?? null, ...(x.while ? { while: N.get(x.while)?.name || x.while } : {}), until: x.endsAt ? formatTick(x.endsAt, origin) : x.until && x.until !== 'lasting' && 'event' in x.until ? (L.events.get(x.until.event)?.title || x.until.event) : '', source: x.source })),
       style: style ? { ...style.style, source: style.source } : null,
       links: linksOf(L, s, id, tick).map((l) => ({ node: l.node, name: idx.entityExists(l.node) ? idx.entityName(l.node) : N.get(l.node)?.name || l.node, kind: N.get(l.node)?.kind || '', label: l.label, source: l.source, ...(l.how ? { how: l.how } : {}), ...(l.via && l.via !== l.node ? { via: idx.entityName(l.via) } : {}) })),

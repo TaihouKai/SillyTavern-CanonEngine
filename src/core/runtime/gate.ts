@@ -208,6 +208,11 @@ export function runGate(g: GateInput): GateResult {
   const warnings: string[] = [];
   const pcs: Id[] = g.playerIds?.length ? g.playerIds : g.playerId ? [g.playerId] : [];
   const isPC = (id: Id | null | undefined) => !!id && pcs.includes(id);
+  /** Several player characters and the review names none: the only one the words name, else the lead. */
+  const aboutWhom = (words: string): Id => {
+    const named = pcs.filter((p) => g.index.allNames(p).some((n) => n.length >= 2 && words.includes(n)));
+    return named.length === 1 ? named[0] : g.playerId!;
+  };
   const records: RecordDraft[] = [];
   const hasQuote = (q?: string | null) => !!q && quoteInText(q, text);
   // live (DeepSeek): the model's own reasoning written into the reply, opened by its thinking marker and never closed,
@@ -935,7 +940,7 @@ export function runGate(g: GateInput): GateResult {
       records.push({
         recordId: newId('rec'), kind: 'player_tie', storyTime: { ...sceneEnd }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
         visibility: { mode: 'public', knower_ids: [] }, summary: `Who knows: ${label} — ${about}`.slice(0, 300), evidenceKind: 'direct',
-        tie: { who: id, name: label, level: t.level || 'identity', about, quote: t.quote.slice(0, 300), source: 'play', ...(pcs.length > 1 ? { subject: isPC(subject) ? subject! : g.playerId! } : {}) },
+        tie: { who: id, name: label, level: t.level || 'identity', about, quote: t.quote.slice(0, 300), source: 'play', ...(pcs.length > 1 ? { subject: isPC(subject) ? subject! : aboutWhom(`${about} ${t.quote}`) } : {}) },
       });
     }
   }

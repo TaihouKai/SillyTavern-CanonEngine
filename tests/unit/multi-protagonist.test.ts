@@ -89,6 +89,16 @@ describe('several player characters', () => {
     expect(x.model.tasks('evaluate').slice(-1)[0].input.grudges_now).toEqual([{ who: 'mira | Mira', why: 'he refused her the crossing', target: 'Osk' }]);
   });
 
+  it('MP4b the review names no target: the one player character its words name, else the lead', async () => {
+    const x = await setup([VERA, OSK]);
+    await turn(x, 'I open the tea house.', 'The shutters go up.');
+    const [vera, osk] = x.engine.protagonists().map((p) => p.profile.playerId);
+    await turn(x, 'Osk throws her satchel into the harbor.', 'Mira stands. "You will pay for that. Tonight."',
+      { grudges: [{ who: 'mira', why: 'Osk threw her satchel into the harbor', quote: 'You will pay for that. Tonight.', comes: null }] });
+    expect(x.engine.current!.replay.state.hostility.grudges.map((g) => [g.holder, g.target])).toEqual([['mira', osk]]);
+    expect(vera).not.toBe(osk);
+  });
+
   it('MP5 what someone comes to know is about one of them', async () => {
     const x = await setup([VERA, OSK]);
     await turn(x, 'I open the tea house.', 'The shutters go up.');

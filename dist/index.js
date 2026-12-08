@@ -38248,7 +38248,7 @@ TASK: Read the player's Persona (their character in this story world) and descri
 - defenses: what the Persona says shields the player from other people's powers or senses (a mind that cannot be read, a presence that cannot be sensed, immunity to a kind of ability), one sentence; empty when it says nothing of the kind.
 - public_identity: everything about the player that is public. Public by default is whatever the Persona does not mark as secret or as known only to certain people: their skills or powers if they have any, school or workplace, looks, temperament, reputation, what they are known for. Secret even when not marked is what is secret by nature in this world: membership in a hidden organization or secret society, covert work, and anything the Persona says only certain people know. uncertain: what the Persona leaves open that matters.
 Write in the Persona's language. Keep each text short.
-SHAPE: {"player":{"name":"","aliases":[],"summary":"","public_identity":""},"affiliations":[{"name":"","existing_id":null,"kind":"organization","role":"","status":"member","leads":false,"members":[],"secrecy":"secret","description":""}],"places":[{"name":"","existing_id":null,"use":"","description":""}],"resources":[],"goals":[],"roles":[{"role":"","brings":[],"from":[],"style":""}],"not_suited":[],"voice":"","nature":{"habits":"","uses":"","others":"","limits":"","perceives":null},"defenses":"","relationships":[{"name":"","existing_id":null,"relation":"","basis":"persona_stated","they":{"address":[{"term":"","use":"usually","when":""}],"sees":""},"player":null}],"knowers":[{"who":"","existing_id":null,"level":"exists","about":"","basis":"implied","places":[]}],"recognized_by":[{"who":"","existing_id":null,"places":[],"everywhere":false,"as":""}],"uncertain":[]}`,
+SHAPE: {"player":{"name":"","aliases":[],"summary":"","public_identity":""},"also_controls":[{"name":"","about":""}],"affiliations":[{"name":"","existing_id":null,"kind":"organization","role":"","status":"member","leads":false,"members":[],"secrecy":"secret","description":""}],"places":[{"name":"","existing_id":null,"use":"","description":""}],"resources":[],"goals":[],"roles":[{"role":"","brings":[],"from":[],"style":""}],"not_suited":[],"voice":"","nature":{"habits":"","uses":"","others":"","limits":"","perceives":null},"defenses":"","relationships":[{"name":"","existing_id":null,"relation":"","basis":"persona_stated","they":{"address":[{"term":"","use":"usually","when":""}],"sees":""},"player":null}],"knowers":[{"who":"","existing_id":null,"level":"exists","about":"","basis":"implied","places":[]}],"recognized_by":[{"who":"","existing_id":null,"places":[],"everywhere":false,"as":""}],"uncertain":[]}`,
   integrate: `${COMMON}
 TASK: The story world reacts to the player character. Given who the player is (player: identity, organizations, who knows what about them), what actually happened with them (player.actual_history: only what they themself took part in; player.lately: what their organizations and places went through without them in the last weeks \u2014 background, not their history), what is happening or about to happen (candidate_events, each with its people and status), and the player's own decisions (engagement), work out how the world could reach the player now, so that they become part of the story without having to look for a way in.
 1. assessments: for each candidate event (and any situation from actual history worth it): direct_impact (something already in motion reaches or affects the player: someone who knows of them has their own reason to act toward them, or the event's effects reach where they are), opportunity (a plausible, interesting contact could be made), or no_connection; with a short reason.
@@ -38439,7 +38439,7 @@ function gmRulesFor(v, leap2 = false) {
   return GM_INTEGRATION_RULES.replace("{{PLAYER_VOICE}}", voiceRule(v, leap2));
 }
 var READ_FOR_NOTE = `READ FOR ONE OF SEVERAL: this Persona text describes several characters the player plays. This reading is for the one named in read_for alone: "the player" and "the player character" in the rules above mean that one. The other characters of the text are people that one knows (list them among the relationships, as the text has them), not themselves. Leave also_controls empty.`;
-var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, say which by their id: player_knowers[].player (whom it is known about), grudges[].target and grudges_ended[].target (whom it is held against); left out, it is taken to be the lead. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing \u2014 no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
+var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, ALWAYS say which, by their id \u2014 these items have one more field than SHAPE shows: player_knowers: [{...,"player":"<id of the one it is known about>"}], grudges: [{...,"target":"<id of the one it is held against>"}], grudges_ended: [{...,"target":"<id>"}]. A grudge is against the one who did the thing, not against the others who were there. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing \u2014 no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
 var EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them \u2014 even with its people unnamed or described only by looks, a little before its listed time, or in another place \u2014 record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking \u4F50\u5929 how to use her new phone was \u7D22\u7EEE\u7279's encounter, recorded as an unrelated beat.`;
 var EVAL_LEAP_NOTE = `10. TIME LEAP (time_leap): this reply is a time skip the player asked for, from the current time to time_leap.to; the GM writes the player character's life in it (their words, decisions and actions are allowed, gm_may_write lists every kind) but never against player_action_scope. The canon events of the leap are already settled (staged_offscreen): do not record them again (no occurrence with their pack_event_id) and report a violation only when the reply contradicts one. Record the player character's own life in the leap as a few occurrences at their times (origin "player"), and the landing scene as usual; scene_end is where the reply lands, at or after time_leap.to. Summarized years are not unsupported claims: what the reply tells of the leap is new history.`;
 var EXTRACT_GROUPS_NOTE = `Also return "scene_groups": when the message moves the scene (the player goes somewhere, a new scene starts, time skips to another situation), the ids from recognition_groups whose people are present or very likely present where the scene will be \u2014 named or as background (the students of a school at a school-wide event, colleagues at the workplace, a crowd at a big public event they would attend); [] when none; null when the message does not move the scene.`;
@@ -41218,7 +41218,7 @@ function combatView(idx, spoilers, player, origin, rulings, query = "", focus = 
     return {
       id,
       name: name2(id),
-      ...id === player ? { player: true } : {},
+      ...id === player || idx.isPlayer(id) ? { player: true } : {},
       ...f.ongoing && f.participants.includes(id) ? { fighting: true } : {},
       states: statusesOf(s, id, tick).map((x) => ({ text: x.text, count: x.count ?? null, ...x.while ? { while: N.get(x.while)?.name || x.while } : {}, until: x.endsAt ? formatTick(x.endsAt, origin) : x.until && x.until !== "lasting" && "event" in x.until ? L.events.get(x.until.event)?.title || x.until.event : "", source: x.source })),
       style: style ? { ...style.style, source: style.source } : null,
@@ -41475,9 +41475,12 @@ function gateHostility(h, ev, a) {
   const many = pcs.length > 1;
   const isPC = (id) => pcs.includes(id);
   const key2 = (holder, target) => many ? `${holder}|${target ?? h.playerId}` : holder;
-  const targetOf = (x) => {
+  const namedIn = (words) => pcs.filter((p) => a.index.allNames(p).some((n) => n.length >= 2 && words.includes(n)));
+  const targetOf = (x, words = "") => {
     const t2 = x ? a.resolve(String(x).trim()) : null;
-    return t2 && isPC(t2) ? t2 : h.playerId;
+    if (t2 && isPC(t2)) return t2;
+    const named = namedIn(words);
+    return named.length === 1 ? named[0] : h.playerId;
   };
   const to = (target) => many ? { target: target ?? h.playerId } : {};
   const pc = (target) => many ? `${name2(target ?? h.playerId)} (a player character)` : "the player character";
@@ -41495,7 +41498,8 @@ function gateHostility(h, ev, a) {
       warnings.push(`grudge of "${x.who}" left out: not a known person`);
       continue;
     }
-    const k = key2(who, many ? targetOf(x.target) : null);
+    const target = many ? targetOf(x.target, `${x.why || ""} ${quote}`) : null;
+    const k = key2(who, target);
     if (!shown(quote)) {
       warnings.push(`grudge of ${name2(who)} left out: its words are not in the reply or the player's message`);
       continue;
@@ -41503,12 +41507,12 @@ function gateHostility(h, ev, a) {
     if (acted.has(k)) continue;
     const at = x.comes && Number.isFinite(x.comes.day) && Number.isFinite(x.comes.minute) ? Math.max(tick, Math.round(x.comes.day) * 1440 + Math.round(x.comes.minute)) : null;
     if (open.has(k) && at === null) continue;
-    changes.push({ holder: who, ...many ? { target: targetOf(x.target) } : {}, why: String(x.why || "").trim().slice(0, 200) || open.get(k)?.why || "", quote: quote.slice(0, 300), comes: at ?? defaultComes(tick), source: "play" });
+    changes.push({ holder: who, ...many ? { target } : {}, why: String(x.why || "").trim().slice(0, 200) || open.get(k)?.why || "", quote: quote.slice(0, 300), comes: at ?? defaultComes(tick), source: "play" });
   }
   for (const x of ev.grudges_ended || []) {
     const who = a.resolve(String(x.who || "").trim());
     const theirs = who ? [...open.values()].filter((o) => o.holder === who) : [];
-    const g = who ? many && !x.target && theirs.length === 1 ? theirs[0] : open.get(key2(who, many ? targetOf(x.target) : null)) : void 0;
+    const g = who ? many && !x.target && theirs.length === 1 ? theirs[0] : open.get(key2(who, many ? targetOf(x.target, String(x.quote || "")) : null)) : void 0;
     if (!g || acted.has(key2(g.holder, g.target))) continue;
     if (!shown(String(x.quote || "").trim())) {
       warnings.push(`the end of ${name2(g.holder)}'s grudge left out: its words are not in the reply`);
@@ -41641,6 +41645,10 @@ function runGate(g) {
   const warnings = [];
   const pcs = g.playerIds?.length ? g.playerIds : g.playerId ? [g.playerId] : [];
   const isPC = (id) => !!id && pcs.includes(id);
+  const aboutWhom = (words) => {
+    const named2 = pcs.filter((p) => g.index.allNames(p).some((n) => n.length >= 2 && words.includes(n)));
+    return named2.length === 1 ? named2[0] : g.playerId;
+  };
   const records = [];
   const hasQuote = (q) => !!q && quoteInText(q, text);
   if (g.mode === "draft" && THINKING_MARK.test(text)) violations.push("The reply contains the own reasoning of its writer (a thinking marker and the planning after it). Write only the story.");
@@ -42401,7 +42409,7 @@ function runGate(g) {
         visibility: { mode: "public", knower_ids: [] },
         summary: `Who knows: ${label} \u2014 ${about}`.slice(0, 300),
         evidenceKind: "direct",
-        tie: { who: id, name: label, level: t2.level || "identity", about, quote: t2.quote.slice(0, 300), source: "play", ...pcs.length > 1 ? { subject: isPC(subject) ? subject : g.playerId } : {} }
+        tie: { who: id, name: label, level: t2.level || "identity", about, quote: t2.quote.slice(0, 300), source: "play", ...pcs.length > 1 ? { subject: isPC(subject) ? subject : aboutWhom(`${about} ${t2.quote}`) } : {} }
       });
     }
   }
@@ -43513,7 +43521,7 @@ function natureView(idx, spoilers, player, origin = null) {
       }
       return true;
     });
-    return { id: e.id, name: e.name, ...e.id === player ? { player: true } : {}, ...e.mind ? { mind: e.mind } : {}, versions: versions2 };
+    return { id: e.id, name: e.name, ...e.id === player || idx.isPlayer(e.id) ? { player: true } : {}, ...e.mind ? { mind: e.mind } : {}, versions: versions2 };
   });
   return { people, hidden };
 }
@@ -43531,7 +43539,7 @@ function relationsView(idx, spoilers, player, origin = null) {
   let hidden = 0;
   const rows = [];
   for (const [k, [a, b]] of keys) {
-    const base = { a: idx.entityName(a), b: idx.entityName(b), ...a === player || b === player ? { player: true } : {} };
+    const base = { a: idx.entityName(a), b: idx.entityName(b), ...a === player || b === player || idx.isPlayer(a) || idx.isPlayer(b) ? { player: true } : {} };
     const rel = idx.relationNow(a, b);
     if (rel) rows.push({ ...base, state: "now", when: rel.since === null ? null : formatTick(rel.since, origin), source: rel.source, bond: rel.bond, ...rel.ended ? { ended: true } : {}, ...sides(a, rel.views), ...rel.together ? { together: rel.together } : {} });
     (idx.pack.relations.get(k)?.stages || []).forEach((st, i) => {
