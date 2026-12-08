@@ -348,3 +348,38 @@ const result = read.accept(step, answer);
 尚未做：第 2 步（归并器扩展点、`until:{marker}` 在记录格式里改名）、第 3 步的会话层部分（**多主角**）、第 4 步（历法参数、去全局状态）、第 5 步的会话层部分、第 6 步（拆 `engine.ts`）、第 7 步（`API_VERSION` 契约测试、类型声明文件、JSON Schema、命令行）、外部文档。
 
 已知问题：`dist/canon-kernel.mjs` 有 1.6 MB，因为历史包校验器被一起打包了（`domain/pack.ts` 里索引和校验在同一个文件）；第 6 步拆开后会小很多。
+
+---
+
+## 11. 会话层多主角的方案（2026-12-08 定）
+
+用户的决定：主角可以由宿主给多份 Persona，也可以写在同一份 Persona 里由引擎读出；一条玩家消息替谁说话，宿主标了按标的，没标由引擎从文字里读。
+
+**数据**
+
+- `Persona` 增加 `key`（宿主给的稳定标识，默认 `''`）和 `controller`（谁控制，默认 `'player'`）。`HostPort.personas?(): Persona[]`，第一份是领衔主角；没有这个方法就是现在的 `persona()` 一份。
+- `ProfileRevision` 增加 `who`（主角的 key；一份 Persona 里读出的其他主角的 key 是 `<Persona 的 key>#<名字>`）。`playerProfile()` 仍返回领衔主角的最新版本；新增 `protagonists()` 返回每个主角的最新版本。
+- 每个主角各有自己的 `rt.player.…` 实体和 `persona_seed` 记录。
+- `SourceEntry.speaksFor?: string[]`（宿主标明这条消息替哪几个主角说话，值是主角的 key）。
+
+**读取**
+
+- 一份 Persona 写了多个受控角色：`profile` 任务的输出增加 `also_controls: [{name, about}]`（这份 Persona 里玩家还控制的其他角色）；对其中每一个，再以同一份文本、`read_for: <名字>` 读一次。单主角时这个列表为空，不多花调用。
+
+**规则（代码）**
+
+- 引擎里所有「是不是玩家角色」的判断改为「是不是主角之一」。`WorldIndex.playerId` 保留为领衔主角，新增 `playerIds`。
+- 行为授权：任何主角的行为都要有其控制者消息里的原话授权。消息标了 `speaksFor` 时，没被标到的主角在这条消息里按「玩家没写」处理。
+- 仇怨记录写 `target`（哪个主角），到期检查对每个主角做；知情记录写 `subject`。
+- 旧存档：读档时把没有 `target` / `subject` 的记录补成当时唯一的主角。
+
+**提示词**
+
+- 单主角时所有提示词与现在逐字相同（用提示词对照日志保证）。
+- 多主角时，输入里多一个 `player_characters`（`id | 名字 | 控制者`，第一位是领衔），系统提示词末尾多一段说明：规则里凡说「the player character」的地方指其中每一位；涉及具体某一位的输出项（玩家行为、仇怨、知情）要写明是哪一位。
+
+**分阶段**
+
+- A（先做）：多份 Persona → 多个主角实体；主角判定、行为授权、提示词附加段；仇怨 `target`、知情 `subject`。
+- B：一份 Persona 多个角色（`also_controls`）；宿主的 `speaksFor`。
+- C：「世界主动找玩家」（联系、机会、小事）按主角分别处理。A、B 阶段这些仍只面向领衔主角。
