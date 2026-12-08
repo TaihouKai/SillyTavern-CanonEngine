@@ -24,8 +24,7 @@ const load = (dir) => {
 };
 if (!existsSync(a) || !existsSync(b)) { console.error('usage: prompt-log-compare <before> <after>'); process.exit(2); }
 const A = load(a), B = load(b);
-const hh = (v) => createHash('sha256').update((v || []).join('
-')).digest('hex');
+const hh = (v) => createHash('sha256').update((v || []).join('\n')).digest('hex');
 const noisy = new Set();
 if (a2) { const A2 = load(a2); for (const k of new Set([...A.keys(), ...A2.keys()])) if (hh(A.get(k)) !== hh(A2.get(k))) noisy.add(k); }
 let diff = 0, n = 0;
