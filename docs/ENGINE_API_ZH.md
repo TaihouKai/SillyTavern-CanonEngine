@@ -8,7 +8,7 @@
 - 不是 JavaScript？[`dist/canon-kernel-cli.mjs`](../dist/canon-kernel-cli.mjs) 吃一个 JSON 请求，吐一个 JSON 答案。
 - 可以直接跑的示例：[`examples/minimal-host/story.mjs`](../examples/minimal-host/story.mjs)（`node examples/minimal-host/story.mjs`）。
 
-接口版本：`API_VERSION`（目前 `0.2.x`），见[稳定性](#稳定性)。英文版：[ENGINE_API.md](ENGINE_API.md)。
+接口版本：`API_VERSION`（目前 `0.3.x`），见[稳定性](#稳定性)。英文版：[ENGINE_API.md](ENGINE_API.md)。
 
 ## 怎么拿到
 
@@ -46,13 +46,15 @@ JSON.stringify(CanonKernel.query.fact(s, 'manifest', 'holder'));
 
 **谁知道**　一件事要么是公开的，要么只有做这件事的人和你点名的人知道（`knownTo`）。被做了这件事的人只有在被点名时才知道：没被看见的盗窃，失主并不知道是谁干的。之后可以用 `learn` 条目让某人从那一刻起得知此事。查询可以带 `viewer`，只回答那个人在所问时刻知道的内容。
 
-**仇怨**　某人记恨某人并打算动手：谁记恨（holder）、记恨谁（target）、为什么（`why` 是文字，`because` 指向引起这笔仇的事件）、最早什么时候来。同一个人对同一个人可以有好几笔仇，每条 `grudge` 条目是独立的一笔，各有各的原因和时间；想改已有的那一笔，就写上它的 `id`。`query.due` 告诉你此刻谁来找某人。「找上门」在你的故事里长什么样由你来演；演完后把发生的事记下，并用 `over: true` 了结这笔仇。
+**后果**　一件事引出的、将要发生的事：发生什么（`what`）、因为哪些事件（`because`）、谁去做（`by`；没人做就留空，比如毒发作、火蔓延）、落到谁或哪里头上（`to`：人、一群人、一个地方；没有特定对象就留空）、最早什么时候（`comes`）、过了什么时候就不会再发生（`lapses`，可选）、是不是带敌意（`hostile`）。`query.due` 告诉你此刻有哪些到了时候；怎么演由你定，演完把发生的事记成事件，并用 `over: true` 了结这条后果。没到时候的用 `query.consequences` 看。`foresee` 这一步可以让模型从刚发生的事推演出后果（见下）。
+
+**仇怨**　后果里的一种：某一个人记恨某一个人并打算动手，等同于一条 `by` 是记恨者、`to` 是对象、带敌意的后果，`due` 和 `consequences` 里也会列出（`kind: 'grudge'`）。它单独留着一种条目，是因为一个人对另一个人的几笔仇常常一起结、一起了。某人记恨某人并打算动手：谁记恨（holder）、记恨谁（target）、为什么（`why` 是文字，`because` 指向引起这笔仇的事件）、最早什么时候来。同一个人对同一个人可以有好几笔仇，每条 `grudge` 条目是独立的一笔，各有各的原因和时间；想改已有的那一笔，就写上它的 `id`。`query.due` 告诉你此刻谁来找某人。「找上门」在你的故事里长什么样由你来演；演完后把发生的事记下，并用 `over: true` 了结这笔仇。
 
 **回想（recall）**　`query.recall` 给出一场戏值得提起的旧事：和你点名的人或物有关的、文字上对得上的、你按 id 点名的，以及这几类事件的起因（往回两步）和后果（往后两步），每条都附带它被想起的原因。细节见[回想是怎么找的](#回想是怎么找的)。
 
 **读文字**　`read.prepare` 用一段文字和当前状态组出给语言模型的请求；你把它发给你用的任何模型；`read.accept` 检查模型的回答并把它变成条目，同时报告这段文字和账面矛盾的地方。用哪个模型、花多少钱、记不记日志、要不要重试，都是你的事。
 
-内核里没有「玩家」。多个玩家角色就是多个实体，对每一个分别问 `due`、`recall`、`knowledge` 即可。
+内核里没有「玩家」。多个玩家角色就是多个实体，对每一个分别问 `due`、`recall`、`knowledge` 即可（`due` 的 `to` 可以一次给多个：这个角色、他所属的群体、他所在的地方）。
 
 ## 接口
 
@@ -88,6 +90,7 @@ createWorld({
 | `entity` | `entity`（同 `createWorld` 里的写法） | 故事里新出现的人或东西。 |
 | `name` | `words`、`entity` | 故事里指某人的说法（「那个高个子」是 Kol）。 |
 | `grudge` | `holder`、`target`、`id?`、`why?`、`because?`、`comes?`、`over?` | 结一笔仇（`comes`：最早来的刻度，默认立刻；`because`：引起它的事件 id）。每条条目是独立的一笔（`id` 默认 `g<位置>`）；带上已有那一笔的 `id` 则是修改它（`since` 不变）。`over: true` 了结：带 `id` 只了结那一笔，不带则了结这个人对这个人的全部。 |
+| `consequence` | `id?`、`what`、`because?`、`by?`、`to?`、`comes?`、`lapses?`、`hostile?`、`over?` | 将要发生的一件事。`because`：之前事件的 id。`by`、`to`：实体 id，可以为空。`comes` 默认立刻；`lapses` 必须晚于 `comes`。`id` 默认 `c<位置>`；带上已有的 `id` 是修改它（`since` 不变）。`over: true` 加 `id`：了结（发生了，或者被避免了）。 |
 | `learn` | `who`（一组 id）、`event` | 这些人得知了之前的某件事。 |
 | `knows` | `knower`、`subject`、`id?`、`about`、`events?`、`forgotten?` | 某人知道另一人的某件事（不是事件；`events`：它出自哪些事件）。每条条目是独立的一件（`id` 默认 `k<位置>`），同一对人可以有好几件；带上已有那一件的 `id` 则是替换它。`forgotten: true`：带 `id` 只忘那一件，不带则关于这个人的全忘。 |
 
@@ -116,7 +119,9 @@ createWorld({
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` 或 `null` |
 | `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | 事件，最相关的在前，每条带 `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
 | `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`，每笔仇一项 |
-| `due(s, { target, at? })` | 针对 `target` 且时候已到的仇怨，最早的在前 |
+| `consequences(s, { by?, to?, at? })` | 还在等着发生的后果（仇怨也在内）：`{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`，最早的在前。`by`：某人要做的；`to`：落到其中任何一个头上的（一个 id 或一组）。已了结的、过了 `lapses` 的、要做的人全都死了的（`alive` 为 `false`）不在其中。`unaware`：`by` 里此刻没有理由知道某个起因事件的人——人不会为不知道的事行动，这一项不为空就说明这条后果还不成立 |
+| `due(s, { by?, to?, at? })` | `consequences` 里时候已到的（`comes` ≤ 所问时刻） |
+| `knowsOf(s, who, event, at?)` | 这个人（在所问时刻）有没有理由知道这件事：公开的、他自己做的、或被告知的 |
 | `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`，每件知道的事一项 |
 
 #### 回想是怎么找的
@@ -149,6 +154,22 @@ else retryWith(result.retry);                            // 再试一次要发�
   - 只报账面上已有值的事实；这段文字自己改掉的不算矛盾。
 - `accept` 从不轻信模型：引文必须在原文里，id 必须存在，值必须符合谓词类型。不合格的会被去掉，并且每一样都列在 `notes` 里（不存在的人、不存在的起因事件、不在原文里的引文和说法、类型不对的值）。
 - `by` 写了不存在的实体时，`read.prepare` 抛出 `invalid_input`。
+
+### `foresee`：一件事会引出什么
+
+```ts
+const step = foresee.prepare(state, { events?, tick?, idPrefix?, limit?, guidance?, language? });
+const result = foresee.accept(state, step, await yourModel(step.messages));
+if (result.ok) ledger.push(...result.entries);           // consequence 条目；另有 result.notes
+```
+
+- `events`：从哪些事件想起（id；默认最近五件）。请求里带着每件事的经过、谁做的、**谁知道**，以及它们的起因和已经在等的后果。
+- 模型给出：会发生什么、因为哪件事、谁去做（或没人做）、落到谁头上、多久以后、多久以后就不会再发生、是否带敌意。
+- `accept` 的检查：起因必须是账上的事件；人必须是账上的人；**去做的人必须有理由知道每一件起因**（不知道的整条去掉——该先发生的是「有人告诉他」那一条，由知情的人去做）；已经在等的不重复；超过 `limit`（默认 5）的去掉。去掉的每一条都在 `notes` 里写明原因。
+- `guidance`：你对「想要什么样的后果」的说明（题材、分寸、别碰什么）。
+- 之后的事由 `read` 接上：`read.prepare` 的请求里带着在等的后果，文字里写到某条后果发生了（或再也不可能了），`read.accept` 就给出了结它的条目，并把它的起因接到发生的那个事件的 `causes` 上。
+
+一个回合的常见用法：`read` 读完这回合的文字 → 对新事件调一次 `foresee` → 下回合开场前问 `due`。
 
 ## 从零开始
 
@@ -183,8 +204,8 @@ ledger = [...ledger,
 ];
 s = reduce(world, ledger);
 query.recall(s, { about: ['manifest'], viewer: 'harl' });  // [ 那次盗窃 ]
-query.due(s, { target: 'mara', at: 7000 });                // [] —— 还没到时候
-query.due(s, { target: 'mara', at: 7300 });                // [ { id: 'g4', holder: 'harl', ... } ] —— 把这场戏演出来，然后：
+query.due(s, { to: 'mara', at: 7000 });                    // [] —— 还没到时候
+query.due(s, { to: 'mara', at: 7300 });                    // [ { id: 'g4', kind: 'grudge', by: ['harl'], ... } ] —— 把这场戏演出来，然后：
 ledger.push({ type: 'grudge', at: 7300, holder: 'harl', target: 'mara', over: true });
 ```
 
@@ -200,7 +221,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-答案是一行 JSON：`{ "api": "0.2.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
+答案是一行 JSON：`{ "api": "0.3.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`）、`foresee.prepare`（`args: [input]`）和 `foresee.accept`（`args: [step, answer]`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
 
 ## 稳定性
 
@@ -208,9 +229,10 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
 - 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。
+- `0.3.0`（不兼容 `0.2`）：新增通用的「后果」（`consequence` 条目、`query.consequences`、`query.knowsOf`、`foresee` 步骤，`read` 会了结写到的后果）；`query.due` 改为回答所有到时候的后果，筛选条件从 `target` 改成 `by` / `to`，答案的形状随之改变。
 - `0.2.0`（不兼容 `0.1`）：同一对人可以有多笔仇怨、多件知情（原先后一条盖掉前一条），视图多了 `id`；查询里写错 id 报错（原先返回空）；`recall` 带出后果并可按事件 id 问；事实的答案带 `entry` 和 `until`，没写 `note` 的 `facts` 条目不再显示占位的 "Facts"；自由文字的矛盾由模型判断后报告（`exact`）。
 - `read.prepare` 组出的提示词措辞可能在任何版本里改进；`Step` 的形状和 `read.accept` 返回值的形状属于契约。
 
 ## 内核里没有的
 
-沿着一部原作的时间线跑故事（历史包、必须或可能发生的原作事件）、逐回合的游戏会话（起草回复、审查、打回重写）、战斗、检查面板，都是建在内核之上的层：SillyTavern 扩展和 Canon Engine Play 是这些层的两个宿主。它们的说明见 [ARCHITECTURE.md](ARCHITECTURE.md)；拆分的计划见 [GENERAL_ENGINE_DESIGN_ZH.md](GENERAL_ENGINE_DESIGN_ZH.md)。
+沿着一部原作的时间线跑故事（历史包、必须或可能发生的原作事件）、逐回合的游戏会话（起草回复、审查、打回重写）、角色的盘算、世界对玩家的反应、幕后结算、战斗、检查面板，都是建在内核之上的层（其中「世界会有什么反应」里通用的那部分，就是这里的后果和 `foresee`；会话层自己的那几步目前仍然绑着历史包和玩家，还没有搬到这上面来）：SillyTavern 扩展和 Canon Engine Play 是这些层的两个宿主。它们的说明见 [ARCHITECTURE.md](ARCHITECTURE.md)；拆分的计划见 [GENERAL_ENGINE_DESIGN_ZH.md](GENERAL_ENGINE_DESIGN_ZH.md)。

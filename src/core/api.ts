@@ -2,4 +2,4 @@
 // state and answers out) and the reasoning steps (prepare a model request, accept its answer). See
 // docs/GENERAL_ENGINE_DESIGN_ZH.md. Semantic versioning by API_VERSION; nothing else in src/core is public.
 export * from './kernel';
-export { read, type Contradiction, type Message, type ReadInput, type ReadResult, type Step } from './reasoning';
+export { read, foresee, type Contradiction, type ForeseeInput, type ForeseeResult, type Message, type ReadInput, type ReadResult, type Step } from './reasoning';

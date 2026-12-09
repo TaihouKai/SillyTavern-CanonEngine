@@ -104,9 +104,9 @@ describe('kernel: grudges and who knows what', () => {
     const s = s0();
     expect(query.grudges(s, { target: 'anna' })).toEqual([{ id: 'g5', holder: 'kol', target: 'anna', why: 'she wrecked his stall', because: [], since: 130, comes: 130 + 2 * DAY }]);
     expect(query.grudges(s, { target: 'bela' })).toEqual([]);
-    expect(query.due(s, { target: 'anna', at: DAY })).toEqual([]);
-    expect(query.due(s, { target: 'anna' }).map((g) => g.holder)).toEqual(['kol']);   // the clock is at day 3
-    expect(query.due(s, { target: 'bela' })).toEqual([]);
+    expect(query.due(s, { to: 'anna', at: DAY })).toEqual([]);
+    expect(query.due(s, { to: 'anna' })).toEqual([{ id: 'g5', kind: 'grudge', what: 'she wrecked his stall', by: ['kol'], to: ['anna'], because: [], since: 130, comes: 130 + 2 * DAY, hostile: true, unaware: [] }]);   // the clock is at day 3
+    expect(query.due(s, { to: 'bela' })).toEqual([]);
   });
 
   it('K10 several grudges at once, each against its own target; one that is over is gone', () => {
@@ -180,7 +180,8 @@ describe('kernel: a stranger host', () => {
     no(() => query.fact(s, 'stall', 'condition', 1.5), /fact: "at" is a whole number/);
     no(() => query.history(s, 'nobody', 'condition'), /history: unknown entity/);
     no(() => query.grudges(s, { holder: 'nobody' }), /grudges \(holder\)/);
-    no(() => query.due(s, { target: 'nobody' }), /due \(target\)/);
+    no(() => query.due(s, { to: 'nobody' }), /consequences \(to\): unknown entity/);
+    no(() => query.due(s, { target: 'anna' } as never), /the filters are "by" and "to"/);
     no(() => query.knowledge(s, { subject: 'nobody' }), /knowledge \(subject\)/);
     // asking whether something is there is a question of its own
     expect(query.entity(s, 'nobody')).toBe(null);
@@ -197,7 +198,7 @@ describe('kernel: a stranger host', () => {
     expect(query.grudges(s, { target: 'anna', at: 225 })).toEqual([
       { id: 'g5', holder: 'kol', target: 'anna', why: 'the stall', because: ['smash'], since: 200, comes: 210 },
       { id: 'laugh', holder: 'kol', target: 'anna', why: 'she laughed at him', because: [], since: 205, comes: 220 }]);
-    expect(query.due(s, { target: 'anna', at: 215 }).map((g) => g.id)).toEqual(['g5']);
+    expect(query.due(s, { to: 'anna', at: 215 }).map((g) => g.id)).toEqual(['g5']);
     expect(query.recall(s, { events: query.grudges(s, { target: 'anna' })[0].because }).map((e) => [e.id, e.why])).toEqual([['smash', ['event']], ['debt', ['cause']]]);
     // the same id again changes that grudge; since stays
     const later = s0([{ type: 'grudge', at: 200, holder: 'kol', target: 'anna', id: 'g', why: 'the stall', comes: 210 }, { type: 'grudge', at: 300, holder: 'kol', target: 'anna', id: 'g', why: 'the stall, and the awning', comes: 900 }]);
@@ -239,5 +240,57 @@ describe('kernel: a stranger host', () => {
     expect(query.fact(s, 'stall', 'condition', 4999).value).toBe('wrecked');
     expect(query.fact(s, 'stall', 'condition', 5000)).toMatchObject({ value: 'mended', since: 5000 });
     expect(query.now(s)).toBe(5600);
+  });
+});
+
+// K20–K22: what comes of what happened, whoever does it or nobody, to whomever or wherever
+describe('kernel: consequences', () => {
+  const well: Entry[] = [...story,
+    { type: 'event', at: 200, id: 'poison', title: 'Kol poisons the market well', actors: ['kol'], places: ['market'], knownTo: ['bela'] },
+    { type: 'event', at: 210, id: 'drink', title: 'Anna drinks from the well', actors: ['anna'], places: ['market'], causes: ['poison'] },
+    { type: 'consequence', at: 210, id: 'sick', what: 'the poison takes hold of Anna', because: ['drink', 'poison'], to: ['anna'], comes: 400 },
+    { type: 'consequence', at: 220, id: 'talk', what: 'Bela tells the Guild what she saw at the well', because: ['poison'], by: ['bela'], to: ['guild'], comes: 300, lapses: 900 },
+    { type: 'consequence', at: 230, what: 'Anna goes after whoever fouled the well', because: ['poison'], by: ['anna'], to: ['kol'], hostile: true },
+  ];
+  const s0 = (extra: Entry[] = []) => reduce(world(), [...well, ...extra]);
+  const no = (f: () => unknown, re: RegExp) => { let m = ''; try { f(); } catch (e) { m = `${(e as { kind?: string }).kind}: ${(e as Error).message}`; } expect(m).toMatch(re); };
+
+  it('K20 something nobody does, something done to a group, each due when its time has come', () => {
+    const s = s0();
+    expect(query.due(s, { at: 250 }).map((c) => c.id)).toEqual(['c9']);
+    expect(query.due(s, { at: 350 }).map((c) => c.id)).toEqual(['c9', 'talk']);
+    expect(query.due(s, { to: ['anna', 'market'], at: 450 })).toEqual([{ id: 'sick', kind: 'consequence', what: 'the poison takes hold of Anna', by: [], to: ['anna'], because: ['drink', 'poison'], since: 210, comes: 400, hostile: false, unaware: [] }]);
+    expect(query.consequences(s, { by: 'bela', at: 250 })).toEqual([{ id: 'talk', kind: 'consequence', what: 'Bela tells the Guild what she saw at the well', by: ['bela'], to: ['guild'], because: ['poison'], since: 220, comes: 300, lapses: 900, hostile: false, unaware: [] }]);
+    expect(query.consequences(s, { to: 'guild', at: 900 })).toEqual([]);          // missed: it no longer comes
+    expect(query.consequences(s, { at: 215 }).map((c) => c.id)).toEqual(['sick']);   // as it stood then
+    // why it comes: the events behind it
+    expect(query.recall(s, { events: query.due(s, { to: 'anna', at: 450 })[0].because }).map((e) => e.id)).toEqual(['drink', 'poison']);
+  });
+
+  it('K21 whoever is to act and has no reason to know why is said; grudges are consequences among the others', () => {
+    const s = s0([{ type: 'grudge', at: 240, holder: 'kol', target: 'anna', why: 'the stall', because: ['smash'] }]);
+    expect(query.consequences(s, { by: 'anna' })[0]).toMatchObject({ id: 'c9', hostile: true, unaware: ['anna'] });   // the poisoning was seen by Bela alone
+    expect(query.knowsOf(s, 'anna', 'poison')).toBe(false);
+    expect(query.knowsOf(s, 'bela', 'poison')).toBe(true);
+    expect(query.knowsOf(s, 'bela', 'poison', 150)).toBe(false);   // it had not happened
+    const told = s0([{ type: 'learn', at: 260, who: ['anna'], event: 'poison' }]);
+    expect(query.consequences(told, { by: 'anna' })[0].unaware).toEqual([]);
+    expect(query.due(s, { to: 'anna' }).map((c) => [c.kind, c.id])).toEqual([['grudge', 'g10'], ['consequence', 'sick']]);
+    expect(query.grudges(s, { target: 'anna' }).length).toBe(1);
+  });
+
+  it('K22 a consequence is changed by its id, settled by its id, and gone when those who would do it are dead', () => {
+    const later = s0([{ type: 'consequence', at: 300, id: 'sick', what: 'the poison takes hold of Anna, slowly', because: ['drink'], to: ['anna'], comes: 2000 }]);
+    expect(query.consequences(later, { to: 'anna' })[0]).toMatchObject({ what: 'the poison takes hold of Anna, slowly', since: 210, comes: 2000 });
+    const done = s0([{ type: 'event', at: 420, id: 'falls', title: 'Anna falls ill', affected: ['anna'], causes: ['drink'] }, { type: 'consequence', at: 420, id: 'sick', over: true }]);
+    expect(query.consequences(done, { to: 'anna' })).toEqual([]);
+    expect(query.consequences(done, { to: 'anna', at: 410 }).length).toBe(1);
+    const dead = s0([{ type: 'facts', at: 250, changes: [{ entity: 'bela', predicate: 'alive', set: false }] }]);
+    expect(query.consequences(dead, { by: 'bela' })).toEqual([]);
+    no(() => s0([{ type: 'consequence', at: 300, id: 'nothing', over: true }]), /entry 10 \(consequence\): no earlier consequence "nothing"/);
+    no(() => s0([{ type: 'consequence', at: 300, because: ['poison'] }]), /says what will happen/);
+    no(() => s0([{ type: 'consequence', at: 300, what: 'x', by: ['ghost'] }]), /unknown entity "ghost" in by/);
+    no(() => s0([{ type: 'consequence', at: 300, what: 'x', because: ['e77'] }]), /"e77" in because is not an earlier event/);
+    no(() => s0([{ type: 'consequence', at: 300, what: 'x', comes: 500, lapses: 400 }]), /"lapses" is a whole number of ticks after "comes"/);
   });
 });

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:canon-engine:foresee",
+  "title": "foresee (kernel reasoning): what will come of events",
+  "type": "object",
+  "required": [
+    "consequences"
+  ],
+  "properties": {
+    "consequences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "what"
+        ],
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "because": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "comes_in": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lapses_in": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "hostile": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

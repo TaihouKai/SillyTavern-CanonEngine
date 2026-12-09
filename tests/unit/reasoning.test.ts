@@ -2,7 +2,7 @@
 // pure functions; the model call is the caller's (here: a written answer).
 import { describe, expect, it } from 'vitest';
 import { createWorld, reduce, query, type Entry } from '../../src/core/kernel';
-import { read } from '../../src/core/reasoning';
+import { read, foresee } from '../../src/core/reasoning';
 
 const world = () => createWorld({
   predicates: [{ id: 'condition', value_type: 'string' }, { id: 'holder', value_type: 'entity_ref' }, { id: 'alive', value_type: 'boolean' }],
@@ -45,7 +45,7 @@ describe('reasoning: read', () => {
     expect(query.fact(after, 'ledger', 'condition')).toMatchObject({ value: 'burnt', event: 'm1.1' });
     expect(query.fact(after, 'ledger', 'holder').known).toBe(false);
     expect(query.event(after, 'm1.1')).toMatchObject({ causes: ['loan'], actors: ['anna'], affected: ['ledger'] });
-    expect(query.due(after, { target: 'anna', at: 2890 + 1440 }).map((g) => g.holder)).toEqual(['kol']);
+    expect(query.due(after, { to: 'anna', at: 2890 + 1440 }).map((g) => g.by)).toEqual([['kol']]);
     const ives = query.who(after, 'Ives')[0];
     // the stranger and Kol know of it; a bystander with no reason to does not
     expect(query.recall(after, { about: ['ledger'], viewer: ives }).map((x) => x.id)).toContain('m1.1');
@@ -123,5 +123,78 @@ describe('reasoning: read, what a stranger host ran into', () => {
     expect(r.notes).toEqual(['event "Kol strikes Anna": cause "e99" is no known event, left out', 'name "The tall one": "ghost" is nobody known, left out', 'name "the fat one" left out: the words are not in the text',
       'learned: "e98" is no known event, left out', 'claim ghost.alive: no such entity, left out', 'claim kol.alive left out: its quote is not in the text']);
     expect(() => read.prepare(s, { text: 'x', by: 'ghost' })).toThrow(/unknown entity "ghost" in "by"/);
+  });
+});
+
+// RD9, FS1–FS3: what was expected and a text settles; thinking ahead from events
+describe('reasoning: what comes of what happened', () => {
+  const w = () => createWorld({ predicates: [{ id: 'alive', value_type: 'boolean' }],
+    entities: [{ id: 'kol', name: 'Kol', kind: 'person' }, { id: 'bell', name: 'Bell', kind: 'person' }, { id: 'reeve', name: 'the reeve', kind: 'person' }, { id: 'ida', name: 'Ida', kind: 'person' },
+      { id: 'well', name: 'the well', kind: 'place' }, { id: 'village', name: 'the village', kind: 'organization' }] });
+  const led: Entry[] = [
+    { type: 'event', at: 10, id: 'poison', title: 'Kol poisons the well', actors: ['kol'], places: ['well'], knownTo: ['ida'] },
+    { type: 'event', at: 20, id: 'drink', title: 'Bell drinks from the well', actors: ['bell'], places: ['well'], causes: ['poison'] },
+  ];
+
+  it('RD9 a text in which an expected thing happens settles it; the event comes of what it came of', () => {
+    const s = reduce(w(), [...led, { type: 'consequence', at: 20, id: 'sick', what: 'the poison takes hold of Bell', because: ['drink', 'poison'], to: ['bell'], comes: 60 }]);
+    const step = read.prepare(s, { text: 'By noon Bell lay shaking on the floor.', idPrefix: 'm5' });
+    expect(JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{'))).coming).toEqual(['sick | (nobody) | bell | the poison takes hold of Bell']);
+    const r = read.accept(s, step, answer({ events: [{ ref: 'v1', title: 'Bell falls ill', quote: 'Bell lay shaking', affected: ['bell'] }],
+      settled: [{ id: 'sick', event: 'v1', quote: 'Bell lay shaking on the floor' }, { id: 'other', event: null, quote: 'By noon' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries).toEqual([{ type: 'event', at: 20, id: 'm5.1', title: 'Bell falls ill', account: 'Bell falls ill', actors: [], affected: ['bell'], places: [], causes: ['drink', 'poison'] }, { type: 'consequence', at: 20, id: 'sick', over: true }]);
+    expect(r.notes).toEqual(['settled: "other" is nothing expected, left out']);
+    expect(query.consequences(reduce(w(), [...led, { type: 'consequence', at: 20, id: 'sick', what: 'x', to: ['bell'] }, ...r.entries]))).toEqual([]);
+  });
+
+  it('FS1 the request gives the events with who knows of them, what led to them and what is expected already', () => {
+    const s = reduce(w(), [...led, { type: 'consequence', at: 20, what: 'Ida tells the village', because: ['poison'], by: ['ida'], to: ['village'] }]);
+    const step = foresee.prepare(s, { events: ['drink'], tick: 'one second', idPrefix: 'f1', guidance: 'a quiet village' });
+    expect(step.task).toBe('foresee');
+    const body = JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{')));
+    expect(body.events).toEqual(['drink | 20 | Bell drinks from the well — Bell drinks from the well | by: bell | to: - | at: well | known to: everyone']);
+    expect(body.earlier_events).toEqual(['poison | 10 | Kol poisons the well — Kol poisons the well | by: kol | to: - | at: well | known to: kol, ida']);
+    expect(body.coming).toEqual(['ida | village | Ida tells the village']);
+    expect(body).toMatchObject({ now: 20, tick: 'one second', limit: 5, guidance: 'a quiet village' });
+    expect(JSON.stringify(foresee.prepare(s, { events: ['drink'], tick: 'one second', idPrefix: 'f1', guidance: 'a quiet village' }))).toBe(JSON.stringify(step));
+    expect(() => foresee.prepare(s, { events: ['nothing'] })).toThrow(/unknown event "nothing"/);
+    expect(() => foresee.prepare(reduce(w(), []))).toThrow(/no event to think from/);
+  });
+
+  it('FS2 an answer becomes consequence entries: something nobody does, something someone who knows does', () => {
+    const s = reduce(w(), led);
+    const step = foresee.prepare(s, { idPrefix: 'f2' });
+    const r = foresee.accept(s, step, answer({ consequences: [
+      { what: 'The poison takes hold of Bell', because: ['drink', 'poison'], by: [], to: ['bell'], comes_in: 40, lapses_in: null, hostile: false },
+      { what: 'Ida tells the reeve who fouled the well', because: ['poison'], by: ['Ida'], to: ['reeve'], comes_in: 0, lapses_in: 500 },
+    ] }));
+    expect(r).toEqual({ ok: true, notes: [], entries: [
+      { type: 'consequence', at: 20, id: 'f2.1', what: 'The poison takes hold of Bell', because: ['drink', 'poison'], by: [], to: ['bell'], comes: 60 },
+      { type: 'consequence', at: 20, id: 'f2.2', what: 'Ida tells the reeve who fouled the well', because: ['poison'], by: ['ida'], to: ['reeve'], comes: 20, lapses: 520 }] });
+    const after = reduce(w(), [...led, ...(r.ok ? r.entries : [])]);
+    expect(query.due(after).map((c) => c.id)).toEqual(['f2.2']);
+    expect(query.due(after, { at: 60 }).map((c) => c.id)).toEqual(['f2.2', 'f2.1']);
+  });
+
+  it('FS3 nobody acts on what they do not know; what cannot be checked is left out and said', () => {
+    const s = reduce(w(), [...led, { type: 'consequence', at: 20, what: 'Ida tells the village', because: ['poison'], by: ['ida'], to: ['village'] }]);
+    const step = foresee.prepare(s, { idPrefix: 'f3', limit: 2 });
+    const r = foresee.accept(s, step, answer({ consequences: [
+      { what: 'The reeve sends men to seize Kol', because: ['poison'], by: ['reeve'], to: ['kol'], hostile: true },
+      { what: 'Ida tells the village', because: ['poison'], by: ['ida'], to: ['village'] },
+      { what: 'A stranger avenges Bell', because: ['drink'], by: ['the stranger'], to: ['kol'] },
+      { what: 'Rain comes', because: ['e404'] },
+      { what: 'Bell warns the village off the well', because: ['drink', 'e404'], by: ['bell'], to: ['village', 'nowhere'], hostile: true },
+      { what: 'Kol flees', because: ['poison'], by: ['kol'] }, { what: 'One too many', because: ['poison'], by: ['kol'] },
+    ] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries.map((e) => e.type === 'consequence' && [e.id, e.what, e.to, e.hostile])).toEqual([['f3.1', 'Bell warns the village off the well', ['village'], true], ['f3.2', 'Kol flees', [], undefined]]);
+    expect(r.notes).toEqual(['"The reeve sends men to seize Kol" left out: reeve has no reason to know of poison', '"Ida tells the village" left out: it is expected already', '"A stranger avenges Bell" left out: "the stranger" is nobody known',
+      '"Rain comes": cause "e404" is no known event, left out', '"Rain comes" left out: it comes of no known event', '"Bell warns the village off the well": cause "e404" is no known event, left out',
+      '"Bell warns the village off the well": "nowhere" is nobody known, left out of those it reaches', '"One too many" left out: more than 2 were given']);
+    const bad = foresee.accept(s, step, 'no');
+    expect(bad.ok).toBe(false);
+    expect(!bad.ok && bad.retry.length).toBe(4);
   });
 });

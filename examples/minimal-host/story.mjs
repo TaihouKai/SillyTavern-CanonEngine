@@ -97,8 +97,8 @@ say(`narrator: ${query.recall(state, { about: ['manifest'] }).map((e) => e.title
 say('\n== 3. who comes for whom ==');
 for (const at of [4 * DAY + 60, 5 * DAY + 60]) {
   for (const p of players) {
-    const due = query.due(state, { target: p, at });
-    say(`day ${Math.floor(at / DAY)}, ${p}: ${due.length ? due.map((g) => `${g.holder} comes for ${g.target} (${g.why})`).join('; ') : 'nobody'}`);
+    const due = query.due(state, { to: p, at });
+    say(`day ${Math.floor(at / DAY)}, ${p}: ${due.length ? due.map((c) => `${c.by.join(', ')} comes for ${c.to.join(', ')} (${c.what})`).join('; ') : 'nobody'}`);
   }
 }
 // the host stages it and writes down how it ended; the grudge is then over
@@ -108,7 +108,7 @@ ledger = [...ledger,
   { type: 'grudge', at: 5 * DAY + 90, holder: 'harl', target: 'mara', over: true },
 ];
 state = reduce(world, ledger);
-say(`after the reckoning: ${query.due(state, { target: 'mara' }).length} due`);
+say(`after the reckoning: ${query.due(state, { to: 'mara' }).length} due`);
 
 // 2. much later, something earlier comes up when it matters, with what caused it
 ledger = [...ledger, { type: 'time', at: 35 * DAY }];

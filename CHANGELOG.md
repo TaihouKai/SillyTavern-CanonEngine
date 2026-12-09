@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.58.0 — 2026-12-10
+
+The general engine learns what comes of what happened (interface `0.3.0`, docs/ENGINE_API.md; nothing changes in the SillyTavern extension or in Canon Engine Play).
+
+- **Consequences.** A new entry for something that will happen because of earlier events: what, because of which events, who does it or nobody (a poison takes effect), whom or what it reaches (a person, a group, a place), from when, until when it can still happen, hostile or not. `query.due` now answers with every consequence whose time has come, a grudge being one kind among them; `query.consequences` shows what is still waiting, and says who among those to act has no reason to know why.
+- **Thinking ahead (`foresee`).** A model step, prepared and checked like `read`: from the events that just happened to the consequences that follow. Whoever is to act must know the cause; what fails a check is left out with its reason.
+- `read` settles an expected consequence when a text shows it happening, and links the event to what it came of.
+- `query.knowsOf`: whether someone has reason to know of an event.
+- Breaking: `query.due` takes `by` / `to` instead of `target`, and its answer has the consequence's shape.
+
 ## 1.57.2 — 2026-12-10
 
 The general engine for embedded JavaScript engines (interface `0.2.1`; nothing changes in the SillyTavern extension or in Canon Engine Play).

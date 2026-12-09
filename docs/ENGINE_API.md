@@ -13,7 +13,7 @@ scene at hand. It can also read a piece of story text into ledger entries, with 
 - Not JavaScript? [`dist/canon-kernel-cli.mjs`](../dist/canon-kernel-cli.mjs) takes a JSON request and prints a JSON answer.
 - A runnable example: [`examples/minimal-host/story.mjs`](../examples/minimal-host/story.mjs) (`node examples/minimal-host/story.mjs`).
 
-Interface version: `API_VERSION` (now `0.2.x`). See [Stability](#stability).
+Interface version: `API_VERSION` (now `0.3.x`). See [Stability](#stability).
 
 ## Getting it
 
@@ -69,7 +69,18 @@ to knows only when named: the victim of an unseen theft does not know who did it
 come to know of it, from that time on. Queries take a `viewer` and answer with only what that one knows, as of the
 time asked.
 
-**Grudges.** Someone holds something against someone and means to act: holder, target, why (`why` in words,
+**Consequences.** Something that will come of what happened: what (`what`), the events it comes of (`because`), who
+will do it (`by`; nobody when it happens by itself: a poison takes effect, a fire spreads), whom or what it will
+reach (`to`: people, a group, a place; nobody in particular: none), the earliest time (`comes`), the time from which
+it no longer comes (`lapses`, optional), and whether it is meant as harm (`hostile`). `query.due` tells you which
+have come; how to stage one is yours; you then write down what happened as an event and settle the consequence with
+`over: true`. `query.consequences` shows those still waiting. The `foresee` step lets a model work them out from the
+events that just happened (below).
+
+**Grudges.** One kind of consequence: one person holds something against one other and means to act, the same as a
+hostile consequence `by` the holder `to` the target, and listed by `due` and `consequences` too (`kind: 'grudge'`).
+It keeps an entry of its own because a holder's grudges against someone are taken up and settled together.
+Someone holds something against someone and means to act: holder, target, why (`why` in words,
 `because` pointing at the events it is held for), and the earliest time they come. One holder may have several
 grudges against the same target: each `grudge` entry is one of its own, with its reason and its time; to change one
 already there, give its `id`. `query.due` tells you who comes for someone now. What "coming" looks like in your story is yours to stage;
@@ -83,7 +94,7 @@ them (two steps on), each with the reason it came up. See [How recall finds thin
 you send it to whatever model you use; `read.accept` checks the answer and turns it into entries, and reports where
 the text contradicts the ledger. You decide which model, what it costs, what is logged, and whether to retry.
 
-There is no "player" in the kernel. Several player characters are simply several entities; ask `due`, `recall` and
+There is no "player" in the kernel. Several player characters are simply several entities; ask `due` (its `to` takes several ids at once: the character, the groups they belong to, the place they are in), `recall` and
 `knowledge` for each.
 
 ## Interface
@@ -123,6 +134,7 @@ Every entry has `type` and `at` (a tick, or `{ from, to }` for a span).
 | `entity` | `entity` (as in `createWorld`) | Someone or something the story brought in. |
 | `name` | `words`, `entity` | Words of the story that mean someone ("the tall one" is Kol). |
 | `grudge` | `holder`, `target`, `id?`, `why?`, `because?`, `comes?`, `over?` | A grudge taken up (`comes`: earliest tick they come, default at once; `because`: ids of the events it is held for). Each entry is a grudge of its own (`id`, default `g<position>`); with the `id` of an earlier one it changes that one (`since` stays). `over: true` ends: the one with that `id`, or without an id every grudge of the holder against the target. |
+| `consequence` | `id?`, `what`, `because?`, `by?`, `to?`, `comes?`, `lapses?`, `hostile?`, `over?` | Something that will happen. `because`: ids of earlier events. `by`, `to`: entity ids, may be empty. `comes`: default at once; `lapses` must be after `comes`. `id`: default `c<position>`; with the `id` of an earlier one it changes that one (`since` stays). `over: true` with the `id`: settled (it happened, or it was averted). |
 | `learn` | `who` (ids), `event` | People come to know of an earlier event. |
 | `knows` | `knower`, `subject`, `id?`, `about`, `events?`, `forgotten?` | What someone knows about someone that is not an event (`events`: the events it comes from). Each entry is one thing known (`id`, default `k<position>`), and a pair may have several; with the `id` of an earlier one it replaces that one. `forgotten: true`: the one with that `id`, or without an id everything about the subject. |
 
@@ -155,7 +167,9 @@ Predicates need not be declared, so one nobody set is simply `{ known: false }`.
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` or `null` |
 | `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | events, most relevant first, each with `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
 | `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`, one per grudge |
-| `due(s, { target, at? })` | the grudges against `target` whose time has come, earliest first |
+| `consequences(s, { by?, to?, at? })` | what is still to come, grudges among it: `{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`, earliest first. `by`: what someone is to do; `to`: what reaches any of those named (one id or several). Not those settled, past their `lapses`, or whose doers are all dead (`alive` is `false`). `unaware`: those of `by` with no reason, at the time asked, to know of some event it comes of — nobody acts on what they do not know, so a consequence with someone here does not stand yet |
+| `due(s, { by?, to?, at? })` | those of `consequences` whose time has come (`comes` ≤ the time asked) |
+| `knowsOf(s, who, event, at?)` | whether that one has reason to know of the event (at a time): it is public, they did it, or they were told |
 | `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`, one per thing known |
 
 #### How recall finds things
@@ -197,6 +211,29 @@ else retryWith(result.retry);                            // messages for one mor
   event, a quote or words not in the text, a value of the wrong type).
 - An unknown entity in `by` makes `read.prepare` throw `invalid_input`.
 
+### `foresee`: what an event leads to
+
+```ts
+const step = foresee.prepare(state, { events?, tick?, idPrefix?, limit?, guidance?, language? });
+const result = foresee.accept(state, step, await yourModel(step.messages));
+if (result.ok) ledger.push(...result.entries);           // consequence entries; also result.notes
+```
+
+- `events`: the events to think from (ids; default: the latest five). The request carries each one's account, who did
+  it and **who knows of it**, what led to them, and what is already expected.
+- The model gives: what will happen, because of which events, who does it (or nobody), whom it reaches, how long from
+  now, after how long it can no longer happen, whether it is meant as harm.
+- What `accept` checks: causes must be events of the ledger; people must be known; **whoever is to do it must have
+  reason to know of every cause** (otherwise the whole of it is left out: what comes first is someone telling them,
+  done by one who knows); nothing already expected is repeated; no more than `limit` (default 5). Everything left out
+  is in `notes` with its reason.
+- `guidance`: your own word on what kind of consequences you want (a genre, a measure, what to leave alone).
+- `read` picks it up afterwards: its request carries what is expected, and when a text shows one of them happening
+  (or made impossible for good) `read.accept` gives the entry that settles it and adds what it came of to the `causes`
+  of the event in which it happened.
+
+A common turn: `read` the turn's text → `foresee` once from the new events → ask `due` before the next scene.
+
 ## From zero
 
 ```js
@@ -230,8 +267,8 @@ ledger = [...ledger,
 ];
 s = reduce(world, ledger);
 query.recall(s, { about: ['manifest'], viewer: 'harl' });  // [ the theft ]
-query.due(s, { target: 'mara', at: 7000 });                // [] — not yet
-query.due(s, { target: 'mara', at: 7300 });                // [ { id: 'g4', holder: 'harl', ... } ] — stage it, then:
+query.due(s, { to: 'mara', at: 7000 });                    // [] — not yet
+query.due(s, { to: 'mara', at: 7300 });                    // [ { id: 'g4', kind: 'grudge', by: ['harl'], ... } ] — stage it, then:
 ledger.push({ type: 'grudge', at: 7300, holder: 'harl', target: 'mara', over: true });
 ```
 
@@ -248,9 +285,9 @@ node dist/canon-kernel-cli.mjs request.json        (or the request on standard i
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-The answer is one line of JSON: `{ "api": "0.2.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
+The answer is one line of JSON: `{ "api": "0.3.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
 `ask`, or `{ "ok": false, "error": { "code", "message" } }` (`code` is the error's `kind`) with exit code 1. The ops are the functions of `query`
-by name (arguments after the state), `read.prepare` (`args: [input]`) and `read.accept` (`args: [step, answer]`).
+by name (arguments after the state), `read.prepare` (`args: [input]`) and `read.accept` (`args: [step, answer]`), `foresee.prepare` and `foresee.accept` likewise.
 Every request carries the whole ledger: the command keeps no state between calls. A sample request:
 [`examples/minimal-host/request.json`](../examples/minimal-host/request.json).
 
@@ -262,6 +299,9 @@ Every request carries the whole ledger: the command keeps no state between calls
   major one does. Adding an entry type, a query or an optional field is not breaking.
 - Contract tests ([`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)) hold a golden request and its
   answer and the list of exported names; a change that alters either fails until the version is raised with it.
+- `0.3.0` (breaks `0.2`): consequences in general (the `consequence` entry, `query.consequences`, `query.knowsOf`, the
+  `foresee` step; `read` settles the ones a text shows happening); `query.due` answers with every consequence whose
+  time has come, its filters are `by` / `to` instead of `target`, and the shape of its answer changed with it.
 - `0.2.0` (breaks `0.1`): a pair may have several grudges and several things known (before, a later entry replaced
   the earlier), and their views have an `id`; a query that names an unknown id is an error (before: an empty answer);
   `recall` brings effects and can be asked by event id; fact answers carry `entry` and `until`, and a `facts` entry
@@ -274,7 +314,9 @@ Every request carries the whole ledger: the command keeps no state between calls
 ## What is not in the kernel
 
 Running a story along the timeline of an existing work (history packs, canon events that must or may happen), the
-turn-by-turn game session (drafting a reply, reviewing it, sending it back), fights, and the inspector UI are layers
-on top of the kernel: the SillyTavern extension and Canon Engine Play are two hosts of those layers. They are
+turn-by-turn game session (drafting a reply, reviewing it, sending it back), characters' plans, the world's reaction
+to the player, what goes on behind the scene, fights, and the inspector UI are layers on top of the kernel (what is
+general in "how the world reacts" is the consequences and `foresee` here; the session layer's own steps are still
+tied to a history pack and a player, and have not been moved onto them): the SillyTavern extension and Canon Engine Play are two hosts of those layers. They are
 described in [ARCHITECTURE.md](ARCHITECTURE.md); the plan of the split is in
 [GENERAL_ENGINE_DESIGN_ZH.md](GENERAL_ENGINE_DESIGN_ZH.md).

@@ -151,6 +151,36 @@
     ]
    },
    {
+    "type": "consequence",
+    "at": 5990,
+    "id": "sail",
+    "what": "Mara sails with the manifest",
+    "because": [
+     "theft"
+    ],
+    "by": [
+     "mara"
+    ],
+    "comes": 6600,
+    "lapses": 9000
+   },
+   {
+    "type": "consequence",
+    "at": 5990,
+    "what": "Wen comes to his senses and tells the harbour what he saw",
+    "because": [
+     "daze",
+     "search"
+    ],
+    "by": [
+     "wen"
+    ],
+    "to": [
+     "harl"
+    ],
+    "comes": 5995
+   },
+   {
     "type": "time",
     "at": 6000
    }
@@ -190,7 +220,7 @@
     "op": "due",
     "args": [
      {
-      "target": "mara",
+      "to": "mara",
       "at": 7300
      }
     ]
@@ -299,11 +329,46 @@
      "wen",
      "mood"
     ]
+   },
+   {
+    "op": "consequences",
+    "args": [
+     {}
+    ]
+   },
+   {
+    "op": "due",
+    "args": [
+     {}
+    ]
+   },
+   {
+    "op": "consequences",
+    "args": [
+     {
+      "by": "mara",
+      "at": 9000
+     }
+    ]
+   },
+   {
+    "op": "knowsOf",
+    "args": [
+     "harl",
+     "theft"
+    ]
+   },
+   {
+    "op": "knowsOf",
+    "args": [
+     "wen",
+     "theft"
+    ]
    }
   ]
  },
  "answer": {
-  "api": "0.2.1",
+  "api": "0.3.0",
   "ok": true,
   "now": 6000,
   "answers": [
@@ -364,23 +429,37 @@
    [
     {
      "id": "lie",
-     "holder": "harl",
-     "target": "mara",
-     "why": "she lied to his face",
+     "kind": "grudge",
+     "what": "she lied to his face",
+     "by": [
+      "harl"
+     ],
+     "to": [
+      "mara"
+     ],
      "because": [
       "search"
      ],
      "since": 5960,
-     "comes": 6500
+     "comes": 6500,
+     "hostile": true,
+     "unaware": []
     },
     {
      "id": "g4",
-     "holder": "harl",
-     "target": "mara",
-     "why": "she stole his manifest",
+     "kind": "grudge",
+     "what": "she stole his manifest",
+     "by": [
+      "harl"
+     ],
+     "to": [
+      "mara"
+     ],
      "because": [],
      "since": 5760,
-     "comes": 7200
+     "comes": 7200,
+     "hostile": true,
+     "unaware": []
     }
    ],
    [
@@ -634,7 +713,103 @@
    },
    {
     "known": false
-   }
+   },
+   [
+    {
+     "id": "c13",
+     "kind": "consequence",
+     "what": "Wen comes to his senses and tells the harbour what he saw",
+     "by": [
+      "wen"
+     ],
+     "to": [
+      "harl"
+     ],
+     "because": [
+      "daze",
+      "search"
+     ],
+     "since": 5990,
+     "comes": 5995,
+     "hostile": false,
+     "unaware": []
+    },
+    {
+     "id": "lie",
+     "kind": "grudge",
+     "what": "she lied to his face",
+     "by": [
+      "harl"
+     ],
+     "to": [
+      "mara"
+     ],
+     "because": [
+      "search"
+     ],
+     "since": 5960,
+     "comes": 6500,
+     "hostile": true,
+     "unaware": []
+    },
+    {
+     "id": "sail",
+     "kind": "consequence",
+     "what": "Mara sails with the manifest",
+     "by": [
+      "mara"
+     ],
+     "to": [],
+     "because": [
+      "theft"
+     ],
+     "since": 5990,
+     "comes": 6600,
+     "lapses": 9000,
+     "hostile": false,
+     "unaware": []
+    },
+    {
+     "id": "g4",
+     "kind": "grudge",
+     "what": "she stole his manifest",
+     "by": [
+      "harl"
+     ],
+     "to": [
+      "mara"
+     ],
+     "because": [],
+     "since": 5760,
+     "comes": 7200,
+     "hostile": true,
+     "unaware": []
+    }
+   ],
+   [
+    {
+     "id": "c13",
+     "kind": "consequence",
+     "what": "Wen comes to his senses and tells the harbour what he saw",
+     "by": [
+      "wen"
+     ],
+     "to": [
+      "harl"
+     ],
+     "because": [
+      "daze",
+      "search"
+     ],
+     "since": 5990,
+     "comes": 5995,
+     "hostile": false,
+     "unaware": []
+    }
+   ],
+   [],
+   true,
+   false
   ]
  }
 }

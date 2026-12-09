@@ -18,6 +18,6 @@
     { "op": "fact", "args": ["manifest", "holder"] },
     { "op": "recall", "args": [{ "about": ["manifest"], "viewer": "harl", "at": 2000 }] },
     { "op": "recall", "args": [{ "about": ["manifest"], "viewer": "harl" }] },
-    { "op": "due", "args": [{ "target": "mara", "at": 7300 }] }
+    { "op": "due", "args": [{ "to": "mara", "at": 7300 }] }
   ]
 }
