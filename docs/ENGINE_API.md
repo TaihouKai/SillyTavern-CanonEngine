@@ -10,7 +10,7 @@ scene at hand. It can also read a piece of story text into ledger entries, with 
 - Not JavaScript? [`dist/canon-kernel-cli.mjs`](../dist/canon-kernel-cli.mjs) takes a JSON request and prints a JSON answer.
 - A runnable example: [`examples/minimal-host/story.mjs`](../examples/minimal-host/story.mjs) (`node examples/minimal-host/story.mjs`).
 
-Interface version: `API_VERSION` (now `0.1.x`). See [Stability](#stability).
+Interface version: `API_VERSION` (now `0.2.x`). See [Stability](#stability).
 
 ## Getting it
 
@@ -36,11 +36,15 @@ applied in order. To undo, drop entries and reduce again: nothing is ever stored
 rebuild it. Reducing the same entries always gives the same state.
 
 **Time.** A number of ticks. What a tick is (a minute, a turn, a day) is yours to decide; the kernel only compares
-and adds. An entry's `at` moves the clock forward, never back.
+and adds. Ticks are whole numbers: a host that counts in seconds with fractions makes a tick its finest unit (a
+millisecond). An entry's `at` moves the clock forward, never back. With a span `{ from, to }`, what the entry
+changes holds from `from`, and the clock goes to `to`.
 
 **Facts.** A fact is `entity.predicate = value` from some time on. A change may say how long it lasts
 (`lasting`, or `{ ticks: n }`: after that the fact is what it was before). Every answer about a fact says since when
-it holds and what made it so.
+it holds (`since`), which entry made it so (`entry`: its position in the array, from 1; with `event` when it is an
+event, or `note` when it is a `facts` entry that has one), and for a value that lasts only so long, when it is over
+by itself (`until`).
 
 **Events.** Something that happened: a title, an account, who did it (`actors`), whom it was done to (`affected`),
 where, what it changed, and which earlier events caused it (`causes`). Causes are what let a consequence be recalled
@@ -51,12 +55,15 @@ to knows only when named: the victim of an unseen theft does not know who did it
 come to know of it, from that time on. Queries take a `viewer` and answer with only what that one knows, as of the
 time asked.
 
-**Grudges.** Someone holds something against someone and means to act: holder, target, why, and the earliest time
-they come. `query.due` tells you who comes for someone now. What "coming" looks like in your story is yours to stage;
+**Grudges.** Someone holds something against someone and means to act: holder, target, why (`why` in words,
+`because` pointing at the events it is held for), and the earliest time they come. One holder may have several
+grudges against the same target: each `grudge` entry is one of its own, with its reason and its time; to change one
+already there, give its `id`. `query.due` tells you who comes for someone now. What "coming" looks like in your story is yours to stage;
 you then write down what happened and end the grudge with `over: true`.
 
 **Recall.** `query.recall` gives the events worth bringing up for a scene: those about the people or things you
-name, those whose words match a text, and the causes of both, each with the reason it came up.
+name, those whose words match a text, those you ask for by id, with their causes (two steps back) and what came of
+them (two steps on), each with the reason it came up. See [How recall finds things](#how-recall-finds-things).
 
 **Reading text.** `read.prepare` builds a request for a language model from a piece of text and the state;
 you send it to whatever model you use; `read.accept` checks the answer and turns it into entries, and reports where
@@ -101,9 +108,9 @@ Every entry has `type` and `at` (a tick, or `{ from, to }` for a span).
 | `time` | | Time passes. |
 | `entity` | `entity` (as in `createWorld`) | Someone or something the story brought in. |
 | `name` | `words`, `entity` | Words of the story that mean someone ("the tall one" is Kol). |
-| `grudge` | `holder`, `target`, `why?`, `comes?`, `over?` | A grudge taken up (comes: earliest tick they come, default at once) or ended (`over: true`). |
+| `grudge` | `holder`, `target`, `id?`, `why?`, `because?`, `comes?`, `over?` | A grudge taken up (`comes`: earliest tick they come, default at once; `because`: ids of the events it is held for). Each entry is a grudge of its own (`id`, default `g<position>`); with the `id` of an earlier one it changes that one (`since` stays). `over: true` ends: the one with that `id`, or without an id every grudge of the holder against the target. |
 | `learn` | `who` (ids), `event` | People come to know of an earlier event. |
-| `knows` | `knower`, `subject`, `about`, `forgotten?` | What someone knows about someone that is not an event. The latest entry for the pair holds. |
+| `knows` | `knower`, `subject`, `id?`, `about`, `events?`, `forgotten?` | What someone knows about someone that is not an event (`events`: the events it comes from). Each entry is one thing known (`id`, default `k<position>`), and a pair may have several; with the `id` of an earlier one it replaces that one. `forgotten: true`: the one with that `id`, or without an id everything about the subject. |
 
 A change is one of:
 
@@ -118,18 +125,35 @@ A change is one of:
 
 All take the state first; `at` (optional) asks about an earlier time.
 
+**A question that names what is not there is an error, not "nothing".** An unknown entity in a query (the entity of
+`fact` / `history`, `about` and `viewer` of `recall`, the filters of `grudges`, `due`, `knowledge`), an unknown event
+(`events` of `recall`) or an `at` that is not a whole number throws `EngineError` (`invalid_input`), as entries do.
+Two queries ask whether something is there: `entity(s, id)` and `event(s, id)` answer `null` when it is not.
+Predicates need not be declared, so one nobody set is simply `{ known: false }`.
+
 | function | answer |
 |---|---|
 | `now(s)` | the clock |
-| `fact(s, entity, predicate, at?)` | `{ known, value?, since?, event? \| note? }` |
-| `history(s, entity, predicate)` | every change: `{ at, value?, cleared, event? \| note? }[]` |
+| `fact(s, entity, predicate, at?)` | `{ known, value?, since?, until?, entry?, event? \| note? }` |
+| `history(s, entity, predicate)` | every change: `{ at, value?, cleared, until?, entry, event? \| note? }[]`. `until`: the change lasted only so long and was over by itself then; from then on the fact is what the latest change still holding made it |
 | `entity(s, id, at?)` | `{ id, name, kind, facts: { predicate, value, since }[] }` or `null` |
 | `who(s, words)` | the ids the words mean (a name, an alias, bound words); one id when it is clear |
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` or `null` |
-| `recall(s, { about?, text?, viewer?, at?, limit? })` | events, most relevant first, each with `why: ('about'\|'text'\|'cause')[]` |
-| `grudges(s, { holder?, target?, at? })` | `{ holder, target, why, since, comes }[]` |
+| `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | events, most relevant first, each with `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
+| `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`, one per grudge |
 | `due(s, { target, at? })` | the grudges against `target` whose time has come, earliest first |
-| `knowledge(s, { knower?, subject?, at? })` | `{ knower, subject, about, since }[]` |
+| `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`, one per thing known |
+
+#### How recall finds things
+
+`recall` first finds the events that are directly relevant, then follows causes both ways, two steps each:
+
+- `about`: the entity is among the event's `actors`, `affected` or `places`, or the event changed a fact of it. `why` has `'about'`.
+- `text`: **by the words, not by the meaning.** The text is compared with each event's title, account and `phrases` and with the names and aliases of those in it; shared words count (for Chinese: pairs of adjacent characters), rarer words more, and an event comes up when enough is shared. "Bell draws water from the well at the gate" finds the poisoning (the well is named); "Bell drinks a bucket of water" does not. For meaning, the host puts who and what is in the scene into `about` (the well Bell is standing at), or gives events the `phrases` they may later be spoken of by. `why` has `'text'`.
+- `events`: events you ask for by id, such as a grudge's `because` or a known thing's `events`. `why` has `'event'`.
+- Their causes (their `causes`, two steps back, `'cause'`) and what came of them (the events that name them among their `causes`, two steps on, `'effect'`).
+
+With a `viewer`, every one of them is given only if that one has reason to know of it at the time asked. So "why is the reeve after Kol": `recall(s, { events: <the grudge's because>, viewer: reeve })`.
 
 ### `read`
 
@@ -145,10 +169,19 @@ else retryWith(result.retry);                            // messages for one mor
 
 - `idPrefix`: a prefix for the ids of the events found; make it unique per text (a message id).
 - `tick`: what one tick is, in words ("one minute"), so the model can count time.
-- `contradictions`: `{ quote, entity, predicate, claimed, actual, since, event? | note? }[]`. The entries are given
-  all the same; whether to keep the text, correct it or ask the author is your decision.
+- `contradictions`: `{ quote, entity, predicate, claimed, actual, exact, since, entry, event? | note? }[]`. The
+  entries are given all the same; whether to keep the text, correct it or ask the author is your decision.
+  - True/false, numbers, entities, text with fixed values (`allowed_values`): compared by code, reported when they
+    differ, `exact: true`.
+  - Free text (`string` without `allowed_values`): two wordings are not a contradiction ("the water is poisoned" and
+    "someone poisoned the well" are one thing), and code cannot tell; the model that read the text judges whether
+    both can be true, and only what it says cannot is reported, `exact: false`. For certainty by code, give the
+    predicate `allowed_values`.
+  - Only facts the ledger has a value for; what the text itself changes is no contradiction.
 - `accept` never trusts the model: quotes must be in the text, ids must exist, values must have the predicate's
-  type. What fails is left out and listed in `notes`.
+  type. What fails is left out, and each such thing is listed in `notes` (someone unknown, a cause that is no known
+  event, a quote or words not in the text, a value of the wrong type).
+- An unknown entity in `by` makes `read.prepare` throw `invalid_input`.
 
 ## From zero
 
@@ -201,7 +234,7 @@ node dist/canon-kernel-cli.mjs request.json        (or the request on standard i
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-The answer is one line of JSON: `{ "api": "0.1.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
+The answer is one line of JSON: `{ "api": "0.2.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
 `ask`, or `{ "ok": false, "error": { "code", "message" } }` (`code` is the error's `kind`) with exit code 1. The ops are the functions of `query`
 by name (arguments after the state), `read.prepare` (`args: [input]`) and `read.accept` (`args: [step, answer]`).
 Every request carries the whole ledger: the command keeps no state between calls. A sample request:
@@ -215,6 +248,11 @@ Every request carries the whole ledger: the command keeps no state between calls
   major one does. Adding an entry type, a query or an optional field is not breaking.
 - Contract tests ([`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)) hold a golden request and its
   answer and the list of exported names; a change that alters either fails until the version is raised with it.
+- `0.2.0` (breaks `0.1`): a pair may have several grudges and several things known (before, a later entry replaced
+  the earlier), and their views have an `id`; a query that names an unknown id is an error (before: an empty answer);
+  `recall` brings effects and can be asked by event id; fact answers carry `entry` and `until`, and a `facts` entry
+  without a `note` no longer shows the placeholder "Facts"; contradictions in free text are reported on the model's
+  judgement (`exact`).
 - The wording of the prompt `read.prepare` builds may improve in any version; the shape of `Step` and of what
   `read.accept` returns is part of the contract.
 

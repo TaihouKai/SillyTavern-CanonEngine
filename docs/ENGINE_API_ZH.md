@@ -7,7 +7,7 @@
 - 不是 JavaScript？[`dist/canon-kernel-cli.mjs`](../dist/canon-kernel-cli.mjs) 吃一个 JSON 请求，吐一个 JSON 答案。
 - 可以直接跑的示例：[`examples/minimal-host/story.mjs`](../examples/minimal-host/story.mjs)（`node examples/minimal-host/story.mjs`）。
 
-接口版本：`API_VERSION`（目前 `0.1.x`），见[稳定性](#稳定性)。英文版：[ENGINE_API.md](ENGINE_API.md)。
+接口版本：`API_VERSION`（目前 `0.2.x`），见[稳定性](#稳定性)。英文版：[ENGINE_API.md](ENGINE_API.md)。
 
 ## 怎么拿到
 
@@ -27,17 +27,17 @@ Node 18+ 和浏览器都能跑。自己构建：`npm install && npm run build`�
 
 **状态（State）**　`reduce(world, entries)` 得到状态，查询读的都是它。状态是推导出来的，随时可以重建；同样的条目永远得到同样的状态。
 
-**时间**　一个整数刻度（tick）。一刻是一分钟、一回合还是一天，由你决定；内核只做比较和加法。条目的 `at` 只会把时钟往前推，不会往回拨。
+**时间**　一个整数刻度（tick）。一刻是一分钟、一回合还是一天，由你决定；内核只做比较和加法。刻度必须是整数：按秒计时又带小数的宿主，把一刻定成自己用到的最小单位（比如毫秒）。条目的 `at` 只会把时钟往前推，不会往回拨。`at` 是一段时间 `{ from, to }` 时，这条条目带来的改动从 `from` 起成立，时钟走到 `to`。
 
-**事实**　`实体.谓词 = 值`，从某个时刻起成立。一次改动可以说明持续多久（`lasting`，或 `{ ticks: n }`：到时后恢复成之前的值）。关于事实的每个答案都带着「从什么时候起」和「是什么让它变成这样的」。
+**事实**　`实体.谓词 = 值`，从某个时刻起成立。一次改动可以说明持续多久（`lasting`，或 `{ ticks: n }`：到时后恢复成之前的值）。关于事实的每个答案都带着「从什么时候起」（`since`）、是哪条条目让它变成这样的（`entry`：条目在数组里的位置，从 1 数起；是事件就再带 `event`，是写了 `note` 的 `facts` 条目就再带 `note`），只持续一段的值还带着「到什么时候自己结束」（`until`）。
 
 **事件**　发生过的一件事：标题、经过、谁做的（`actors`）、对谁做的（`affected`）、在哪、改变了什么、由之前哪些事件引起（`causes`）。有了 `causes`，日后回想起一个后果时才能把它的来由一起带出来。
 
 **谁知道**　一件事要么是公开的，要么只有做这件事的人和你点名的人知道（`knownTo`）。被做了这件事的人只有在被点名时才知道：没被看见的盗窃，失主并不知道是谁干的。之后可以用 `learn` 条目让某人从那一刻起得知此事。查询可以带 `viewer`，只回答那个人在所问时刻知道的内容。
 
-**仇怨**　某人记恨某人并打算动手：谁记恨（holder）、记恨谁（target）、为什么、最早什么时候来。`query.due` 告诉你此刻谁来找某人。「找上门」在你的故事里长什么样由你来演；演完后把发生的事记下，并用 `over: true` 了结这笔仇。
+**仇怨**　某人记恨某人并打算动手：谁记恨（holder）、记恨谁（target）、为什么（`why` 是文字，`because` 指向引起这笔仇的事件）、最早什么时候来。同一个人对同一个人可以有好几笔仇，每条 `grudge` 条目是独立的一笔，各有各的原因和时间；想改已有的那一笔，就写上它的 `id`。`query.due` 告诉你此刻谁来找某人。「找上门」在你的故事里长什么样由你来演；演完后把发生的事记下，并用 `over: true` 了结这笔仇。
 
-**回想（recall）**　`query.recall` 给出一场戏值得提起的旧事：和你点名的人或物有关的、文字上对得上的、以及这两类事件的起因，每条都附带它被想起的原因。
+**回想（recall）**　`query.recall` 给出一场戏值得提起的旧事：和你点名的人或物有关的、文字上对得上的、你按 id 点名的，以及这几类事件的起因（往回两步）和后果（往后两步），每条都附带它被想起的原因。细节见[回想是怎么找的](#回想是怎么找的)。
 
 **读文字**　`read.prepare` 用一段文字和当前状态组出给语言模型的请求；你把它发给你用的任何模型；`read.accept` 检查模型的回答并把它变成条目，同时报告这段文字和账面矛盾的地方。用哪个模型、花多少钱、记不记日志、要不要重试，都是你的事。
 
@@ -76,9 +76,9 @@ createWorld({
 | `time` | | 时间过去了。 |
 | `entity` | `entity`（同 `createWorld` 里的写法） | 故事里新出现的人或东西。 |
 | `name` | `words`、`entity` | 故事里指某人的说法（「那个高个子」是 Kol）。 |
-| `grudge` | `holder`、`target`、`why?`、`comes?`、`over?` | 结仇（`comes`：最早来的刻度，默认立刻），或了结（`over: true`）。 |
+| `grudge` | `holder`、`target`、`id?`、`why?`、`because?`、`comes?`、`over?` | 结一笔仇（`comes`：最早来的刻度，默认立刻；`because`：引起它的事件 id）。每条条目是独立的一笔（`id` 默认 `g<位置>`）；带上已有那一笔的 `id` 则是修改它（`since` 不变）。`over: true` 了结：带 `id` 只了结那一笔，不带则了结这个人对这个人的全部。 |
 | `learn` | `who`（一组 id）、`event` | 这些人得知了之前的某件事。 |
-| `knows` | `knower`、`subject`、`about`、`forgotten?` | 某人知道另一人的某件事（不是事件）。同一对人以最新一条为准。 |
+| `knows` | `knower`、`subject`、`id?`、`about`、`events?`、`forgotten?` | 某人知道另一人的某件事（不是事件；`events`：它出自哪些事件）。每条条目是独立的一件（`id` 默认 `k<位置>`），同一对人可以有好几件；带上已有那一件的 `id` 则是替换它。`forgotten: true`：带 `id` 只忘那一件，不带则关于这个人的全忘。 |
 
 一次改动（change）是下面之一：
 
@@ -93,18 +93,31 @@ createWorld({
 
 第一个参数都是状态；可选的 `at` 表示问更早的某个时刻。
 
+**问题里写错了 id 会报错，不会当成「没有」。** 查询里出现不存在的实体（`fact` / `history` 的实体，`recall` 的 `about`、`viewer`，`grudges`、`due`、`knowledge` 的筛选条件）或不存在的事件（`recall` 的 `events`），以及不是整数的 `at`，都抛出 `EngineError`（`invalid_input`），和账本条目一样。只有两个查询本身就是在问「有没有」：`entity(s, id)` 和 `event(s, id)`，没有时返回 `null`。谓词不要求声明，所以没人设过的谓词只是 `{ known: false }`。
+
 | 函数 | 答案 |
 |---|---|
 | `now(s)` | 时钟 |
-| `fact(s, entity, predicate, at?)` | `{ known, value?, since?, event? \| note? }` |
-| `history(s, entity, predicate)` | 每一次变化：`{ at, value?, cleared, event? \| note? }[]` |
+| `fact(s, entity, predicate, at?)` | `{ known, value?, since?, until?, entry?, event? \| note? }` |
+| `history(s, entity, predicate)` | 每一次变化：`{ at, value?, cleared, until?, entry, event? \| note? }[]`。`until`：这次改动只持续一段，到这一刻自己结束，之后事实是仍然成立的最近一次改动给的值 |
 | `entity(s, id, at?)` | `{ id, name, kind, facts: { predicate, value, since }[] }` 或 `null` |
 | `who(s, words)` | 这个说法指的实体 id（名字、别名、绑定过的说法）；明确时只有一个 |
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` 或 `null` |
-| `recall(s, { about?, text?, viewer?, at?, limit? })` | 事件，最相关的在前，每条带 `why: ('about'\|'text'\|'cause')[]` |
-| `grudges(s, { holder?, target?, at? })` | `{ holder, target, why, since, comes }[]` |
+| `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | 事件，最相关的在前，每条带 `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
+| `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`，每笔仇一项 |
 | `due(s, { target, at? })` | 针对 `target` 且时候已到的仇怨，最早的在前 |
-| `knowledge(s, { knower?, subject?, at? })` | `{ knower, subject, about, since }[]` |
+| `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`，每件知道的事一项 |
+
+#### 回想是怎么找的
+
+`recall` 先找直接相关的事件，再顺着因果往两头各走两步：
+
+- `about`：这些实体是事件的 `actors`、`affected`、`places` 之一，或者事件改了它们的某个事实。`why` 里是 `'about'`。
+- `text`：**按字面，不按意思**。把文字和每个事件的标题、经过、`phrases`，以及事件里的人、物、地点的名字和别名比对，看有没有共同的词（中文按相邻两个字算），越少见的词分量越重，够分才算。所以「贝尔从村口的井里打水喝」能对上投毒（文字里有「井」的名字），「贝尔打了一桶水喝」对不上。要按意思找，就由宿主把这场戏里的人、物、地点放进 `about`（比如贝尔所在的那口井），或者给事件写上日后可能的说法（`phrases`）。`why` 里是 `'text'`。
+- `events`：你按 id 点名的事件，比如一笔仇的 `because`、一件知情的 `events`。`why` 里是 `'event'`。
+- 以上事件的起因（它们的 `causes`，往回两步，`'cause'`）和后果（`causes` 里写了它们的事件，往后两步，`'effect'`）。
+
+带了 `viewer` 时，每一条都只给这个人在所问时刻有理由知道的。所以要回答「村长为什么要找科尔」：`recall(s, { events: 那笔仇的 because, viewer: 村长 })`。
 
 ### `read`
 
@@ -119,8 +132,12 @@ else retryWith(result.retry);                            // 再试一次要发�
 
 - `idPrefix`：读出的事件 id 的前缀，每段文字用一个不重复的（比如消息 id）。
 - `tick`：一刻是什么，用文字说（「一分钟」），模型据此数时间。
-- `contradictions`：`{ quote, entity, predicate, claimed, actual, since, event? | note? }[]`。条目照样给出；这段文字是保留、改掉还是去问作者，由你决定。
-- `accept` 从不轻信模型：引文必须在原文里，id 必须存在，值必须符合谓词类型。不合格的会被去掉并列在 `notes` 里。
+- `contradictions`：`{ quote, entity, predicate, claimed, actual, exact, since, entry, event? | note? }[]`。条目照样给出；这段文字是保留、改掉还是去问作者，由你决定。
+  - 布尔、数字、实体、有固定取值（`allowed_values`）的文字：代码直接比，不一样就报，`exact: true`。
+  - 自由文字（`string` 且没有 `allowed_values`）：两句话写法不同不等于矛盾（「水里有毒」和「井被人下了毒」是一回事），代码分不出来，所以由读这段文字的模型判断两者能不能同时为真，它说不能才报，`exact: false`。想要代码级的确定，就给这个谓词列出 `allowed_values`。
+  - 只报账面上已有值的事实；这段文字自己改掉的不算矛盾。
+- `accept` 从不轻信模型：引文必须在原文里，id 必须存在，值必须符合谓词类型。不合格的会被去掉，并且每一样都列在 `notes` 里（不存在的人、不存在的起因事件、不在原文里的引文和说法、类型不对的值）。
+- `by` 写了不存在的实体时，`read.prepare` 抛出 `invalid_input`。
 
 ## 从零开始
 
@@ -172,13 +189,14 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-答案是一行 JSON：`{ "api": "0.1.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
+答案是一行 JSON：`{ "api": "0.2.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
 
 ## 稳定性
 
 - 公开接口就是 [`src/core/api.ts`](../src/core/api.ts) 导出的那些，仓库里其他任何东西都不算。`State` 是不透明的，只能通过 `query` 读。
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
+- `0.2.0`（不兼容 `0.1`）：同一对人可以有多笔仇怨、多件知情（原先后一条盖掉前一条），视图多了 `id`；查询里写错 id 报错（原先返回空）；`recall` 带出后果并可按事件 id 问；事实的答案带 `entry` 和 `until`，没写 `note` 的 `facts` 条目不再显示占位的 "Facts"；自由文字的矛盾由模型判断后报告（`exact`）。
 - `read.prepare` 组出的提示词措辞可能在任何版本里改进；`Step` 的形状和 `read.accept` 返回值的形状属于契约。
 
 ## 内核里没有的

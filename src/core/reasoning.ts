@@ -4,9 +4,9 @@
 // (kernel.ts). Nothing here sends a request, stores anything or reads a clock.
 //
 // A public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md), versioned with the kernel's API_VERSION.
-import { query, type Change, type Entry, type State } from './kernel';
+import { query, type Change, type Entry, type Source, type State } from './kernel';
 import type { FactValue, Id } from './domain/types';
-import { claimComparable, claimMatches, coerceClaimValue, normalizeName } from './domain/pack';
+import { claimMatches, coerceClaimValue, normalizeName } from './domain/pack';
 import { factAt } from './domain/reducer';
 import { grudgesNow } from './domain/grudges';
 import { EngineError, quoteInText, sha256 } from './domain/util';
@@ -33,8 +33,11 @@ export interface ReadInput {
   /** The language the titles and accounts are written in (default: the world's). */
   language?: string;
 }
-/** Something the text takes for true that the ledger has otherwise. */
-export interface Contradiction { quote: string; entity: Id; predicate: Id; claimed: FactValue; actual: FactValue; since: number; event?: string; note?: string }
+/** Something the text takes for true that the ledger has otherwise. exact: the two values are of a kind that is
+ *  compared as they are (true/false, a number, an entity, one of a predicate's allowed values). Not exact: free
+ *  text, where the model that read the text judged that the two cannot both be true (other words for the same
+ *  thing are no contradiction, and only a reader can tell). */
+export interface Contradiction extends Source { quote: string; entity: Id; predicate: Id; claimed: FactValue; actual: FactValue; exact: boolean; since: number }
 export type ReadResult =
   /** entries: what the text establishes, ready to append to the ledger. contradictions: where the text takes for
    *  true what the ledger has otherwise (the entries are given all the same; whether to keep the text is the
@@ -51,7 +54,7 @@ OUTPUT: one JSON object, no other text:
 {"now": <ticks or null>, "new_entities": [{"ref":"n1","name":"","kind":"person|organization|place|object|other","description":"","quote":""}],
  "events": [{"ref":"v1","title":"","account":"","actors":[],"affected":[],"places":[],"caused_by":[],"quote":"","known_to":null,"changes":[{"entity":"","predicate":"","op":"set","value":"","lasts":"lasting"}]}],
  "names": [{"words":"","entity":""}], "grudges": [{"holder":"","target":"","why":"","comes_in":null,"over":false,"quote":""}],
- "learned": [{"who":[],"event":"","quote":""}], "claims": [{"entity":"","predicate":"","value":"","quote":""}]}
+ "learned": [{"who":[],"event":"","quote":""}], "claims": [{"entity":"","predicate":"","value":"","conflicts":false,"quote":""}]}
 
 RULES
 - Refer to an entity by its id from entities, or by the ref of a new_entities entry. new_entities: only someone or something the text brings in that is not in entities and that takes part in what happens (not something only mentioned, such as whose thing an object is); description: one sentence.
@@ -59,9 +62,9 @@ RULES
 - events: each thing of consequence that happens in the text, one entry each. One scene is usually one event: what leads up to it, what is said in it and how people react belong in its account, not in events of their own (a threat spoken during a quarrel is part of the quarrel). A second event only for a second thing that happens. title (short), account (one or two sentences: what happened and how it ended), actors (who did it), affected (to whom or what), places, quote (words copied exactly from the text that show it), caused_by (ids from recent_events, or refs of earlier events of this answer, that this one clearly follows from). known_to: null when anyone around could know of it; else the ids of the only ones who know of it besides those who did it (a secret deed; someone it was done to is listed only when they know of it: the victim of an unseen theft is not).
 - changes: the facts the event changes, each with the entity, the predicate, and op: "set" (value: the new value), "clear" (no longer true, nothing in its place), "add"/"drop" (value: ids joining or leaving a set, such as an organization's members). lasts: "lasting" (until something changes it again: a death, a new holder, a new post, a lasting injury) or a number of ticks after which it is over by itself (stunned, a short stay). A value's type follows its predicate: true/false, a number, text, an entity id, or a list of ids.
 - names: words the text uses for someone already in entities that are not among their names ("the tall one" for Kol), when the text makes clear whom they mean.
-- grudges: someone who, in this text, comes to hold something against someone and means to act on it (revenge, a reckoning). The holder must know, in the story, whom they hold it against: an oath to find whoever did something is no grudge yet (you know who did it; they do not), it becomes one in the text where they learn who. holder, target, why, comes_in (ticks from now until they can come, when the text says or implies it; else null), quote. over=true for a grudge in grudges_now that this text settles (acted on, or truly made up).
+- grudges: someone who, in this text, comes to hold something against someone and means to act on it (revenge, a reckoning). The holder must know, in the story, whom they hold it against: an oath to find whoever did something is no grudge yet (you know who did it; they do not), it becomes one in the text where they learn who. holder, target, why, comes_in (ticks from now until they can come, when the text says or implies it; else null), quote. A grudge already in grudges_now is not reported again; a new reason of the same holder against the same target is a grudge of its own. over=true when this text settles what the holder has against the target in grudges_now (acted on, or truly made up).
 - learned: people who in this text come to know of an earlier event of recent_events, the event itself: they are told of it or find it out. Noticing a trace of it (seeing the thing it was about, a mark it left) is not knowing the event. who, event (its id), quote.
-- claims: what the text takes for already true, before or apart from what happens in it, about the facts in state or predicates (someone is alive, holds something, belongs somewhere). Not what the text itself changes: that is a change. Only where the words say it; where a thing lies says nothing of who holds it.
+- claims: what the text takes for already true, before or apart from what happens in it, about the facts in state or predicates (someone is alive, holds something, belongs somewhere). Not what the text itself changes: that is a change. Only where the words say it; where a thing lies says nothing of who holds it. conflicts: for a fact whose value is free text, true when state has a value for it and that value and the text's cannot both be true (the well is clean / the well is poisoned); false when they are other words for the same thing, or go together.
 - Every quote is copied exactly from the text. Write titles, accounts and reasons in LANGUAGE.`;
 
 interface ReadOut {
@@ -72,7 +75,7 @@ interface ReadOut {
   names?: { words: string; entity: string }[];
   grudges?: { holder: string; target: string; why?: string; comes_in?: number | null; over?: boolean; quote?: string }[];
   learned?: { who: string[]; event: string; quote?: string }[];
-  claims?: { entity: string; predicate: string; value?: unknown; quote?: string }[];
+  claims?: { entity: string; predicate: string; value?: unknown; conflicts?: boolean; quote?: string }[];
 }
 interface ReadContext { text: string; prefix: string; now: number }
 
@@ -83,6 +86,7 @@ export const read = {
   prepare(s: State, input: ReadInput): Step {
     if (!input || typeof input.text !== 'string' || !input.text.trim()) throw new EngineError('invalid_input', 'read: a text is needed');
     const idx = s._index, st = s._state;
+    if (input.by !== undefined && !idx.entityExists(input.by)) throw new EngineError('invalid_input', `read: unknown entity "${String(input.by)}" in "by"`);
     const now = st.clock.hi;
     const all = [...s.world.entities.values(), ...st.runtimeEntities.values()];
     // everyone when the world is small; else those the text names, those of the latest events, and the speaker
@@ -185,13 +189,16 @@ export const read = {
         else if (value === undefined || value === null || (typeof value === 'object' && !Array.isArray(value))) { notes.push(`${where}: no usable value, left out`); continue; }
         changes.push({ entity: ent, predicate: c.predicate, set: value, lasts });
       }
-      const causes = (e.caused_by || []).map((c) => evRef.get(c) || (evKnown(c) ? c : null)).filter((c): c is string => !!c && c !== id);
+      const causes: string[] = [];
+      for (const c of e.caused_by || []) { const k = evRef.get(c) || (evKnown(c) ? c : null); if (!k) notes.push(`event "${title}": cause "${String(c)}" is no known event, left out`); else if (k !== id) causes.push(k); }
       entries.push({ type: 'event', at, id, title: title.slice(0, 200), account: String(e.account || title).slice(0, 800), actors: many(e.actors, `event "${title}"`), affected: many(e.affected, `event "${title}"`),
         places: many(e.places, `event "${title}"`), causes: [...new Set(causes)], ...(changes.length ? { changes } : {}), ...(Array.isArray(e.known_to) ? { knownTo: many(e.known_to, `event "${title}"`) } : {}) });
     }
     for (const x of out.names || []) {
       const id = one(x.entity), words = String(x.words || '').trim();
-      if (id && words && quoteInText(words, ctx.text) && !idx.allNames(id).some((nm) => normalizeName(nm) === normalizeName(words))) entries.push({ type: 'name', at, words, entity: id });
+      if (!id) notes.push(`name "${words}": "${String(x.entity)}" is nobody known, left out`);
+      else if (!words || !quoteInText(words, ctx.text)) notes.push(`name "${words}" left out: the words are not in the text`);
+      else if (!idx.allNames(id).some((nm) => normalizeName(nm) === normalizeName(words))) entries.push({ type: 'name', at, words, entity: id });
     }
     for (const g of out.grudges || []) {
       const holder = one(g.holder), target = one(g.target);
@@ -202,22 +209,31 @@ export const read = {
     for (const l of out.learned || []) {
       const ev = evRef.get(l.event) || (evKnown(l.event) ? l.event : null);
       const who = many(l.who, 'learned');
-      if (ev && who.length && quoted(l.quote, `learning of ${l.event}`)) entries.push({ type: 'learn', at, who, event: ev });
+      if (!ev) notes.push(`learned: "${String(l.event)}" is no known event, left out`);
+      else if (who.length && quoted(l.quote, `learning of ${l.event}`)) entries.push({ type: 'learn', at, who, event: ev });
     }
 
     // what the text takes for true against what the ledger has (before this text's own changes)
     const contradictions: Contradiction[] = [];
     for (const c of out.claims || []) {
       const ent = one(c.entity);
-      if (!ent || !c.predicate || !c.quote || !quoteInText(c.quote, ctx.text)) continue;
+      const what = `claim ${c.entity}.${c.predicate}`;
+      if (!ent || !c.predicate) { notes.push(`${what}: no such entity, left out`); continue; }
+      if (!c.quote || !quoteInText(c.quote, ctx.text)) { notes.push(`${what} left out: its quote is not in the text`); continue; }
+      const p = s.world.predicates.get(c.predicate);
       let value = coerceClaimValue(s.world as never, c.predicate, c.value as FactValue);
-      if (s.world.predicates.get(c.predicate)?.value_type === 'entity_ref') { const v = one(value); if (!v) continue; value = v; }
+      if (p?.value_type === 'entity_ref') { const v = one(value); if (!v) { notes.push(`${what}: "${String(c.value)}" is nobody known, left out`); continue; } value = v; }
       const f = factAt(s._state, ent, c.predicate);
-      if (!f.known || claimMatches(f.value!, value) || !claimComparable(s.world as never, c.predicate, value)) continue;
+      if (!f.known || value === undefined || value === null || claimMatches(f.value!, value)) continue;
+      // free text is compared by its reader (other words for the same thing are no contradiction); everything
+      // else as it is
+      const free = p ? p.value_type === 'string' && !p.allowed_values?.length : typeof f.value === 'string';
+      if (free && (typeof value !== 'string' || normalizeName(value) === normalizeName(String(f.value)) || c.conflicts !== true)) continue;
+      if (!free && p?.value_type === 'string' && !p.allowed_values!.includes(value as string)) { notes.push(`${what}: "${String(c.value)}" is not one of ${p.allowed_values!.join(' / ')}, left out`); continue; }
       const changed = entries.some((e) => e.type === 'event' && (e.changes || []).some((ch) => ch.entity === ent && ch.predicate === c.predicate));
       if (changed) continue; // the text itself shows the change
-      const rec = f.supportRecordId ? s._state.recordById.get(f.supportRecordId) : undefined;
-      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value!, since: f.validFrom!, ...(!rec ? {} : rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : { note: rec.summary }) });
+      const { known: _k, value: _v, since, until: _u, ...source } = query.fact(s, ent, c.predicate);
+      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value!, exact: !free, since: since!, ...source });
     }
     return { ok: true, entries, contradictions, notes };
   },

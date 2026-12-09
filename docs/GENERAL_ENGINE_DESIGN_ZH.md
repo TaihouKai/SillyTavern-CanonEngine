@@ -339,6 +339,7 @@ const result = read.accept(step, answer);
 
 | 日期 | 完成 | 说明 |
 |---|---|---|
+| 2026-12-10 | 接口 0.2.0 | 第一个只看文档接入的外部宿主（Python、JSON 命令行、三个玩家角色、按秒计时）反馈了 11 处别扭：查询写错 id 改为报错；同一对人多笔仇怨、多件知情（各带 `id`，可指向事件）；`recall` 带后果、可按事件 id 问；事实答案带 `entry`/`until`；自由文字的矛盾由模型判断（`exact`）；`accept` 去掉的都进 `notes`；文档补上字面匹配、时间段、整数刻度的说明。 |
 | 2026-12-08 | 第 0 步 | 重构保险：`STATE_LOG=1 PROMPT_LOG=<目录>` 跑单元测试，每次存档记下整个世界状态和检查面板视图的摘要；`scripts/prompt-log-compare.mjs <改前> <改后> <改前再跑一次>` 对比（第三个目录用来排除本身带随机数的测试）。 |
 | 2026-12-08 | 第 1 步 | `domain/world.ts`：`World` 与 `createWorld(def)`；历史包加载后是「世界 + 时间线」；归并器和 `WorldIndex` 改为吃 `World`。内核入口 `src/core/kernel.ts` 第一版。 |
 | 2026-12-08 | 第 3 步（内核部分） | 仇怨带 `target`、知情带 `subject`、`learned`（事后得知某件事，按时间生效）。内核条目 `grudge` / `learn` / `knows`，查询 `grudges` / `due` / `knowledge`，检索带 `viewer`。会话层还没写 `target`（等多主角一起做）。 |

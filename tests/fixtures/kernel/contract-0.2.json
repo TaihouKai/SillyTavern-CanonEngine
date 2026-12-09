@@ -1,0 +1,640 @@
+{
+ "about": "Golden request and answer of the kernel command line for API 0.1: a change of this answer is a breaking change of the public interface.",
+ "request": {
+  "world": {
+   "predicates": [
+    {
+     "id": "holder",
+     "value_type": "entity_ref"
+    }
+   ],
+   "entities": [
+    {
+     "id": "mara",
+     "name": "Mara",
+     "kind": "person"
+    },
+    {
+     "id": "harl",
+     "name": "Harl",
+     "kind": "person"
+    },
+    {
+     "id": "manifest",
+     "name": "the manifest",
+     "kind": "object"
+    }
+   ]
+  },
+  "entries": [
+   {
+    "type": "facts",
+    "at": 0,
+    "changes": [
+     {
+      "entity": "manifest",
+      "predicate": "holder",
+      "set": "harl"
+     }
+    ],
+    "note": "at the start"
+   },
+   {
+    "type": "event",
+    "at": 1440,
+    "id": "theft",
+    "title": "Mara steals the manifest",
+    "actors": [
+     "mara"
+    ],
+    "affected": [
+     "harl"
+    ],
+    "knownTo": [],
+    "changes": [
+     {
+      "entity": "manifest",
+      "predicate": "holder",
+      "set": "mara"
+     }
+    ]
+   },
+   {
+    "type": "learn",
+    "at": 5760,
+    "who": [
+     "harl"
+    ],
+    "event": "theft"
+   },
+   {
+    "type": "grudge",
+    "at": 5760,
+    "holder": "harl",
+    "target": "mara",
+    "why": "she stole his manifest",
+    "comes": 7200
+   },
+   {
+    "type": "knows",
+    "at": 5800,
+    "knower": "harl",
+    "subject": "mara",
+    "about": "she is a smuggler"
+   },
+   {
+    "type": "name",
+    "at": 5800,
+    "words": "the thief",
+    "entity": "mara"
+   },
+   {
+    "type": "entity",
+    "at": 5900,
+    "entity": {
+     "id": "wen",
+     "name": "Old Wen",
+     "kind": "person"
+    }
+   },
+   {
+    "type": "event",
+    "at": 5950,
+    "id": "search",
+    "title": "Harl searches the docks for his manifest",
+    "actors": [
+     "harl"
+    ],
+    "causes": [
+     "theft"
+    ]
+   },
+   {
+    "type": "grudge",
+    "at": 5960,
+    "holder": "harl",
+    "target": "mara",
+    "id": "lie",
+    "why": "she lied to his face",
+    "because": [
+     "search"
+    ],
+    "comes": 6500
+   },
+   {
+    "type": "knows",
+    "at": 5970,
+    "knower": "harl",
+    "subject": "mara",
+    "about": "she sails at dawn",
+    "events": [
+     "search"
+    ]
+   },
+   {
+    "type": "event",
+    "at": 5980,
+    "id": "daze",
+    "title": "Wen is knocked down",
+    "affected": [
+     "wen"
+    ],
+    "changes": [
+     {
+      "entity": "wen",
+      "predicate": "mood",
+      "set": "dazed",
+      "lasts": {
+       "ticks": 15
+      }
+     }
+    ]
+   },
+   {
+    "type": "time",
+    "at": 6000
+   }
+  ],
+  "ask": [
+   {
+    "op": "fact",
+    "args": [
+     "manifest",
+     "holder"
+    ]
+   },
+   {
+    "op": "recall",
+    "args": [
+     {
+      "about": [
+       "manifest"
+      ],
+      "viewer": "harl",
+      "at": 2000
+     }
+    ]
+   },
+   {
+    "op": "recall",
+    "args": [
+     {
+      "about": [
+       "manifest"
+      ],
+      "viewer": "harl"
+     }
+    ]
+   },
+   {
+    "op": "due",
+    "args": [
+     {
+      "target": "mara",
+      "at": 7300
+     }
+    ]
+   },
+   {
+    "op": "history",
+    "args": [
+     "manifest",
+     "holder"
+    ]
+   },
+   {
+    "op": "entity",
+    "args": [
+     "manifest"
+    ]
+   },
+   {
+    "op": "grudges",
+    "args": [
+     {}
+    ]
+   },
+   {
+    "op": "who",
+    "args": [
+     "Harl"
+    ]
+   },
+   {
+    "op": "event",
+    "args": [
+     "theft"
+    ]
+   },
+   {
+    "op": "now",
+    "args": []
+   },
+   {
+    "op": "knowledge",
+    "args": [
+     {}
+    ]
+   },
+   {
+    "op": "who",
+    "args": [
+     "the thief"
+    ]
+   },
+   {
+    "op": "knowledge",
+    "args": [
+     {
+      "knower": "harl"
+     }
+    ]
+   },
+   {
+    "op": "grudges",
+    "args": [
+     {
+      "target": "mara"
+     }
+    ]
+   },
+   {
+    "op": "recall",
+    "args": [
+     {
+      "events": [
+       "search"
+      ]
+     }
+    ]
+   },
+   {
+    "op": "recall",
+    "args": [
+     {
+      "about": [
+       "manifest"
+      ]
+     }
+    ]
+   },
+   {
+    "op": "history",
+    "args": [
+     "wen",
+     "mood"
+    ]
+   },
+   {
+    "op": "fact",
+    "args": [
+     "wen",
+     "mood",
+     5990
+    ]
+   },
+   {
+    "op": "fact",
+    "args": [
+     "wen",
+     "mood"
+    ]
+   }
+  ]
+ },
+ "answer": {
+  "api": "0.2.0",
+  "ok": true,
+  "now": 6000,
+  "answers": [
+   {
+    "known": true,
+    "value": "mara",
+    "since": 1440,
+    "entry": 2,
+    "event": "theft"
+   },
+   [],
+   [
+    {
+     "id": "theft",
+     "title": "Mara steals the manifest",
+     "account": "Mara steals the manifest",
+     "at": {
+      "from": 1440,
+      "to": 1440
+     },
+     "actors": [
+      "mara"
+     ],
+     "affected": [
+      "harl"
+     ],
+     "places": [],
+     "causes": [],
+     "knownTo": [
+      "harl"
+     ],
+     "why": [
+      "about"
+     ]
+    },
+    {
+     "id": "search",
+     "title": "Harl searches the docks for his manifest",
+     "account": "Harl searches the docks for his manifest",
+     "at": {
+      "from": 5950,
+      "to": 5950
+     },
+     "actors": [
+      "harl"
+     ],
+     "affected": [],
+     "places": [],
+     "causes": [
+      "theft"
+     ],
+     "knownTo": "public",
+     "why": [
+      "effect"
+     ]
+    }
+   ],
+   [
+    {
+     "id": "lie",
+     "holder": "harl",
+     "target": "mara",
+     "why": "she lied to his face",
+     "because": [
+      "search"
+     ],
+     "since": 5960,
+     "comes": 6500
+    },
+    {
+     "id": "g4",
+     "holder": "harl",
+     "target": "mara",
+     "why": "she stole his manifest",
+     "because": [],
+     "since": 5760,
+     "comes": 7200
+    }
+   ],
+   [
+    {
+     "at": 0,
+     "value": "harl",
+     "cleared": false,
+     "entry": 1,
+     "note": "at the start"
+    },
+    {
+     "at": 1440,
+     "value": "mara",
+     "cleared": false,
+     "entry": 2,
+     "event": "theft"
+    }
+   ],
+   {
+    "id": "manifest",
+    "name": "the manifest",
+    "kind": "object",
+    "facts": [
+     {
+      "predicate": "holder",
+      "value": "mara",
+      "since": 1440
+     }
+    ]
+   },
+   [
+    {
+     "id": "lie",
+     "holder": "harl",
+     "target": "mara",
+     "why": "she lied to his face",
+     "because": [
+      "search"
+     ],
+     "since": 5960,
+     "comes": 6500
+    },
+    {
+     "id": "g4",
+     "holder": "harl",
+     "target": "mara",
+     "why": "she stole his manifest",
+     "because": [],
+     "since": 5760,
+     "comes": 7200
+    }
+   ],
+   [
+    "harl"
+   ],
+   {
+    "id": "theft",
+    "title": "Mara steals the manifest",
+    "account": "Mara steals the manifest",
+    "at": {
+     "from": 1440,
+     "to": 1440
+    },
+    "actors": [
+     "mara"
+    ],
+    "affected": [
+     "harl"
+    ],
+    "places": [],
+    "causes": [],
+    "knownTo": [
+     "harl"
+    ]
+   },
+   6000,
+   [
+    {
+     "id": "k5",
+     "knower": "harl",
+     "subject": "mara",
+     "about": "she is a smuggler",
+     "events": [],
+     "since": 5800
+    },
+    {
+     "id": "k10",
+     "knower": "harl",
+     "subject": "mara",
+     "about": "she sails at dawn",
+     "events": [
+      "search"
+     ],
+     "since": 5970
+    }
+   ],
+   [
+    "mara"
+   ],
+   [
+    {
+     "id": "k5",
+     "knower": "harl",
+     "subject": "mara",
+     "about": "she is a smuggler",
+     "events": [],
+     "since": 5800
+    },
+    {
+     "id": "k10",
+     "knower": "harl",
+     "subject": "mara",
+     "about": "she sails at dawn",
+     "events": [
+      "search"
+     ],
+     "since": 5970
+    }
+   ],
+   [
+    {
+     "id": "lie",
+     "holder": "harl",
+     "target": "mara",
+     "why": "she lied to his face",
+     "because": [
+      "search"
+     ],
+     "since": 5960,
+     "comes": 6500
+    },
+    {
+     "id": "g4",
+     "holder": "harl",
+     "target": "mara",
+     "why": "she stole his manifest",
+     "because": [],
+     "since": 5760,
+     "comes": 7200
+    }
+   ],
+   [
+    {
+     "id": "search",
+     "title": "Harl searches the docks for his manifest",
+     "account": "Harl searches the docks for his manifest",
+     "at": {
+      "from": 5950,
+      "to": 5950
+     },
+     "actors": [
+      "harl"
+     ],
+     "affected": [],
+     "places": [],
+     "causes": [
+      "theft"
+     ],
+     "knownTo": "public",
+     "why": [
+      "event"
+     ]
+    },
+    {
+     "id": "theft",
+     "title": "Mara steals the manifest",
+     "account": "Mara steals the manifest",
+     "at": {
+      "from": 1440,
+      "to": 1440
+     },
+     "actors": [
+      "mara"
+     ],
+     "affected": [
+      "harl"
+     ],
+     "places": [],
+     "causes": [],
+     "knownTo": [
+      "harl"
+     ],
+     "why": [
+      "cause"
+     ]
+    }
+   ],
+   [
+    {
+     "id": "theft",
+     "title": "Mara steals the manifest",
+     "account": "Mara steals the manifest",
+     "at": {
+      "from": 1440,
+      "to": 1440
+     },
+     "actors": [
+      "mara"
+     ],
+     "affected": [
+      "harl"
+     ],
+     "places": [],
+     "causes": [],
+     "knownTo": [
+      "harl"
+     ],
+     "why": [
+      "about"
+     ]
+    },
+    {
+     "id": "search",
+     "title": "Harl searches the docks for his manifest",
+     "account": "Harl searches the docks for his manifest",
+     "at": {
+      "from": 5950,
+      "to": 5950
+     },
+     "actors": [
+      "harl"
+     ],
+     "affected": [],
+     "places": [],
+     "causes": [
+      "theft"
+     ],
+     "knownTo": "public",
+     "why": [
+      "effect"
+     ]
+    }
+   ],
+   [
+    {
+     "at": 5980,
+     "value": "dazed",
+     "cleared": false,
+     "until": 5995,
+     "entry": 11,
+     "event": "daze"
+    }
+   ],
+   {
+    "known": true,
+    "value": "dazed",
+    "since": 5980,
+    "until": 5995,
+    "entry": 11,
+    "event": "daze"
+   },
+   {
+    "known": false
+   }
+  ]
+ }
+}

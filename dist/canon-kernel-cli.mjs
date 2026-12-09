@@ -27728,7 +27728,7 @@ function validate100(data, { instancePath = "", parentData, parentDataProperty, 
 }
 validate100.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var read = validate101;
-var schema143 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "type": ["string", "integer", "null"] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" } } } } } };
+var schema143 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "type": ["string", "integer", "null"] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } } } };
 function validate101(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -28488,32 +28488,43 @@ function validate101(data, { instancePath = "", parentData, parentDataProperty, 
                 errors++;
               }
             }
+            if (data49.conflicts !== void 0) {
+              if (typeof data49.conflicts !== "boolean") {
+                const err65 = { instancePath: instancePath + "/claims/" + i12 + "/conflicts", schemaPath: "#/properties/claims/items/properties/conflicts/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                if (vErrors === null) {
+                  vErrors = [err65];
+                } else {
+                  vErrors.push(err65);
+                }
+                errors++;
+              }
+            }
           } else {
-            const err65 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err66 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err65];
+              vErrors = [err66];
             } else {
-              vErrors.push(err65);
+              vErrors.push(err66);
             }
             errors++;
           }
         }
       } else {
-        const err66 = { instancePath: instancePath + "/claims", schemaPath: "#/properties/claims/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err67 = { instancePath: instancePath + "/claims", schemaPath: "#/properties/claims/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err66];
+          vErrors = [err67];
         } else {
-          vErrors.push(err66);
+          vErrors.push(err67);
         }
         errors++;
       }
     }
   } else {
-    const err67 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err68 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err67];
+      vErrors = [err68];
     } else {
-      vErrors.push(err67);
+      vErrors.push(err68);
     }
     errors++;
   }
@@ -30228,12 +30239,6 @@ function claimMatches(actual, claimed) {
   const base = (s) => s.replace(/[（(][^）)]*[）)]/g, "").split(/[，,；;：:]/)[0].trim();
   return base(actual) !== "" && base(actual) === base(claimed);
 }
-function claimComparable(pack2, predicate, value) {
-  const p = pack2.predicates.get(predicate);
-  if (!p) return false;
-  if (p.value_type !== "string") return true;
-  return Array.isArray(p.allowed_values) && p.allowed_values.length > 0 && p.allowed_values.includes(value);
-}
 
 // src/core/domain/world.ts
 var KINDS = ["person", "organization", "place", "object", "world", "other"];
@@ -30312,7 +30317,7 @@ function grudgesNow(state, tick = state.clock.lo, target) {
   for (const g of state.hostility.grudges) {
     if (g.tick > tick) continue;
     if (target !== void 0 && g.target !== void 0 && g.target !== target) continue;
-    const key2 = `${g.holder}|${g.target ?? ""}`;
+    const key2 = `${g.holder}|${g.target ?? ""}${g.key === void 0 ? "" : `|${g.key}`}`;
     const prev = last.get(key2);
     last.set(key2, { g, since: prev && !prev.g.ended ? prev.since : g.tick });
   }
@@ -30321,7 +30326,7 @@ function grudgesNow(state, tick = state.clock.lo, target) {
     if (g.ended) continue;
     const alive = factAt(state, g.holder, "alive", { tick });
     if (alive.known && alive.value === false) continue;
-    out2.push({ holder: g.holder, target: g.target ?? null, why: g.why, quote: g.quote, comes: g.comes, since, source: g.source, recordId: g.recordId });
+    out2.push({ holder: g.holder, target: g.target ?? null, why: g.why, quote: g.quote, comes: g.comes, since, source: g.source, recordId: g.recordId, ...g.key !== void 0 ? { key: g.key } : {}, ...g.because ? { because: g.because } : {} });
   }
   return out2.sort((a, b) => a.comes - b.comes);
 }
@@ -31050,7 +31055,7 @@ var WorldIndex = class _WorldIndex {
 };
 
 // src/core/kernel.ts
-var API_VERSION = "0.1.0";
+var API_VERSION = "0.2.0";
 var bad = (m) => {
   throw new EngineError("invalid_input", m);
 };
@@ -31087,6 +31092,31 @@ function toRecords(entries, world) {
     for (const x of ids || []) if (typeof x !== "string" || !known(x)) bad(`${where}: unknown entity "${x}" in ${what}`);
     return [...ids || []];
   };
+  const owner = { grudge: /* @__PURE__ */ new Map(), knows: /* @__PURE__ */ new Map() };
+  const open = { grudge: /* @__PURE__ */ new Map(), knows: /* @__PURE__ */ new Map() };
+  const idsOf = (what, pair, id, ends2, dflt, where) => {
+    if (id !== void 0 && (typeof id !== "string" || !id)) bad(`${where}: "id" is a text`);
+    const mine = open[what].get(pair) || /* @__PURE__ */ new Set();
+    open[what].set(pair, mine);
+    if (ends2 && id === void 0) {
+      const all2 = [...mine];
+      mine.clear();
+      return all2;
+    }
+    const k = id ?? dflt;
+    const whose = owner[what].get(k);
+    if (whose !== void 0 && whose !== pair) bad(`${where}: id "${k}" is used already (for ${whose.replace("|", what === "grudge" ? " against " : " about ")})`);
+    if (ends2 && whose === void 0) bad(`${where}: no earlier ${what === "grudge" ? "grudge" : "knowledge"} "${k}" of this pair`);
+    owner[what].set(k, pair);
+    if (ends2) mine.delete(k);
+    else mine.add(k);
+    return [k];
+  };
+  const earlier = (ids, what, where) => {
+    if (ids !== void 0 && !Array.isArray(ids)) bad(`${where}: ${what} is a list of event ids`);
+    for (const x of ids || []) if (!events.has(x)) bad(`${where}: "${x}" in ${what} is not an earlier event`);
+    return [...ids || []];
+  };
   const push = (i, part, r) => out2.push({
     recordId: `r${i + 1}${part}`,
     commitId: `c${i + 1}`,
@@ -31119,17 +31149,20 @@ function toRecords(entries, world) {
         runtimeEntities: [{ id: d.id, name: d.name, aliases: d.aliases || [], kind: d.kind || "other", description: d.description || "", ...d.aspects ? { aspects: d.aspects } : {} }]
       });
     } else if (e.type === "facts") {
-      push(i, "", { kind: "authored_intervention", storyTime: st, summary: e.note || "Facts", factsSetOrUnset: (e.changes || []).map((c) => delta(c, where, world, known)) });
+      push(i, "", { kind: "authored_intervention", storyTime: st, summary: typeof e.note === "string" ? e.note : "", factsSetOrUnset: (e.changes || []).map((c) => delta(c, where, world, known)) });
     } else if (e.type === "name") {
       if (typeof e.words !== "string" || !e.words.trim() || !known(e.entity)) bad(`${where}: a name has words and a known entity`);
       push(i, "", { kind: "naming", storyTime: st, summary: `Named: ${e.words}`, names: [{ words: e.words, id: e.entity, quote: "", source: "ui" }] });
     } else if (e.type === "grudge") {
       if (!known(e.holder) || !known(e.target)) bad(`${where}: a grudge has a holder and a target that are known entities`);
-      push(i, "", {
+      if (e.comes !== void 0 && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
+      const because = earlier(e.because, "because", where);
+      const ids = idsOf("grudge", `${e.holder}|${e.target}`, e.id, !!e.over, `g${i + 1}`, where);
+      if (ids.length) push(i, "", {
         kind: "hostility",
         storyTime: st,
         summary: `Grudge: ${e.holder} against ${e.target}`,
-        grudges: [{ holder: e.holder, target: e.target, why: e.why || "", quote: "", comes: e.comes ?? st.lo, source: "ui", ...e.over ? { ended: "ui" } : {} }]
+        grudges: ids.map((key2) => ({ key: key2, holder: e.holder, target: e.target, why: e.why || "", quote: "", comes: e.comes ?? st.lo, source: "ui", ...because.length ? { because } : {}, ...e.over ? { ended: "ui" } : {} }))
       });
     } else if (e.type === "learn") {
       if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
@@ -31137,12 +31170,14 @@ function toRecords(entries, world) {
       push(i, "", { kind: "world_event", storyTime: st, summary: `Learned of ${e.event}: ${(e.who || []).join(", ")}`, learned: [{ occurrenceId: e.event, who: [...e.who || []] }] });
     } else if (e.type === "knows") {
       if (!known(e.knower) || !known(e.subject)) bad(`${where}: knowledge has a knower and a subject that are known entities`);
-      push(i, "", {
+      const from = earlier(e.events, "events", where);
+      if (!e.forgotten && (typeof e.about !== "string" || !e.about.trim())) bad(`${where}: knowledge says what is known ("about")`);
+      idsOf("knows", `${e.knower}|${e.subject}`, e.id, !!e.forgotten, `k${i + 1}`, where).forEach((key2, n) => push(i, n ? `.${n}` : "", {
         kind: "player_tie",
         storyTime: st,
         summary: `Knows: ${e.knower} about ${e.subject}`,
-        tie: { who: e.knower, subject: e.subject, name: e.knower, level: "secrets", about: e.about || "", quote: "", source: "ui", ...e.forgotten ? { removed: true } : {} }
-      });
+        tie: { key: key2, who: e.knower, subject: e.subject, name: e.knower, level: "secrets", about: e.about || "", quote: "", source: "ui", ...from.length ? { events: from } : {}, ...e.forgotten ? { removed: true } : {} }
+      }));
     } else if (e.type === "event") {
       const id = e.id || `e${i + 1}`;
       if (events.has(id)) bad(`${where}: event id "${id}" is used twice`);
@@ -31191,7 +31226,21 @@ var view = (o, at = Infinity) => ({
   knownTo: o.visibility.mode === "public" ? "public" : [.../* @__PURE__ */ new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])]
 });
 var knows = (o, viewer, at) => o.visibility.mode === "public" || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer) || (o.learned || []).some((l) => l.who === viewer && l.tick <= at);
-var why = (rec) => !rec ? {} : rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : { note: rec.summary };
+var why = (rec) => !rec ? {} : {
+  entry: Number(/\d+/.exec(rec.recordId)[0]),
+  ...rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : rec.kind === "authored_intervention" && rec.summary ? { note: rec.summary } : {}
+};
+var over = (s, t) => {
+  const d = t.untilEvent ? s._state.dispositions.get(t.untilEvent) : void 0;
+  const marked = d && d.tick >= t.tick ? d.tick : void 0;
+  return t.end !== void 0 && marked !== void 0 ? Math.min(t.end, marked) : t.end ?? marked;
+};
+var there = (s, id, what) => {
+  if (typeof id !== "string" || !s._index.entityExists(id)) bad(`${what}: unknown entity "${String(id)}"`);
+};
+var when = (at, what) => {
+  if (at !== void 0 && !Number.isInteger(at)) bad(`${what}: "at" is a whole number of ticks`);
+};
 var query = {
   /** The clock: the latest time the entries reached. */
   now(s) {
@@ -31199,17 +31248,24 @@ var query = {
   },
   /** A fact now, or as it stood at a time. */
   fact(s, entity, predicate, at) {
+    there(s, entity, "fact");
+    when(at, "fact");
     const f = factAt(s._state, entity, predicate, at === void 0 ? void 0 : { tick: at });
     if (!f.known) return { known: false };
     const rec = f.supportRecordId ? s._state.recordById.get(f.supportRecordId) : void 0;
-    return { known: true, value: f.value, since: f.validFrom, ...why(rec) };
+    return { known: true, value: f.value, since: f.validFrom, ...f.endsAt !== void 0 ? { until: f.endsAt } : {}, ...why(rec) };
   },
-  /** Every change a fact went through, in order. */
+  /** Every change a fact went through, in order. until: that change was over by itself then. */
   history(s, entity, predicate) {
-    return factHistory(s._state, entity, predicate).map((t) => ({ at: t.tick, ...t.op === "set" ? { value: t.value } : {}, cleared: t.op === "unset", ...why(s._state.recordById.get(t.recordId)) }));
+    there(s, entity, "history");
+    return factHistory(s._state, entity, predicate).map((t) => {
+      const u = over(s, t);
+      return { at: t.tick, ...t.op === "set" ? { value: t.value } : {}, cleared: t.op === "unset", ...u !== void 0 ? { until: u } : {}, ...why(s._state.recordById.get(t.recordId)) };
+    });
   },
   /** An entity as it stands: its name, kind and every fact known of it now (or at a time). */
   entity(s, id, at) {
+    when(at, "entity");
     if (!s._index.entityExists(id)) return null;
     const facts = [];
     for (const k of s._state.facts.keys()) {
@@ -31222,20 +31278,30 @@ var query = {
   },
   /** The grudges in force (at a time): all, or those of one holder, or those against one target. */
   grudges(s, q = {}) {
-    return grudgesNow(s._state, q.at ?? s._state.clock.hi).filter((g) => g.target !== null && (!q.holder || g.holder === q.holder) && (!q.target || g.target === q.target)).map((g) => ({ holder: g.holder, target: g.target, why: g.why, since: g.since, comes: g.comes }));
+    if (q.holder !== void 0) there(s, q.holder, "grudges (holder)");
+    if (q.target !== void 0) there(s, q.target, "grudges (target)");
+    when(q.at, "grudges");
+    return grudgesNow(s._state, q.at ?? s._state.clock.hi).filter((g) => g.target !== null && (!q.holder || g.holder === q.holder) && (!q.target || g.target === q.target)).map((g) => ({ id: g.key ?? "", holder: g.holder, target: g.target, why: g.why, because: g.because || [], since: g.since, comes: g.comes }));
   },
   /** Who comes for someone now: the grudges against them whose time has come, earliest first. */
   due(s, q) {
+    there(s, q?.target, "due (target)");
     const at = q.at ?? s._state.clock.hi;
     return query.grudges(s, { target: q.target, at }).filter((g) => g.comes <= at);
   },
   /** What people know about each other that is not an event: all, or by knower, or by subject. */
   knowledge(s, q = {}) {
+    if (q.knower !== void 0) there(s, q.knower, "knowledge (knower)");
+    if (q.subject !== void 0) there(s, q.subject, "knowledge (subject)");
+    when(q.at, "knowledge");
     const at = q.at ?? s._state.clock.hi;
     const last = /* @__PURE__ */ new Map();
     for (const t of s._state.ties) {
       if (t.tick > at || !t.who || !t.subject) continue;
-      last.set(`${t.who}|${t.subject}`, { knower: t.who, subject: t.subject, about: t.about, since: t.tick, gone: !!t.removed });
+      const k = `${t.who}|${t.subject}|${t.key ?? ""}`;
+      const was = last.get(k);
+      last.delete(k);
+      last.set(k, { id: t.key ?? "", knower: t.who, subject: t.subject, about: t.about, events: t.events || [], since: was && !was.gone && was.about === t.about ? was.since : t.tick, gone: !!t.removed });
     }
     return [...last.values()].filter((k) => !k.gone && (!q.knower || k.knower === q.knower) && (!q.subject || k.subject === q.subject)).map(({ gone: _g, ...k }) => k);
   },
@@ -31249,12 +31315,17 @@ var query = {
     return o ? view(o) : null;
   },
   /** (What a viewer knows is as of `at`: someone told of an event later did not know of it before.)
-   *  What is worth recalling now: the events that involve those asked about or changed a fact of theirs, or whose
-   *  words match the text, with
-   *  the events that caused them (two steps back). Only what happened by `at`. viewer: only what that character has
+   *  What is worth recalling now: the events that involve those asked about or changed a fact of theirs, those whose
+   *  words match the text (words shared with an event's title, account, phrases or the names of those in it: by the
+   *  words, not by the meaning), those asked for by id (a grudge's `because`), with the events that caused them
+   *  (two steps back) and those that came of them (two steps on). Only what happened by `at`. viewer: only what that character has
    *  reason to know of (without it: everything, as a narrator who knows all). Newest first, causes after what they
    *  explain. */
   recall(s, q) {
+    for (const e of q.about || []) there(s, e, "recall (about)");
+    if (q.viewer !== void 0) there(s, q.viewer, "recall (viewer)");
+    for (const e of q.events || []) if (!s._state.occurrences.has(e)) bad(`recall (events): unknown event "${String(e)}"`);
+    when(q.at, "recall");
     const at = q.at ?? s._state.clock.hi;
     const why2 = /* @__PURE__ */ new Map();
     const mark = (id, w) => {
@@ -31267,6 +31338,7 @@ var query = {
       for (const o of s._state.occurrences.values()) if (o.outcome.some((d) => about.has(d.entity_id))) mark(o.occurrenceId, "about");
     }
     if (q.text) for (const h of s._index.semanticSearch(q.text, 8)) mark(h.occurrenceId, "text");
+    for (const e of q.events || []) mark(e, "event");
     const ok = (id) => {
       const o = s._state.occurrences.get(id);
       return !!o && o.time.lo <= at && (!q.viewer || knows(o, q.viewer, at));
@@ -31275,8 +31347,19 @@ var query = {
     for (const id of s._index.causalClosure(direct, { maxDepth: 2 })) if (!why2.has(id) || !direct.includes(id)) {
       if (ok(id)) mark(id, "cause");
     }
+    const from = /* @__PURE__ */ new Map();
+    for (const o of s._state.occurrences.values()) for (const c of o.causes) from.set(c, [...from.get(c) || [], o.occurrenceId]);
+    let level = direct;
+    for (let depth = 0; depth < 2 && level.length; depth++) {
+      const next = [];
+      for (const id of level) for (const e of from.get(id) || []) if (!direct.includes(e) && ok(e) && !why2.get(e)?.has("effect")) {
+        mark(e, "effect");
+        next.push(e);
+      }
+      level = next;
+    }
     const out2 = [...why2.keys()].filter(ok).map((id) => ({ ...view(s._state.occurrences.get(id), at), why: [...why2.get(id)] }));
-    const rank = (r) => r.why.includes("about") || r.why.includes("text") ? 0 : 1;
+    const rank = (r) => r.why.some((w) => w === "about" || w === "text" || w === "event") ? 0 : 1;
     out2.sort((a, b) => rank(a) - rank(b) || b.at.to - a.at.to || (a.id < b.id ? -1 : 1));
     return out2.slice(0, q.limit ?? 12);
   }
@@ -31615,6 +31698,9 @@ var read_schema_default = {
           value: {},
           quote: {
             type: "string"
+          },
+          conflicts: {
+            type: "boolean"
           }
         }
       }
@@ -31631,7 +31717,7 @@ OUTPUT: one JSON object, no other text:
 {"now": <ticks or null>, "new_entities": [{"ref":"n1","name":"","kind":"person|organization|place|object|other","description":"","quote":""}],
  "events": [{"ref":"v1","title":"","account":"","actors":[],"affected":[],"places":[],"caused_by":[],"quote":"","known_to":null,"changes":[{"entity":"","predicate":"","op":"set","value":"","lasts":"lasting"}]}],
  "names": [{"words":"","entity":""}], "grudges": [{"holder":"","target":"","why":"","comes_in":null,"over":false,"quote":""}],
- "learned": [{"who":[],"event":"","quote":""}], "claims": [{"entity":"","predicate":"","value":"","quote":""}]}
+ "learned": [{"who":[],"event":"","quote":""}], "claims": [{"entity":"","predicate":"","value":"","conflicts":false,"quote":""}]}
 
 RULES
 - Refer to an entity by its id from entities, or by the ref of a new_entities entry. new_entities: only someone or something the text brings in that is not in entities and that takes part in what happens (not something only mentioned, such as whose thing an object is); description: one sentence.
@@ -31639,9 +31725,9 @@ RULES
 - events: each thing of consequence that happens in the text, one entry each. One scene is usually one event: what leads up to it, what is said in it and how people react belong in its account, not in events of their own (a threat spoken during a quarrel is part of the quarrel). A second event only for a second thing that happens. title (short), account (one or two sentences: what happened and how it ended), actors (who did it), affected (to whom or what), places, quote (words copied exactly from the text that show it), caused_by (ids from recent_events, or refs of earlier events of this answer, that this one clearly follows from). known_to: null when anyone around could know of it; else the ids of the only ones who know of it besides those who did it (a secret deed; someone it was done to is listed only when they know of it: the victim of an unseen theft is not).
 - changes: the facts the event changes, each with the entity, the predicate, and op: "set" (value: the new value), "clear" (no longer true, nothing in its place), "add"/"drop" (value: ids joining or leaving a set, such as an organization's members). lasts: "lasting" (until something changes it again: a death, a new holder, a new post, a lasting injury) or a number of ticks after which it is over by itself (stunned, a short stay). A value's type follows its predicate: true/false, a number, text, an entity id, or a list of ids.
 - names: words the text uses for someone already in entities that are not among their names ("the tall one" for Kol), when the text makes clear whom they mean.
-- grudges: someone who, in this text, comes to hold something against someone and means to act on it (revenge, a reckoning). The holder must know, in the story, whom they hold it against: an oath to find whoever did something is no grudge yet (you know who did it; they do not), it becomes one in the text where they learn who. holder, target, why, comes_in (ticks from now until they can come, when the text says or implies it; else null), quote. over=true for a grudge in grudges_now that this text settles (acted on, or truly made up).
+- grudges: someone who, in this text, comes to hold something against someone and means to act on it (revenge, a reckoning). The holder must know, in the story, whom they hold it against: an oath to find whoever did something is no grudge yet (you know who did it; they do not), it becomes one in the text where they learn who. holder, target, why, comes_in (ticks from now until they can come, when the text says or implies it; else null), quote. A grudge already in grudges_now is not reported again; a new reason of the same holder against the same target is a grudge of its own. over=true when this text settles what the holder has against the target in grudges_now (acted on, or truly made up).
 - learned: people who in this text come to know of an earlier event of recent_events, the event itself: they are told of it or find it out. Noticing a trace of it (seeing the thing it was about, a mark it left) is not knowing the event. who, event (its id), quote.
-- claims: what the text takes for already true, before or apart from what happens in it, about the facts in state or predicates (someone is alive, holds something, belongs somewhere). Not what the text itself changes: that is a change. Only where the words say it; where a thing lies says nothing of who holds it.
+- claims: what the text takes for already true, before or apart from what happens in it, about the facts in state or predicates (someone is alive, holds something, belongs somewhere). Not what the text itself changes: that is a change. Only where the words say it; where a thing lies says nothing of who holds it. conflicts: for a fact whose value is free text, true when state has a value for it and that value and the text's cannot both be true (the well is clean / the well is poisoned); false when they are other words for the same thing, or go together.
 - Every quote is copied exactly from the text. Write titles, accounts and reasons in LANGUAGE.`;
 var KINDS2 = ["person", "organization", "place", "object", "other"];
 var read2 = {
@@ -31649,6 +31735,7 @@ var read2 = {
   prepare(s, input) {
     if (!input || typeof input.text !== "string" || !input.text.trim()) throw new EngineError("invalid_input", "read: a text is needed");
     const idx = s._index, st = s._state;
+    if (input.by !== void 0 && !idx.entityExists(input.by)) throw new EngineError("invalid_input", `read: unknown entity "${String(input.by)}" in "by"`);
     const now = st.clock.hi;
     const all = [...s.world.entities.values(), ...st.runtimeEntities.values()];
     const ids = new Set(all.length <= 60 ? all.map((e) => e.id) : []);
@@ -31795,7 +31882,12 @@ var read2 = {
         }
         changes.push({ entity: ent, predicate: c.predicate, set: value, lasts });
       }
-      const causes = (e.caused_by || []).map((c) => evRef.get(c) || (evKnown(c) ? c : null)).filter((c) => !!c && c !== id);
+      const causes = [];
+      for (const c of e.caused_by || []) {
+        const k = evRef.get(c) || (evKnown(c) ? c : null);
+        if (!k) notes.push(`event "${title}": cause "${String(c)}" is no known event, left out`);
+        else if (k !== id) causes.push(k);
+      }
       entries.push({
         type: "event",
         at,
@@ -31812,7 +31904,9 @@ var read2 = {
     }
     for (const x of out2.names || []) {
       const id = one(x.entity), words = String(x.words || "").trim();
-      if (id && words && quoteInText(words, ctx.text) && !idx.allNames(id).some((nm) => normalizeName(nm) === normalizeName(words))) entries.push({ type: "name", at, words, entity: id });
+      if (!id) notes.push(`name "${words}": "${String(x.entity)}" is nobody known, left out`);
+      else if (!words || !quoteInText(words, ctx.text)) notes.push(`name "${words}" left out: the words are not in the text`);
+      else if (!idx.allNames(id).some((nm) => normalizeName(nm) === normalizeName(words))) entries.push({ type: "name", at, words, entity: id });
     }
     for (const g of out2.grudges || []) {
       const holder = one(g.holder), target = one(g.target);
@@ -31826,24 +31920,43 @@ var read2 = {
     for (const l of out2.learned || []) {
       const ev = evRef.get(l.event) || (evKnown(l.event) ? l.event : null);
       const who = many(l.who, "learned");
-      if (ev && who.length && quoted(l.quote, `learning of ${l.event}`)) entries.push({ type: "learn", at, who, event: ev });
+      if (!ev) notes.push(`learned: "${String(l.event)}" is no known event, left out`);
+      else if (who.length && quoted(l.quote, `learning of ${l.event}`)) entries.push({ type: "learn", at, who, event: ev });
     }
     const contradictions = [];
     for (const c of out2.claims || []) {
       const ent = one(c.entity);
-      if (!ent || !c.predicate || !c.quote || !quoteInText(c.quote, ctx.text)) continue;
+      const what = `claim ${c.entity}.${c.predicate}`;
+      if (!ent || !c.predicate) {
+        notes.push(`${what}: no such entity, left out`);
+        continue;
+      }
+      if (!c.quote || !quoteInText(c.quote, ctx.text)) {
+        notes.push(`${what} left out: its quote is not in the text`);
+        continue;
+      }
+      const p = s.world.predicates.get(c.predicate);
       let value = coerceClaimValue(s.world, c.predicate, c.value);
-      if (s.world.predicates.get(c.predicate)?.value_type === "entity_ref") {
+      if (p?.value_type === "entity_ref") {
         const v = one(value);
-        if (!v) continue;
+        if (!v) {
+          notes.push(`${what}: "${String(c.value)}" is nobody known, left out`);
+          continue;
+        }
         value = v;
       }
       const f = factAt(s._state, ent, c.predicate);
-      if (!f.known || claimMatches(f.value, value) || !claimComparable(s.world, c.predicate, value)) continue;
+      if (!f.known || value === void 0 || value === null || claimMatches(f.value, value)) continue;
+      const free = p ? p.value_type === "string" && !p.allowed_values?.length : typeof f.value === "string";
+      if (free && (typeof value !== "string" || normalizeName(value) === normalizeName(String(f.value)) || c.conflicts !== true)) continue;
+      if (!free && p?.value_type === "string" && !p.allowed_values.includes(value)) {
+        notes.push(`${what}: "${String(c.value)}" is not one of ${p.allowed_values.join(" / ")}, left out`);
+        continue;
+      }
       const changed = entries.some((e) => e.type === "event" && (e.changes || []).some((ch) => ch.entity === ent && ch.predicate === c.predicate));
       if (changed) continue;
-      const rec = f.supportRecordId ? s._state.recordById.get(f.supportRecordId) : void 0;
-      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value, since: f.validFrom, ...!rec ? {} : rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : { note: rec.summary } });
+      const { known: _k, value: _v, since, until: _u, ...source } = query.fact(s, ent, c.predicate);
+      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value, exact: !free, since, ...source });
     }
     return { ok: true, entries, contradictions, notes };
   }

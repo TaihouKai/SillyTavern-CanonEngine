@@ -301,6 +301,9 @@ export interface ContactInfo {
 /** What someone knows about the player, changed in play (or by the user in the panel). The Persona gives the start;
  *  these change it from there. */
 export interface TieInfo {
+  /** One of several things known by the same one about the same one (the kernel's), and the events it comes from. */
+  key?: string;
+  events?: string[];
   /** Whom the knowledge is about (absent in a game with one player character: that character). */
   subject?: Id;
   /** An entity id when they are known to this world, else null (matched by name: a group). */
@@ -443,7 +446,7 @@ export interface NameBinding { words: string; id: Id; quote: string; source: 'pl
 /** Someone who holds a grudge against the player character and means to come for them. comes: the earliest story
  *  time they come (tick). ended: why it is over — avenged (they came: a fight with the player began), reconciled (the
  *  story made peace), ui (the player took it away in the panel). The latest change per holder holds. */
-export interface GrudgeChange { holder: Id; /** Whom it is held against (records made before targets were written have none: that game's one player character). */ target?: Id; why: string; quote: string; comes: number; ended?: 'avenged' | 'reconciled' | 'ui'; source: 'play' | 'ui' }
+export interface GrudgeChange { /** One of several grudges of the holder against the target (the kernel's; none: the one of that pair). */ key?: string; /** The events it is held for. */ because?: string[]; holder: Id; /** Whom it is held against (records made before targets were written have none: that game's one player character). */ target?: Id; why: string; quote: string; comes: number; ended?: 'avenged' | 'reconciled' | 'ui'; source: 'play' | 'ui' }
 
 /** Where a combat change comes from, highest first: the player's own word or the panel (ui), the Persona, play (an
  *  accepted reply, a combat ruling), and last what the combat analysis filled in where nothing said anything (fill),

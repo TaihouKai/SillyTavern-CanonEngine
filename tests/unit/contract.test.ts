@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import * as api from '../../src/core/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.1.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.2.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -23,7 +23,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'createWorld', 'query', 'read', 'reduce']);
     expect(Object.keys(api.query).sort()).toEqual(['due', 'entity', 'event', 'fact', 'grudges', 'history', 'knowledge', 'now', 'recall', 'who']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
-    expect(api.API_VERSION).toMatch(/^0\.1\.\d+$/);   // the fixture is contract-0.1: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]2[.]\d+$/);   // the fixture is contract-0.2: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT3 a request that cannot be answered says why, as JSON, with a failing exit code', () => {

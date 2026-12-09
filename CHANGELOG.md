@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.57.1 — 2026-12-10
+
+The general engine's interface goes to `0.2.0` (docs/ENGINE_API.md), after a first host written from the documentation alone. Nothing changes in the SillyTavern extension or in Canon Engine Play.
+
+- A query that names an entity or an event that is not there is an error (it used to answer with nothing, which read as "nothing known").
+- One holder may have several grudges against the same target, and one knower several things known about the same subject: each entry is one of its own with an `id`; a later one no longer replaces the earlier. Grudges may point at the events they are held for (`because`), things known at the events they come from (`events`).
+- `recall` also brings what came of an event (the events that name it as a cause), and can be asked for events by id.
+- Fact answers say which entry made them so (`entry`) and, for a value that lasts only so long, when it is over (`until`; also in `history`). A `facts` entry without a note no longer shows the placeholder "Facts".
+- Reading text: a contradiction in a free-text fact is reported when the model that read the text judges the two cannot both be true (`exact: false`); everything `read.accept` leaves out is listed in `notes` (unknown causes, events, names, claims).
+- Documented: how text is matched in `recall` (by the words), that a span's changes hold from its start, which value types are compared for contradictions.
+
 ## 1.57.0 — 2026-12-09
 
 - **Several player characters.** A Persona that says the player plays more than one character ("I play both Vera and her brother Osk") is now read as several player characters, each a person of the world with an identity, connections and knowers of their own. Companions, family, pets and subordinates a Persona merely mentions stay people the player character knows.

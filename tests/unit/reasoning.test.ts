@@ -71,7 +71,7 @@ describe('reasoning: read', () => {
     const s = reduce(world(), base);
     const step = read.prepare(s, { text: 'Kol patted the ledger in his coat pocket.', idPrefix: 'm2' });
     const r = read.accept(s, step, answer({ events: [], claims: [{ entity: 'ledger', predicate: 'holder', value: 'kol', quote: 'the ledger in his coat pocket' }] }));
-    expect(r.ok && r.contradictions).toEqual([{ quote: 'the ledger in his coat pocket', entity: 'ledger', predicate: 'holder', claimed: 'kol', actual: 'anna', since: 10, event: 'loan' }]);
+    expect(r.ok && r.contradictions).toEqual([{ quote: 'the ledger in his coat pocket', entity: 'ledger', predicate: 'holder', claimed: 'kol', actual: 'anna', exact: true, since: 10, entry: 1, event: 'loan' }]);
     // a claim that agrees, or about what the same text changes, is none
     const ok = read.accept(s, step, answer({ events: [{ title: 'Kol takes the ledger back', quote: 'Kol patted the ledger', changes: [{ entity: 'ledger', predicate: 'holder', value: 'kol' }] }],
       claims: [{ entity: 'ledger', predicate: 'holder', value: 'kol', quote: 'the ledger in his coat pocket' }] }));
@@ -95,5 +95,33 @@ describe('reasoning: read', () => {
     const two = read.accept(s2, read.prepare(s2, { text: 'Ives came back.', idPrefix: 'b' }), answer({ new_entities: [{ ref: 'n9', name: 'Ives' }], events: [{ title: 'Ives returns', actors: ['n9'], quote: 'Ives came back' }] }));
     expect(two.ok && two.entries.map((e) => e.type)).toEqual(['event']);
     expect(two.ok && (two.entries[0] as any).actors).toEqual(query.who(s2, 'Ives'));
+  });
+});
+
+// RD7–RD8: free text against the ledger, and nothing dropped without a note (2026-12-10)
+describe('reasoning: read, what a stranger host ran into', () => {
+  it('RD7 free text is a contradiction when its reader says the two cannot both be true', () => {
+    const s = reduce(world(), [...base, { type: 'facts', at: 11, changes: [{ entity: 'market', predicate: 'condition', set: 'the well is poisoned' }] }]);
+    const step = read.prepare(s, { text: 'Anna drank the clean water of the market well.', idPrefix: 'm3' });
+    expect(step.messages[0].content).toMatch(/conflicts/);
+    const claim = (o: object) => read.accept(s, step, answer({ events: [], claims: [{ entity: 'market', predicate: 'condition', quote: 'clean water', ...o }] }));
+    const r = claim({ value: 'the well is clean', conflicts: true });
+    expect(r.ok && r.contradictions).toEqual([{ quote: 'clean water', entity: 'market', predicate: 'condition', claimed: 'the well is clean', actual: 'the well is poisoned', exact: false, since: 11, entry: 2 }]);
+    // other words for the same thing, or no word of the reader: none
+    const same = claim({ value: 'there is poison in the well', conflicts: false }), silent = claim({ value: 'the well is clean' }), equal = claim({ value: 'The well is poisoned', conflicts: true });
+    expect([same, silent, equal].map((x) => x.ok && x.contradictions.length)).toEqual([0, 0, 0]);
+  });
+
+  it('RD8 whatever of an answer is left out is said in the notes', () => {
+    const s = reduce(world(), base);
+    const step = read.prepare(s, { text: 'Kol struck Anna in the market. The tall one laughed.', idPrefix: 'm4' });
+    const r = read.accept(s, step, answer({ events: [{ title: 'Kol strikes Anna', quote: 'Kol struck Anna', actors: ['kol'], affected: ['anna'], caused_by: ['loan', 'e99'] }],
+      names: [{ words: 'The tall one', entity: 'ghost' }, { words: 'the fat one', entity: 'kol' }], learned: [{ who: ['anna'], event: 'e98', quote: 'Kol struck Anna' }],
+      claims: [{ entity: 'ghost', predicate: 'alive', value: true, quote: 'Kol struck Anna' }, { entity: 'kol', predicate: 'alive', value: true, quote: 'not in the text' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries.find((e) => e.type === 'event')).toMatchObject({ causes: ['loan'] });
+    expect(r.notes).toEqual(['event "Kol strikes Anna": cause "e99" is no known event, left out', 'name "The tall one": "ghost" is nobody known, left out', 'name "the fat one" left out: the words are not in the text',
+      'learned: "e98" is no known event, left out', 'claim ghost.alive: no such entity, left out', 'claim kol.alive left out: its quote is not in the text']);
+    expect(() => read.prepare(s, { text: 'x', by: 'ghost' })).toThrow(/unknown entity "ghost" in "by"/);
   });
 });

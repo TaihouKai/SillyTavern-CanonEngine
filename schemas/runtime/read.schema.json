@@ -223,6 +223,9 @@
           "value": {},
           "quote": {
             "type": "string"
+          },
+          "conflicts": {
+            "type": "boolean"
           }
         }
       }

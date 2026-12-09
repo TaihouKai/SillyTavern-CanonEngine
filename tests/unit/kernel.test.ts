@@ -34,8 +34,9 @@ describe('kernel: a world of its own', () => {
 
   it('K2 a fact has a value, a time it holds from and the event that made it so', () => {
     const s = reduce(world(), story);
-    expect(query.fact(s, 'stall', 'condition')).toEqual({ known: true, value: 'wrecked', since: 130, event: 'smash' });
-    expect(query.fact(s, 'guild', 'members').note).toBe('Facts');
+    expect(query.fact(s, 'stall', 'condition')).toEqual({ known: true, value: 'wrecked', since: 130, entry: 2, event: 'smash' });
+    expect(query.fact(s, 'guild', 'members')).toMatchObject({ entry: 3 });   // a facts entry without a note: no note
+    expect(query.fact(s, 'guild', 'members').note).toBeUndefined();
     expect(query.fact(s, 'stall', 'condition', 120)).toEqual({ known: false });
     expect(query.fact(s, 'guild', 'members').value).toEqual(['bela', 'kol']);
     expect(query.now(s)).toBe(3 * DAY);
@@ -101,7 +102,7 @@ describe('kernel: grudges and who knows what', () => {
 
   it('K9 a grudge is held by someone against someone, and comes when its time has come', () => {
     const s = s0();
-    expect(query.grudges(s, { target: 'anna' })).toEqual([{ holder: 'kol', target: 'anna', why: 'she wrecked his stall', since: 130, comes: 130 + 2 * DAY }]);
+    expect(query.grudges(s, { target: 'anna' })).toEqual([{ id: 'g5', holder: 'kol', target: 'anna', why: 'she wrecked his stall', because: [], since: 130, comes: 130 + 2 * DAY }]);
     expect(query.grudges(s, { target: 'bela' })).toEqual([]);
     expect(query.due(s, { target: 'anna', at: DAY })).toEqual([]);
     expect(query.due(s, { target: 'anna' }).map((g) => g.holder)).toEqual(['kol']);   // the clock is at day 3
@@ -126,13 +127,22 @@ describe('kernel: grudges and who knows what', () => {
     expect(() => s0([{ type: 'learn', at: 9, who: ['bela'], event: 'nothing' }])).toThrow(/not an earlier event/);
   });
 
-  it('K12 what one knows about another: per pair, the latest holds', () => {
+  it('K12 what one knows about another: each thing known stands; one with the id of an earlier one replaces it', () => {
     const s = s0([
-      { type: 'knows', at: 150, knower: 'bela', subject: 'anna', about: 'Anna was at the market that morning' },
+      { type: 'knows', at: 150, knower: 'bela', subject: 'anna', id: 'seen', about: 'Anna was at the market that morning' },
       { type: 'knows', at: 160, knower: 'kol', subject: 'bela', about: 'Bela owes the Guild' },
-      { type: 'knows', at: 400, knower: 'bela', subject: 'anna', about: 'Anna wrecked the stall' },
+      { type: 'knows', at: 400, knower: 'bela', subject: 'anna', id: 'seen', about: 'Anna wrecked the stall', events: ['smash'] },
+      { type: 'knows', at: 410, knower: 'bela', subject: 'anna', about: 'the hammer was hers' },
     ]);
-    expect(query.knowledge(s, { knower: 'bela' })).toEqual([{ knower: 'bela', subject: 'anna', about: 'Anna wrecked the stall', since: 400 }]);
+    expect(query.knowledge(s, { knower: 'bela' })).toEqual([{ id: 'seen', knower: 'bela', subject: 'anna', about: 'Anna wrecked the stall', events: ['smash'], since: 400 },
+      { id: 'k9', knower: 'bela', subject: 'anna', about: 'the hammer was hers', events: [], since: 410 }]);
+    expect(query.knowledge(s, { knower: 'bela', at: 405 }).length).toBe(1);
+    // forgotten: the one named, or without an id everything about the subject
+    const one = s0([{ type: 'knows', at: 150, knower: 'bela', subject: 'anna', id: 'a', about: 'x' }, { type: 'knows', at: 151, knower: 'bela', subject: 'anna', id: 'b', about: 'y' }, { type: 'knows', at: 152, knower: 'bela', subject: 'anna', id: 'a', forgotten: true }]);
+    expect(query.knowledge(one, { knower: 'bela' }).map((k) => k.about)).toEqual(['y']);
+    const none = s0([{ type: 'knows', at: 150, knower: 'bela', subject: 'anna', about: 'x' }, { type: 'knows', at: 151, knower: 'bela', subject: 'anna', about: 'y' }, { type: 'knows', at: 152, knower: 'bela', subject: 'anna', forgotten: true }]);
+    expect(query.knowledge(none, { knower: 'bela' })).toEqual([]);
+    expect(query.knowledge(none, { knower: 'bela', at: 151 }).length).toBe(2);
     expect(query.knowledge(s, { subject: 'bela' }).map((k) => k.knower)).toEqual(['kol']);
     expect(query.knowledge(s, { knower: 'bela', at: 200 })[0].about).toMatch(/that morning/);
   });
@@ -154,4 +164,80 @@ itK('K13 entries are checked against the world', () => {
   // someone an entry brought in is known from then on
   const s = reduce(w, [{ type: 'entity', at: 0, entity: { id: 'b', name: 'B', kind: 'person' } }, { type: 'facts', at: 1, changes: [{ entity: 'box', predicate: 'holder', set: 'b' }, { entity: 'a', predicate: 'members', add: ['b'] }] }]);
   expect(query.fact(s, 'box', 'holder').value).toBe('b');
+});
+
+// K14–K19: what a host that knows only the documentation ran into (2026-12-10)
+describe('kernel: a stranger host', () => {
+  const s0 = (extra: Entry[] = []) => reduce(world(), [...story, ...extra]);
+  const no = (f: () => unknown, re: RegExp) => { let m = ''; try { f(); } catch (e) { m = `${(e as { kind?: string }).kind}: ${(e as Error).message}`; } expect(m).toMatch(re); };
+
+  it('K14 a question that names what is not there is refused, not answered with nothing', () => {
+    const s = s0();
+    no(() => query.recall(s, { about: ['anna', 'nobody'] }), /invalid_input: recall \(about\): unknown entity "nobody"/);
+    no(() => query.recall(s, { about: ['anna'], viewer: 'ghost' }), /recall \(viewer\): unknown entity "ghost"/);
+    no(() => query.recall(s, { events: ['nothing'] }), /recall \(events\): unknown event "nothing"/);
+    no(() => query.fact(s, 'nobody', 'condition'), /fact: unknown entity "nobody"/);
+    no(() => query.fact(s, 'stall', 'condition', 1.5), /fact: "at" is a whole number/);
+    no(() => query.history(s, 'nobody', 'condition'), /history: unknown entity/);
+    no(() => query.grudges(s, { holder: 'nobody' }), /grudges \(holder\)/);
+    no(() => query.due(s, { target: 'nobody' }), /due \(target\)/);
+    no(() => query.knowledge(s, { subject: 'nobody' }), /knowledge \(subject\)/);
+    // asking whether something is there is a question of its own
+    expect(query.entity(s, 'nobody')).toBe(null);
+    expect(query.event(s, 'nothing')).toBe(null);
+    // a predicate nobody set is simply not known (predicates need not be declared)
+    expect(query.fact(s, 'stall', 'colour')).toEqual({ known: false });
+  });
+
+  it('K15 a second grudge of the same holder against the same target stands beside the first', () => {
+    const s = s0([
+      { type: 'grudge', at: 200, holder: 'kol', target: 'anna', why: 'the stall', because: ['smash'], comes: 210 },
+      { type: 'grudge', at: 205, holder: 'kol', target: 'anna', id: 'laugh', why: 'she laughed at him', comes: 220 },
+    ]);
+    expect(query.grudges(s, { target: 'anna', at: 225 })).toEqual([
+      { id: 'g5', holder: 'kol', target: 'anna', why: 'the stall', because: ['smash'], since: 200, comes: 210 },
+      { id: 'laugh', holder: 'kol', target: 'anna', why: 'she laughed at him', because: [], since: 205, comes: 220 }]);
+    expect(query.due(s, { target: 'anna', at: 215 }).map((g) => g.id)).toEqual(['g5']);
+    expect(query.recall(s, { events: query.grudges(s, { target: 'anna' })[0].because }).map((e) => [e.id, e.why])).toEqual([['smash', ['event']], ['debt', ['cause']]]);
+    // the same id again changes that grudge; since stays
+    const later = s0([{ type: 'grudge', at: 200, holder: 'kol', target: 'anna', id: 'g', why: 'the stall', comes: 210 }, { type: 'grudge', at: 300, holder: 'kol', target: 'anna', id: 'g', why: 'the stall, and the awning', comes: 900 }]);
+    expect(query.grudges(later, { target: 'anna' })).toEqual([{ id: 'g', holder: 'kol', target: 'anna', why: 'the stall, and the awning', because: [], since: 200, comes: 900 }]);
+    // over: the one named, or all of the pair
+    const two: Entry[] = [{ type: 'grudge', at: 200, holder: 'kol', target: 'anna', id: 'a', why: '1' }, { type: 'grudge', at: 201, holder: 'kol', target: 'anna', id: 'b', why: '2' }];
+    expect(query.grudges(s0([...two, { type: 'grudge', at: 202, holder: 'kol', target: 'anna', id: 'a', over: true }])).map((g) => g.id)).toEqual(['b']);
+    expect(query.grudges(s0([...two, { type: 'grudge', at: 202, holder: 'kol', target: 'anna', over: true }]))).toEqual([]);
+    no(() => s0([...two, { type: 'grudge', at: 202, holder: 'kol', target: 'bela', id: 'a', why: '3' }]), /entry 7 \(grudge\): id "a" is used already \(for kol against anna\)/);
+    no(() => s0([...two, { type: 'grudge', at: 202, holder: 'kol', target: 'anna', id: 'c', over: true }]), /no earlier grudge "c" of this pair/);
+    no(() => s0([{ type: 'grudge', at: 202, holder: 'kol', target: 'anna', because: ['nothing'] }]), /"nothing" in because is not an earlier event/);
+  });
+
+  it('K16 a facts entry without a note has none; every answer says which entry made it so', () => {
+    const s = s0([{ type: 'facts', at: 5000, changes: [{ entity: 'stall', predicate: 'condition', set: 'mended' }] }, { type: 'facts', at: 5001, note: 'repainted', changes: [{ entity: 'stall', predicate: 'colour', set: 'red' }] }]);
+    expect(query.fact(s, 'stall', 'condition')).toEqual({ known: true, value: 'mended', since: 5000, entry: 5 });
+    expect(query.fact(s, 'stall', 'colour')).toEqual({ known: true, value: 'red', since: 5001, entry: 6, note: 'repainted' });
+  });
+
+  it('K17 a value that lasts only so long: the history says when it was over, and the fact is then what it was', () => {
+    const s = s0([{ type: 'facts', at: 5000, changes: [{ entity: 'kol', predicate: 'mood', set: 'calm' }] },
+      { type: 'event', at: 5100, id: 'blow', title: 'Kol is knocked down', affected: ['kol'], changes: [{ entity: 'kol', predicate: 'mood', set: 'stunned', lasts: { ticks: 60 } }] }, { type: 'time', at: 5200 }]);
+    expect(query.history(s, 'kol', 'mood')).toEqual([{ at: 5000, value: 'calm', cleared: false, entry: 5 }, { at: 5100, value: 'stunned', cleared: false, until: 5160, entry: 6, event: 'blow' }]);
+    expect(query.fact(s, 'kol', 'mood', 5150)).toEqual({ known: true, value: 'stunned', since: 5100, until: 5160, entry: 6, event: 'blow' });
+    expect(query.fact(s, 'kol', 'mood')).toEqual({ known: true, value: 'calm', since: 5000, entry: 5 });
+  });
+
+  it('K18 recalling brings what came of an event as well as what caused it', () => {
+    const s = s0([{ type: 'event', at: 5000, id: 'found', title: 'The reeve finds the wreck', actors: ['bela'], causes: ['smash'] }, { type: 'event', at: 5100, id: 'fine', title: 'The Guild fines the market', causes: ['found'] },
+      { type: 'event', at: 5200, id: 'secret', title: 'A quiet word', actors: ['kol'], causes: ['smash'], knownTo: [] }]);
+    const got = (q: Parameters<typeof query.recall>[1]) => query.recall(s, q).map((e) => `${e.id}:${e.why.join('+')}`);
+    expect(got({ about: ['stall'] })).toEqual(['smash:about', 'secret:effect', 'fine:effect', 'found:effect', 'debt:cause']);
+    expect(got({ about: ['stall'], at: 5050 })).toEqual(['smash:about', 'found:effect', 'debt:cause']);      // only what had happened by then
+    expect(got({ about: ['stall'], viewer: 'anna' })).toEqual(['smash:about', 'fine:effect', 'found:effect', 'debt:cause']);   // not what she has no reason to know
+  });
+
+  it('K19 an event over a span of time: what it changes holds from its start', () => {
+    const s = s0([{ type: 'event', at: { from: 5000, to: 5600 }, id: 'mend', title: 'The stall is mended', changes: [{ entity: 'stall', predicate: 'condition', set: 'mended' }] }]);
+    expect(query.fact(s, 'stall', 'condition', 4999).value).toBe('wrecked');
+    expect(query.fact(s, 'stall', 'condition', 5000)).toMatchObject({ value: 'mended', since: 5000 });
+    expect(query.now(s)).toBe(5600);
+  });
 });
