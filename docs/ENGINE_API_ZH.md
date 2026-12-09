@@ -3,7 +3,8 @@
 内核是 Canon Engine 里不知道 SillyTavern、不知道历史包、也不知道「玩家」的那一部分。它把故事里发生过的事记成一本账，并回答关于这本账的问题：现在什么是真的、当时什么是真的、谁知道什么、谁记恨谁以及什么时候找上门、过去的哪些事和眼前这场戏有关。它还能把一段故事文字读成账本条目——用的语言模型由**你**来调用。
 
 - 纯函数：条目进，状态和答案出。内核不存任何东西，也不调用任何东西。
-- 没有网络、没有依赖包、没有全局状态。只有一个文件：[`dist/canon-kernel.mjs`](../dist/canon-kernel.mjs)。
+- 没有网络、没有依赖包、没有全局状态。只有一个文件：[`dist/canon-kernel.mjs`](../dist/canon-kernel.mjs)（ES 模块），或者 [`dist/canon-kernel.js`](../dist/canon-kernel.js)（普通脚本）。
+- 对运行环境没有要求：只用 JavaScript 语言自带的东西，不用 `TextEncoder`、`console`、定时器、`crypto` 之类宿主提供的对象。内嵌的 V8、QuickJS 可以直接跑。
 - 不是 JavaScript？[`dist/canon-kernel-cli.mjs`](../dist/canon-kernel-cli.mjs) 吃一个 JSON 请求，吐一个 JSON 答案。
 - 可以直接跑的示例：[`examples/minimal-host/story.mjs`](../examples/minimal-host/story.mjs)（`node examples/minimal-host/story.mjs`）。
 
@@ -17,7 +18,17 @@
 import { createWorld, reduce, query, read, API_VERSION } from './canon-kernel.mjs';
 ```
 
-Node 18+ 和浏览器都能跑。自己构建：`npm install && npm run build`。
+Node 18+ 和浏览器都能跑。
+
+不能执行模块、只能执行普通脚本的引擎（从 Python、Go、Rust 等内嵌的 V8 或 QuickJS）用 `dist/canon-kernel.js`：执行后留下一个全局对象 `CanonKernel`，上面就是同样的那些导出（语法 ES2020）。
+
+```js
+// 先执行 canon-kernel.js 的全文，然后：
+var s = CanonKernel.reduce(CanonKernel.createWorld(def), entries);
+JSON.stringify(CanonKernel.query.fact(s, 'manifest', 'holder'));
+```
+
+自己构建：`npm install && npm run build`。
 
 ## 概念
 
@@ -162,7 +173,7 @@ let ledger = [
 ];
 
 let s = reduce(world, ledger);
-query.fact(s, 'manifest', 'holder');                       // { known: true, value: 'mara', since: 1440, event: 'theft' }
+query.fact(s, 'manifest', 'holder');                       // { known: true, value: 'mara', since: 1440, entry: 2, event: 'theft' }
 query.recall(s, { about: ['manifest'], viewer: 'harl' });  // [] —— Harl 不知道
 
 // 第 4 天：有人告诉了 Harl，他打算明天去算账
@@ -173,7 +184,7 @@ ledger = [...ledger,
 s = reduce(world, ledger);
 query.recall(s, { about: ['manifest'], viewer: 'harl' });  // [ 那次盗窃 ]
 query.due(s, { target: 'mara', at: 7000 });                // [] —— 还没到时候
-query.due(s, { target: 'mara', at: 7300 });                // [ { holder: 'harl', ... } ] —— 把这场戏演出来，然后：
+query.due(s, { target: 'mara', at: 7300 });                // [ { id: 'g4', holder: 'harl', ... } ] —— 把这场戏演出来，然后：
 ledger.push({ type: 'grudge', at: 7300, holder: 'harl', target: 'mara', over: true });
 ```
 
@@ -196,6 +207,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 - 公开接口就是 [`src/core/api.ts`](../src/core/api.ts) 导出的那些，仓库里其他任何东西都不算。`State` 是不透明的，只能通过 `query` 读。
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
+- 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。
 - `0.2.0`（不兼容 `0.1`）：同一对人可以有多笔仇怨、多件知情（原先后一条盖掉前一条），视图多了 `id`；查询里写错 id 报错（原先返回空）；`recall` 带出后果并可按事件 id 问；事实的答案带 `entry` 和 `until`，没写 `note` 的 `facts` 条目不再显示占位的 "Facts"；自由文字的矛盾由模型判断后报告（`exact`）。
 - `read.prepare` 组出的提示词措辞可能在任何版本里改进；`Step` 的形状和 `read.accept` 返回值的形状属于契约。
 

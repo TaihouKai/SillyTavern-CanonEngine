@@ -34,3 +34,26 @@ describe('the public interface holds', () => {
     expect(out.error.message).toMatch(/a/);
   });
 });
+
+// CT4–CT5: the kernel asks nothing of where it runs but the language itself
+import { createContext, runInContext } from 'node:vm';
+import { utf8 } from '../../src/core/domain/util';
+describe('the kernel runs in a bare engine', () => {
+  it('CT4 the plain script, in a context with no host objects at all, gives the golden answers', () => {
+    execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });
+    const ctx = createContext({});   // only what the language has: no TextEncoder, console, process, timers
+    runInContext('delete globalThis.console', ctx);
+    expect(runInContext('typeof TextEncoder + typeof console + typeof process + typeof setTimeout', ctx)).toBe('undefined'.repeat(4));
+    runInContext(readFileSync(join(ROOT, 'dist/canon-kernel.js'), 'utf8'), ctx);
+    const out = runInContext(`(function (req) { var K = CanonKernel, s = K.reduce(K.createWorld(req.world), req.entries);
+      var step = K.read.prepare(s, { text: 'Old Wen sat down.', idPrefix: 'm' });
+      var r = K.read.accept(s, step, JSON.stringify({ events: [{ title: 'Wen sits', quote: 'Old Wen sat down', actors: ['wen'] }], new_entities: [{ ref: 'n1', name: '石头', kind: 'object' }] }));
+      return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { return K.query[q.op].apply(null, [s].concat(q.args)); }), read: r.ok && r.entries.length });
+    })(${JSON.stringify(golden.request)})`, ctx);
+    expect(JSON.parse(out)).toEqual({ api: api.API_VERSION, answers: golden.answer.answers, read: 2 });
+  }, 120000);
+
+  it('CT5 text is turned into bytes as the standard has it', () => {
+    for (const t of ['', 'plain', 'é ñ ß', '贝尔从村口的井里打水', '日本語 한국어', '😀 𝒳 👨‍👩‍👧', 'a\ud800b', '\udc00', 'end\ud83d']) expect([...utf8(t)]).toEqual([...new TextEncoder().encode(t)]);
+  });
+});

@@ -6,7 +6,10 @@ true then, who knows what, who holds a grudge against whom and when they come, w
 scene at hand. It can also read a piece of story text into ledger entries, with a language model that **you** call.
 
 - Pure functions: entries in, state and answers out. The kernel stores nothing and calls nothing.
-- No network, no packages, no globals. One file: [`dist/canon-kernel.mjs`](../dist/canon-kernel.mjs).
+- No network, no packages, no globals. One file: [`dist/canon-kernel.mjs`](../dist/canon-kernel.mjs) (an ES module), or
+  [`dist/canon-kernel.js`](../dist/canon-kernel.js) (a plain script).
+- It asks nothing of where it runs: only what the JavaScript language itself has, no `TextEncoder`, `console`, timers,
+  `crypto` or other objects a host provides. An embedded V8 or QuickJS runs it as it is.
 - Not JavaScript? [`dist/canon-kernel-cli.mjs`](../dist/canon-kernel-cli.mjs) takes a JSON request and prints a JSON answer.
 - A runnable example: [`examples/minimal-host/story.mjs`](../examples/minimal-host/story.mjs) (`node examples/minimal-host/story.mjs`).
 
@@ -20,7 +23,18 @@ There is no npm package. Take the built file from this repository (it has no dep
 import { createWorld, reduce, query, read, API_VERSION } from './canon-kernel.mjs';
 ```
 
-It runs in Node 18+ and in browsers. To build it yourself: `npm install && npm run build`.
+It runs in Node 18+ and in browsers.
+
+An engine that runs plain scripts but no modules (V8 or QuickJS embedded in Python, Go, Rust…) takes
+`dist/canon-kernel.js`: running it leaves one global, `CanonKernel`, with the same exports (ES2020 syntax).
+
+```js
+// after evaluating the whole of canon-kernel.js:
+var s = CanonKernel.reduce(CanonKernel.createWorld(def), entries);
+JSON.stringify(CanonKernel.query.fact(s, 'manifest', 'holder'));
+```
+
+To build it yourself: `npm install && npm run build`.
 
 ## Concepts
 
@@ -206,7 +220,7 @@ let ledger = [
 ];
 
 let s = reduce(world, ledger);
-query.fact(s, 'manifest', 'holder');                       // { known: true, value: 'mara', since: 1440, event: 'theft' }
+query.fact(s, 'manifest', 'holder');                       // { known: true, value: 'mara', since: 1440, entry: 2, event: 'theft' }
 query.recall(s, { about: ['manifest'], viewer: 'harl' });  // [] — Harl does not know
 
 // day 4: Harl is told, and means to do something about it tomorrow
@@ -217,7 +231,7 @@ ledger = [...ledger,
 s = reduce(world, ledger);
 query.recall(s, { about: ['manifest'], viewer: 'harl' });  // [ the theft ]
 query.due(s, { target: 'mara', at: 7000 });                // [] — not yet
-query.due(s, { target: 'mara', at: 7300 });                // [ { holder: 'harl', ... } ] — stage it, then:
+query.due(s, { target: 'mara', at: 7300 });                // [ { id: 'g4', holder: 'harl', ... } ] — stage it, then:
 ledger.push({ type: 'grudge', at: 7300, holder: 'harl', target: 'mara', over: true });
 ```
 
@@ -253,6 +267,7 @@ Every request carries the whole ledger: the command keeps no state between calls
   `recall` brings effects and can be asked by event id; fact answers carry `entry` and `until`, and a `facts` entry
   without a `note` no longer shows the placeholder "Facts"; contradictions in free text are reported on the model's
   judgement (`exact`).
+- Part of the contract tests: the plain script answers the golden request in a context with no host objects at all.
 - The wording of the prompt `read.prepare` builds may improve in any version; the shape of `Step` and of what
   `read.accept` returns is part of the contract.
 

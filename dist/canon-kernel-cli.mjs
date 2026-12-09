@@ -29874,7 +29874,17 @@ var K = new Uint32Array([
   3329325298
 ]);
 function utf8(str) {
-  return new TextEncoder().encode(str);
+  const out2 = [];
+  for (let i = 0; i < str.length; i++) {
+    let c = str.charCodeAt(i);
+    if (c >= 55296 && c <= 56319 && i + 1 < str.length && (str.charCodeAt(i + 1) & 64512) === 56320) c = 65536 + (c - 55296 << 10) + (str.charCodeAt(++i) - 56320);
+    else if (c >= 55296 && c <= 57343) c = 65533;
+    if (c < 128) out2.push(c);
+    else if (c < 2048) out2.push(192 | c >> 6, 128 | c & 63);
+    else if (c < 65536) out2.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63);
+    else out2.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63);
+  }
+  return Uint8Array.from(out2);
 }
 function sha256(input) {
   const msg = utf8(input);
@@ -31055,7 +31065,7 @@ var WorldIndex = class _WorldIndex {
 };
 
 // src/core/kernel.ts
-var API_VERSION = "0.2.0";
+var API_VERSION = "0.2.1";
 var bad = (m) => {
   throw new EngineError("invalid_input", m);
 };

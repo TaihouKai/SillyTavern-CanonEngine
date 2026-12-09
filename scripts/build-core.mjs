@@ -25,3 +25,17 @@ await build({
   banner: { js: '/* Canon Engine kernel and reasoning (built). Source: src/core/api.ts. Do not edit by hand. */' },
 });
 console.log('built dist/canon-kernel.mjs');
+// The same as a plain script for an engine that runs no modules (V8 or QuickJS embedded in another language): it
+// leaves one global, CanonKernel. Committed as well.
+await build({
+  entryPoints: ['src/core/api.ts'],
+  bundle: true,
+  format: 'iife',
+  globalName: 'CanonKernel',
+  target: 'es2020',
+  platform: 'neutral',
+  outfile: 'dist/canon-kernel.js',
+  legalComments: 'none',
+  banner: { js: '/* Canon Engine kernel and reasoning (built, plain script: global CanonKernel). Source: src/core/api.ts. Do not edit by hand. */' },
+});
+console.log('built dist/canon-kernel.js');

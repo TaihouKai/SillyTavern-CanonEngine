@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.57.2 — 2026-12-10
+
+The general engine for embedded JavaScript engines (interface `0.2.1`; nothing changes in the SillyTavern extension or in Canon Engine Play).
+
+- The kernel no longer needs `TextEncoder`: it uses nothing but the language itself, so it runs in a bare V8 or QuickJS embedded in another language.
+- `dist/canon-kernel.js`: the same interface as a plain script (one global, `CanonKernel`) for engines that run no modules.
+- The "from zero" example in the documentation shows the answers as they are now.
+
 ## 1.57.1 — 2026-12-10
 
 The general engine's interface goes to `0.2.0` (docs/ENGINE_API.md), after a first host written from the documentation alone. Nothing changes in the SillyTavern extension or in Canon Engine Play.
