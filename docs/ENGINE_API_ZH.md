@@ -80,7 +80,7 @@ createWorld({
 
 ### 条目
 
-每条都有 `type` 和 `at`（一个刻度，或表示一段时间的 `{ from, to }`）。
+每条都有 `type` 和 `at`（一个刻度，或表示一段时间的 `{ from, to }`）。任何条目都可以带 `quote`（它依据的原句，`read` 读出的条目都带着）：账本不使用它，只是跟着条目一起由你保存。
 
 | type | 字段 | 含义 |
 |---|---|---|
@@ -119,7 +119,7 @@ createWorld({
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` 或 `null` |
 | `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | 事件，最相关的在前，每条带 `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
 | `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`，每笔仇一项 |
-| `consequences(s, { by?, to?, at? })` | 还在等着发生的后果（仇怨也在内）：`{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`，最早的在前。`by`：某人要做的；`to`：落到其中任何一个头上的（一个 id 或一组）。已了结的、过了 `lapses` 的、要做的人全都死了的（`alive` 为 `false`）不在其中。`unaware`：`by` 里此刻没有理由知道某个起因事件的人——人不会为不知道的事行动，这一项不为空就说明这条后果还不成立 |
+| `consequences(s, { by?, to?, at? })` | 还在等着发生的后果（仇怨也在内）：`{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`，最早的在前。`by`：其中任何一个人要做的；`to`：落到其中任何一个头上的。两者都可以是一个 id 或一组 id。已了结的、过了 `lapses` 的、要做的人全都死了的（`alive` 为 `false`）不在其中。`unaware`：`by` 里此刻没有理由知道某个起因事件的人——人不会为不知道的事行动，这一项不为空就说明这条后果还不成立 |
 | `due(s, { by?, to?, at? })` | `consequences` 里时候已到的（`comes` ≤ 所问时刻） |
 | `knowsOf(s, who, event, at?)` | 这个人（在所问时刻）有没有理由知道这件事：公开的、他自己做的、或被告知的 |
 | `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`，每件知道的事一项 |
@@ -138,35 +138,60 @@ createWorld({
 ### `read`
 
 ```ts
-const step = read.prepare(state, { text, idPrefix?, tick?, by?, kind?, language? });
-// step.messages：发给对话模型的 [{ role, content }]；step.schema：答案的 JSON Schema；step.maxTokens：建议的上限
+const step = read.prepare(state, { text, at?, idPrefix?, tick?, by?, kind?, language? });
+// step.messages：发给对话模型的 [{ role, content }]；step.schema：答案的 JSON Schema；step.maxTokens：答案本身需要的上限
 const answer = await yourModel(step.messages);          // 字符串
-const result = read.accept(state, step, answer);
-if (result.ok) ledger.push(...result.entries);           // 另有 result.contradictions、result.notes
+const result = read.accept(state, step, answer, { cut }); // cut：服务商说这次是到了上限才停的（可不传）
+if (result.ok) ledger.push(...result.entries);           // 另有 result.at、result.contradictions、result.notes
 else retryWith(result.retry);                            // 再试一次要发的消息；result.problems 说明原因
 ```
 
 - `idPrefix`：读出的事件 id 的前缀，每段文字用一个不重复的（比如消息 id）。
-- `tick`：一刻是什么，用文字说（「一分钟」），模型据此数时间。
+- **时间由谁定**：
+  - 你自己记时间（按秒、按回合）：传 `at`，即这段文字所在的时刻（不早于时钟）。所有条目都记在这个时刻，模型不被问「过了多久」，文字里提到的任何时间都不会推动时钟。
+  - 不传 `at`：由模型说这段文字把时钟推到了哪里（「两天后」）。只是被提到的时间（明天的打算、期限、回忆）不算时间流逝。`tick` 是一刻是什么，用文字说（「一分钟」），模型据此数时间。
+  - 两种情况下，`result.at` 都是这些条目所在的时刻。
+- **只收文字里写到的人**：做事的人、受影响的人、知情的人、得知某事的人、记仇的双方、事实被改的那个实体，必须是这段文字写到的。算作写到的有：
+  - 账上的名字或别名出现在原文里；
+  - 说这段话的人（`by`）；
+  - 模型在答案的 `mentions` 里指出了原文中指这个人的词（代词、称谓、描述），且这个词确实在原文里；
+  - 这段文字新带进来的人（名字或引文在原文里）。
+
+  其余的人从条目里去掉，并写进 `notes`（「… is not spoken of in the text」）。事件的地点和事实的新值不做这项检查。代词指的是谁，仍然是模型说的，代码只能确认那个词在原文里。
+- **每个条目带着原句**：`result.entries` 里读出来的条目都有 `quote`（事件、仇怨、得知、知情、了结的后果、新实体、称呼）。可以原样写进账本。
+- **读出的条目类型**：`time`、`entity`、`event`、`name`、`grudge`、`learn`（某人得知了账上的一件事）、`knows`（某人知道了关于另一个人或东西的、不是事件的一件事：秘密、身份、藏在哪里）、`consequence`（了结一条在等的后果）。已经知道那件事的人不会再得到 `learn`，账上已有的知情不会重复。
 - `contradictions`：`{ quote, entity, predicate, claimed, actual, exact, since, entry, event? | note? }[]`。条目照样给出；这段文字是保留、改掉还是去问作者，由你决定。
   - 布尔、数字、实体、有固定取值（`allowed_values`）的文字：代码直接比，不一样就报，`exact: true`。
   - 自由文字（`string` 且没有 `allowed_values`）：两句话写法不同不等于矛盾（「水里有毒」和「井被人下了毒」是一回事），代码分不出来，所以由读这段文字的模型判断两者能不能同时为真，它说不能才报，`exact: false`。想要代码级的确定，就给这个谓词列出 `allowed_values`。
   - 只报账面上已有值的事实；这段文字自己改掉的不算矛盾。
-- `accept` 从不轻信模型：引文必须在原文里，id 必须存在，值必须符合谓词类型。不合格的会被去掉，并且每一样都列在 `notes` 里（不存在的人、不存在的起因事件、不在原文里的引文和说法、类型不对的值）。
-- `by` 写了不存在的实体时，`read.prepare` 抛出 `invalid_input`。
+- `accept` 从不轻信模型：引文必须在原文里，id 必须存在，值必须符合谓词类型。不合格的会被去掉，并且每一样都列在 `notes` 里（不存在的人、原文没写到的人、不存在的起因事件、不在原文里的引文和说法、类型不对的值）。
+- `by` 写了不存在的实体，或 `at` 早于时钟、不是整数时，`read.prepare` 抛出 `invalid_input`。
+- 请求里的人物表带着每个实体的 `description`：文字用身份称呼某人（「那个洗衣妇」）时，模型靠它认出是账上的谁，而不是当成新人物。
+
+#### 答案被截断
+
+`read` 和 `foresee` 一样。`step.maxTokens` 是答案本身需要的量；会先思考再回答的模型，思考也算在上限里，要在这之上另加。
+
+- 答案是空的，或者 JSON 没有写完：`accept` 返回 `{ ok: false, cut: true, problems, retry }`。这时 `retry` 就是原来的请求，应该调大上限后重发，而不是把残缺的答案发回去让模型改。
+- 服务商明确说了是到上限才停的（OpenAI 兼容接口的 `finish_reason: "length"`，Anthropic 的 `stop_reason: "max_tokens"`），把 `{ cut: true }` 作为第四个参数传给 `accept`，结果相同。
+- 被截断的答案绝不会被当成「什么都没有」：`ok: true` 且条目为空，只在模型完整地回答了「没有」时出现。
 
 ### `foresee`：一件事会引出什么
 
 ```ts
-const step = foresee.prepare(state, { events?, tick?, idPrefix?, limit?, guidance?, language? });
-const result = foresee.accept(state, step, await yourModel(step.messages));
-if (result.ok) ledger.push(...result.entries);           // consequence 条目；另有 result.notes
+const step = foresee.prepare(state, { events?, background?, guidance?, tick?, idPrefix?, limit?, language? });
+const result = foresee.accept(state, step, await yourModel(step.messages), { cut });
+if (result.ok) ledger.push(...result.entries);           // consequence 条目（以及它们带进来的 entity 条目）；另有 result.notes
 ```
 
-- `events`：从哪些事件想起（id；默认最近五件）。请求里带着每件事的经过、谁做的、**谁知道**，以及它们的起因和已经在等的后果。
-- 模型给出：会发生什么、因为哪件事、谁去做（或没人做）、落到谁头上、多久以后、多久以后就不会再发生、是否带敌意。
-- `accept` 的检查：起因必须是账上的事件；人必须是账上的人；**去做的人必须有理由知道每一件起因**（不知道的整条去掉——该先发生的是「有人告诉他」那一条，由知情的人去做）；已经在等的不重复；超过 `limit`（默认 5）的去掉。去掉的每一条都在 `notes` 里写明原因。
+- `events`：从哪些事件想起（id；默认最近五件）。请求里带着每件事的经过、谁做的、**谁知道**，以及它们的起因和已经在等的后果，还有每个实体的 `description`。
+- `background`：你对这个世界的说明，账本里没有的那部分：设定、规矩、谁管什么、出了这种事通常会怎样。整份给或只给相关的部分都行，原样交给模型，不截断。没有它，模型只能凭账本推，后果会很泛；这个世界特有的后果要靠它。
 - `guidance`：你对「想要什么样的后果」的说明（题材、分寸、别碰什么）。
+- 模型给出：会发生什么、因为哪件事、谁去做（或没人做）、落到谁头上、多久以后、多久以后就不会再发生、是否带敌意。
+- **账上还没有的人**：后果可以由一个账上还没有的人或组织去做，或者落到他们头上（行会、巡回法官、被请来的大夫）。`result.entries` 里，这个人的 `entity` 条目排在用到他的那条后果前面，照顺序写进账本即可；没被任何一条留下的后果用到的新人物不会给出。同名的人不会建第二次。
+  - 新来的人只知道人人都知道的事：起因里有不公开的事件时，他不能是去做的人，这一条会被去掉并写明原因。该先发生的是「知情的人去告诉他」，那一条里他在 `to`。
+- `accept` 的检查：起因必须是账上的事件；人必须是账上的人或答案里新带进来的人；**去做的人必须有理由知道每一件起因**（不知道的整条去掉——该先发生的是「有人告诉他」那一条，由知情的人去做）；已经在等的不重复；超过 `limit`（默认 5）的去掉。去掉的每一条都在 `notes` 里写明原因。
+- 答案被截断时见上面「答案被截断」。
 - 之后的事由 `read` 接上：`read.prepare` 的请求里带着在等的后果，文字里写到某条后果发生了（或再也不可能了），`read.accept` 就给出了结它的条目，并把它的起因接到发生的那个事件的 `causes` 上。
 
 一个回合的常见用法：`read` 读完这回合的文字 → 对新事件调一次 `foresee` → 下回合开场前问 `due`。
@@ -221,7 +246,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-答案是一行 JSON：`{ "api": "0.3.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`）、`foresee.prepare`（`args: [input]`）和 `foresee.accept`（`args: [step, answer]`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
+答案是一行 JSON：`{ "api": "0.4.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`，或 `[step, answer, { "cut": true }]`）、`foresee.prepare`（`args: [input]`）和 `foresee.accept`（参数同 `read.accept`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
 
 ## 稳定性
 
@@ -229,6 +254,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
 - 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。
+- `0.4.0`（不兼容 `0.3`）：`read` 可以由宿主定时间（`at`），只收文字里写到的人（`mentions`），条目带原句（`quote`），能读出 `knows`，结果多了 `at`；`foresee` 有了 `background`，可以带进账上还没有的人；被截断的答案明确报 `cut`；`consequences` / `due` 的 `by` 可以是一组 id。不兼容之处：原文没写到的人现在会被 `read.accept` 去掉；`read` 请求里的人物表多了一栏描述。
 - `0.3.0`（不兼容 `0.2`）：新增通用的「后果」（`consequence` 条目、`query.consequences`、`query.knowsOf`、`foresee` 步骤，`read` 会了结写到的后果）；`query.due` 改为回答所有到时候的后果，筛选条件从 `target` 改成 `by` / `to`，答案的形状随之改变。
 - `0.2.0`（不兼容 `0.1`）：同一对人可以有多笔仇怨、多件知情（原先后一条盖掉前一条），视图多了 `id`；查询里写错 id 报错（原先返回空）；`recall` 带出后果并可按事件 id 问；事实的答案带 `entry` 和 `until`，没写 `note` 的 `facts` 条目不再显示占位的 "Facts"；自由文字的矛盾由模型判断后报告（`exact`）。
 - `read.prepare` 组出的提示词措辞可能在任何版本里改进；`Step` 的形状和 `read.accept` 返回值的形状属于契约。

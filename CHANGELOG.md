@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.59.0 — 2026-12-10
+
+The general engine, after a host's second round with `read` and `foresee` (interface `0.4.0`, docs/ENGINE_API.md; nothing changes in the SillyTavern extension or in Canon Engine Play).
+
+- **A host that keeps its own time.** `read` takes `at`, the story time of the text: every entry is then, and no time the text speaks of moves the clock. Without it, a time that is only spoken of (a plan, a term) no longer counts as time passing.
+- **Only those the text speaks of.** `read.accept` leaves out anyone the text does not name or point at (the model gives the words that mean them: a pronoun, a title), and says so in the notes. A newcomer needs its name or quote in the text.
+- **Entries carry their words.** Every entry read from a text has `quote`; the ledger takes it as it is.
+- **`read` gives `knows` entries**: what someone comes to know about someone that is not an event.
+- **An answer that was cut off says so** (`cut`), for `read` and `foresee`: an empty answer or unfinished JSON is never taken for "nothing", and the retry is the same request. `foresee` asks for 4096 tokens instead of 2048.
+- **`foresee` takes the world's background**, and each entity's description goes into the requests of `read` and `foresee`.
+- **`foresee` may bring in someone the ledger does not have** (a guild, a judge sent for), who knows only what everyone knows.
+- `by` of `query.consequences` / `query.due` takes several ids; naming an entity by a list or a number says so.
+
 ## 1.58.0 — 2026-12-10
 
 The general engine learns what comes of what happened (interface `0.3.0`, docs/ENGINE_API.md; nothing changes in the SillyTavern extension or in Canon Engine Play).

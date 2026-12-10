@@ -21504,7 +21504,7 @@ function validate93(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate93.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema136 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:foresee", "title": "foresee (kernel reasoning): what will come of events", "type": "object", "required": ["consequences"], "properties": { "consequences": { "type": "array", "items": { "type": "object", "required": ["what"], "properties": { "what": { "type": "string" }, "because": { "type": "array", "items": { "type": "string" } }, "by": { "type": "array", "items": { "type": "string" } }, "to": { "type": "array", "items": { "type": "string" } }, "comes_in": { "type": ["number", "null"] }, "lapses_in": { "type": ["number", "null"] }, "hostile": { "type": "boolean" } } } } } };
+var schema136 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:foresee", "title": "foresee (kernel reasoning): what will come of events", "type": "object", "required": ["consequences"], "properties": { "consequences": { "type": "array", "items": { "type": "object", "required": ["what"], "properties": { "what": { "type": "string" }, "because": { "type": "array", "items": { "type": "string" } }, "by": { "type": "array", "items": { "type": "string" } }, "to": { "type": "array", "items": { "type": "string" } }, "comes_in": { "type": ["number", "null"] }, "lapses_in": { "type": ["number", "null"] }, "hostile": { "type": "boolean" } } } }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" } } } } } };
 function validate94(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -21683,19 +21683,108 @@ function validate94(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
+    if (data.new_entities !== void 0) {
+      let data12 = data.new_entities;
+      if (Array.isArray(data12)) {
+        const len4 = data12.length;
+        for (let i4 = 0; i4 < len4; i4++) {
+          let data13 = data12[i4];
+          if (data13 && typeof data13 == "object" && !Array.isArray(data13)) {
+            if (data13.ref === void 0) {
+              const err14 = { instancePath: instancePath + "/new_entities/" + i4, schemaPath: "#/properties/new_entities/items/required", keyword: "required", params: { missingProperty: "ref" }, message: "must have required property 'ref'" };
+              if (vErrors === null) {
+                vErrors = [err14];
+              } else {
+                vErrors.push(err14);
+              }
+              errors++;
+            }
+            if (data13.name === void 0) {
+              const err15 = { instancePath: instancePath + "/new_entities/" + i4, schemaPath: "#/properties/new_entities/items/required", keyword: "required", params: { missingProperty: "name" }, message: "must have required property 'name'" };
+              if (vErrors === null) {
+                vErrors = [err15];
+              } else {
+                vErrors.push(err15);
+              }
+              errors++;
+            }
+            if (data13.ref !== void 0) {
+              if (typeof data13.ref !== "string") {
+                const err16 = { instancePath: instancePath + "/new_entities/" + i4 + "/ref", schemaPath: "#/properties/new_entities/items/properties/ref/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err16];
+                } else {
+                  vErrors.push(err16);
+                }
+                errors++;
+              }
+            }
+            if (data13.name !== void 0) {
+              if (typeof data13.name !== "string") {
+                const err17 = { instancePath: instancePath + "/new_entities/" + i4 + "/name", schemaPath: "#/properties/new_entities/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err17];
+                } else {
+                  vErrors.push(err17);
+                }
+                errors++;
+              }
+            }
+            if (data13.kind !== void 0) {
+              if (typeof data13.kind !== "string") {
+                const err18 = { instancePath: instancePath + "/new_entities/" + i4 + "/kind", schemaPath: "#/properties/new_entities/items/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err18];
+                } else {
+                  vErrors.push(err18);
+                }
+                errors++;
+              }
+            }
+            if (data13.description !== void 0) {
+              if (typeof data13.description !== "string") {
+                const err19 = { instancePath: instancePath + "/new_entities/" + i4 + "/description", schemaPath: "#/properties/new_entities/items/properties/description/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err19];
+                } else {
+                  vErrors.push(err19);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err20 = { instancePath: instancePath + "/new_entities/" + i4, schemaPath: "#/properties/new_entities/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err20];
+            } else {
+              vErrors.push(err20);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err21 = { instancePath: instancePath + "/new_entities", schemaPath: "#/properties/new_entities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err21];
+        } else {
+          vErrors.push(err21);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err14 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err22 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err14];
+      vErrors = [err22];
     } else {
-      vErrors.push(err14);
+      vErrors.push(err22);
     }
     errors++;
   }
   validate94.errors = vErrors;
   return errors === 0;
 }
-validate94.evaluated = { "props": { "consequences": true }, "dynamicProps": false, "dynamicItems": false };
+validate94.evaluated = { "props": { "consequences": true, "new_entities": true }, "dynamicProps": false, "dynamicItems": false };
 var impact = validate95;
 var schema137 = { "type": "object", "properties": { "changed": { "type": "array", "items": { "type": "object", "properties": { "entity_id": { "type": "string", "minLength": 1, "maxLength": 200 }, "predicate": { "type": "string", "minLength": 1, "maxLength": 200 } }, "required": ["entity_id", "predicate"], "additionalProperties": false }, "maxItems": 200 }, "affected_anchors": { "type": "array", "items": { "type": "string" }, "maxItems": 200 }, "affected_steps": { "type": "array", "items": { "type": "string" }, "maxItems": 200 }, "scope": { "enum": ["local", "global", "unknown"] }, "severity": { "enum": ["none", "minor", "major"] }, "replan": { "type": "boolean" }, "explanation": { "type": "string" } }, "required": ["changed", "affected_anchors", "affected_steps", "scope", "severity", "replan", "explanation"], "additionalProperties": false, "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:task:impact", "title": "Canon Engine task output: impact" };
 function validate95(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
@@ -28022,7 +28111,7 @@ function validate101(data, { instancePath = "", parentData, parentDataProperty, 
   return errors === 0;
 }
 validate101.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var schema144 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "type": ["string", "integer", "null"] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } }, "settled": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "event": { "type": ["string", "null"] }, "quote": { "type": "string" } } } } } };
+var schema144 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "type": ["string", "integer", "null"] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } }, "settled": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "event": { "type": ["string", "null"] }, "quote": { "type": "string" } } } }, "mentions": { "type": "array", "items": { "type": "object", "required": ["entity", "words"], "properties": { "entity": { "type": "string" }, "words": { "type": "string" } } } }, "knows": { "type": "array", "items": { "type": "object", "required": ["knower", "subject"], "properties": { "knower": { "type": "string" }, "subject": { "type": "string" }, "about": { "type": "string" }, "events": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" } } } } } };
 function validate102(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -28883,19 +28972,200 @@ function validate102(data, { instancePath = "", parentData, parentDataProperty, 
         errors++;
       }
     }
+    if (data.mentions !== void 0) {
+      let data59 = data.mentions;
+      if (Array.isArray(data59)) {
+        const len14 = data59.length;
+        for (let i14 = 0; i14 < len14; i14++) {
+          let data60 = data59[i14];
+          if (data60 && typeof data60 == "object" && !Array.isArray(data60)) {
+            if (data60.entity === void 0) {
+              const err74 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
+              if (vErrors === null) {
+                vErrors = [err74];
+              } else {
+                vErrors.push(err74);
+              }
+              errors++;
+            }
+            if (data60.words === void 0) {
+              const err75 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "words" }, message: "must have required property 'words'" };
+              if (vErrors === null) {
+                vErrors = [err75];
+              } else {
+                vErrors.push(err75);
+              }
+              errors++;
+            }
+            if (data60.entity !== void 0) {
+              if (typeof data60.entity !== "string") {
+                const err76 = { instancePath: instancePath + "/mentions/" + i14 + "/entity", schemaPath: "#/properties/mentions/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err76];
+                } else {
+                  vErrors.push(err76);
+                }
+                errors++;
+              }
+            }
+            if (data60.words !== void 0) {
+              if (typeof data60.words !== "string") {
+                const err77 = { instancePath: instancePath + "/mentions/" + i14 + "/words", schemaPath: "#/properties/mentions/items/properties/words/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err77];
+                } else {
+                  vErrors.push(err77);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err78 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err78];
+            } else {
+              vErrors.push(err78);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err79 = { instancePath: instancePath + "/mentions", schemaPath: "#/properties/mentions/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err79];
+        } else {
+          vErrors.push(err79);
+        }
+        errors++;
+      }
+    }
+    if (data.knows !== void 0) {
+      let data63 = data.knows;
+      if (Array.isArray(data63)) {
+        const len15 = data63.length;
+        for (let i15 = 0; i15 < len15; i15++) {
+          let data64 = data63[i15];
+          if (data64 && typeof data64 == "object" && !Array.isArray(data64)) {
+            if (data64.knower === void 0) {
+              const err80 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "knower" }, message: "must have required property 'knower'" };
+              if (vErrors === null) {
+                vErrors = [err80];
+              } else {
+                vErrors.push(err80);
+              }
+              errors++;
+            }
+            if (data64.subject === void 0) {
+              const err81 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "subject" }, message: "must have required property 'subject'" };
+              if (vErrors === null) {
+                vErrors = [err81];
+              } else {
+                vErrors.push(err81);
+              }
+              errors++;
+            }
+            if (data64.knower !== void 0) {
+              if (typeof data64.knower !== "string") {
+                const err82 = { instancePath: instancePath + "/knows/" + i15 + "/knower", schemaPath: "#/properties/knows/items/properties/knower/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err82];
+                } else {
+                  vErrors.push(err82);
+                }
+                errors++;
+              }
+            }
+            if (data64.subject !== void 0) {
+              if (typeof data64.subject !== "string") {
+                const err83 = { instancePath: instancePath + "/knows/" + i15 + "/subject", schemaPath: "#/properties/knows/items/properties/subject/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err83];
+                } else {
+                  vErrors.push(err83);
+                }
+                errors++;
+              }
+            }
+            if (data64.about !== void 0) {
+              if (typeof data64.about !== "string") {
+                const err84 = { instancePath: instancePath + "/knows/" + i15 + "/about", schemaPath: "#/properties/knows/items/properties/about/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err84];
+                } else {
+                  vErrors.push(err84);
+                }
+                errors++;
+              }
+            }
+            if (data64.events !== void 0) {
+              let data68 = data64.events;
+              if (Array.isArray(data68)) {
+                const len16 = data68.length;
+                for (let i16 = 0; i16 < len16; i16++) {
+                  if (typeof data68[i16] !== "string") {
+                    const err85 = { instancePath: instancePath + "/knows/" + i15 + "/events/" + i16, schemaPath: "#/properties/knows/items/properties/events/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err85];
+                    } else {
+                      vErrors.push(err85);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err86 = { instancePath: instancePath + "/knows/" + i15 + "/events", schemaPath: "#/properties/knows/items/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err86];
+                } else {
+                  vErrors.push(err86);
+                }
+                errors++;
+              }
+            }
+            if (data64.quote !== void 0) {
+              if (typeof data64.quote !== "string") {
+                const err87 = { instancePath: instancePath + "/knows/" + i15 + "/quote", schemaPath: "#/properties/knows/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err87];
+                } else {
+                  vErrors.push(err87);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err88 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err88];
+            } else {
+              vErrors.push(err88);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err89 = { instancePath: instancePath + "/knows", schemaPath: "#/properties/knows/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err89];
+        } else {
+          vErrors.push(err89);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err74 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err90 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err74];
+      vErrors = [err90];
     } else {
-      vErrors.push(err74);
+      vErrors.push(err90);
     }
     errors++;
   }
   validate102.errors = vErrors;
   return errors === 0;
 }
-validate102.evaluated = { "props": { "now": true, "new_entities": true, "events": true, "names": true, "grudges": true, "learned": true, "claims": true, "settled": true }, "dynamicProps": false, "dynamicItems": false };
+validate102.evaluated = { "props": { "now": true, "new_entities": true, "events": true, "names": true, "grudges": true, "learned": true, "claims": true, "settled": true, "mentions": true, "knows": true }, "dynamicProps": false, "dynamicItems": false };
 var relate = validate103;
 var schema145 = { "type": "object", "properties": { "pairs": { "type": "array", "maxItems": 60, "items": { "type": "object", "properties": { "n": { "type": "integer" }, "changed": { "type": "boolean" }, "bond": { "type": "string", "maxLength": 400 }, "views": { "type": "array", "maxItems": 2, "items": { "type": "object", "properties": { "who": { "type": "string", "maxLength": 120 }, "address": { "type": "array", "items": { "type": "object", "properties": { "term": { "type": "string", "maxLength": 60 }, "use": { "enum": ["always", "usually", "sometimes", "dropped"] }, "when": { "type": "string", "maxLength": 200 } }, "required": ["term", "use"], "additionalProperties": false } }, "sees": { "type": "string", "maxLength": 600 } }, "required": ["who"], "additionalProperties": false } }, "together": { "type": "string", "maxLength": 600 }, "ended": { "type": "boolean" } }, "required": ["n", "changed"], "additionalProperties": false } } }, "required": ["pairs"], "additionalProperties": false, "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:task:relate", "title": "Canon Engine task output: relate" };
 function validate103(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
@@ -38791,7 +39061,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.58.0";
+var ENGINE_RELEASE = "1.59.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;

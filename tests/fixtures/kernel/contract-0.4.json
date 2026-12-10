@@ -1,5 +1,5 @@
 {
- "about": "Golden request and answer of the kernel command line for API 0.1: a change of this answer is a breaking change of the public interface.",
+ "about": "Golden request and answer of the kernel command line for API 0.4: a change of this answer is a breaking change of the public interface.",
  "request": {
   "world": {
    "predicates": [
@@ -364,11 +364,23 @@
      "wen",
      "theft"
     ]
+   },
+   {
+    "op": "due",
+    "args": [
+     {
+      "by": [
+       "wen",
+       "mara"
+      ],
+      "at": 6000
+     }
+    ]
    }
   ]
  },
  "answer": {
-  "api": "0.3.0",
+  "api": "0.4.0",
   "ok": true,
   "now": 6000,
   "answers": [
@@ -809,7 +821,28 @@
    ],
    [],
    true,
-   false
+   false,
+   [
+    {
+     "id": "c13",
+     "kind": "consequence",
+     "what": "Wen comes to his senses and tells the harbour what he saw",
+     "by": [
+      "wen"
+     ],
+     "to": [
+      "harl"
+     ],
+     "because": [
+      "daze",
+      "search"
+     ],
+     "since": 5990,
+     "comes": 5995,
+     "hostile": false,
+     "unaware": []
+    }
+   ]
   ]
  }
 }

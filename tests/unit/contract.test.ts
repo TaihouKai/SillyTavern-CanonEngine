@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import * as api from '../../src/core/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.3.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.4.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -24,7 +24,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.query).sort()).toEqual(['consequences', 'due', 'entity', 'event', 'fact', 'grudges', 'history', 'knowledge', 'knowsOf', 'now', 'recall', 'who']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
-    expect(api.API_VERSION).toMatch(/^0[.]3[.]\d+$/);   // the fixture is contract-0.3: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]4[.]\d+$/);   // the fixture is contract-0.4: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT3 a request that cannot be answered says why, as JSON, with a failing exit code', () => {
@@ -47,7 +47,7 @@ describe('the kernel runs in a bare engine', () => {
     expect(runInContext('typeof TextEncoder + typeof console + typeof process + typeof setTimeout', ctx)).toBe('undefined'.repeat(4));
     runInContext(readFileSync(join(ROOT, 'dist/canon-kernel.js'), 'utf8'), ctx);
     const out = runInContext(`(function (req) { var K = CanonKernel, s = K.reduce(K.createWorld(req.world), req.entries);
-      var step = K.read.prepare(s, { text: 'Old Wen sat down.', idPrefix: 'm' });
+      var step = K.read.prepare(s, { text: 'Old Wen sat down on 石头.', idPrefix: 'm' });
       var r = K.read.accept(s, step, JSON.stringify({ events: [{ title: 'Wen sits', quote: 'Old Wen sat down', actors: ['wen'] }], new_entities: [{ ref: 'n1', name: '石头', kind: 'object' }] }));
       return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { return K.query[q.op].apply(null, [s].concat(q.args)); }), read: r.ok && r.entries.length });
     })(${JSON.stringify(golden.request)})`, ctx);

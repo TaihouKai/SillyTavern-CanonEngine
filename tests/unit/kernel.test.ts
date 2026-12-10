@@ -293,4 +293,15 @@ describe('kernel: consequences', () => {
     no(() => s0([{ type: 'consequence', at: 300, what: 'x', because: ['e77'] }]), /"e77" in because is not an earlier event/);
     no(() => s0([{ type: 'consequence', at: 300, what: 'x', comes: 500, lapses: 400 }]), /"lapses" is a whole number of ticks after "comes"/);
   });
+
+  it('K23 what is asked by several doers at once; a question that names an entity by something else than its id says so', () => {
+    const s = s0([{ type: 'consequence', at: 240, id: 'tell', what: 'Bela tells the market', because: ['poison'], by: ['bela'], quote: 'she would tell them all' }]);
+    expect(query.consequences(s, { by: ['bela', 'kol'] }).map((c) => c.id)).toEqual(['tell']);
+    expect(query.consequences(s, { by: ['kol'] })).toEqual([]);
+    expect(query.due(s, { by: ['bela'], to: undefined }).map((c) => c.id)).toEqual(['tell']);
+    no(() => query.consequences(s, { by: ['bela', 'ghost'] }), /consequences \(by\): unknown entity "ghost"/);
+    no(() => query.grudges(s, { holder: ['bela'] as never }), /grudges \(holder\): an entity is named by its id \(a text\), not by a list/);
+    no(() => query.fact(s, 7 as never, 'alive'), /fact: an entity is named by its id \(a text\), not by a number/);
+    no(() => s0([{ type: 'time', at: 300, quote: 5 as never }]), /"quote" is a text/);
+  });
 });

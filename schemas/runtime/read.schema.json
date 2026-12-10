@@ -252,6 +252,54 @@
           }
         }
       }
+    },
+    "mentions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "entity",
+          "words"
+        ],
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "knows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "knower",
+          "subject"
+        ],
+        "properties": {
+          "knower": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

@@ -19,7 +19,7 @@ describe('reasoning: read', () => {
     expect(step.task).toBe('read');
     expect(step.messages.map((m) => m.role)).toEqual(['system', 'user']);
     const body = JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{')));
-    expect(body.entities).toContain('anna | Anna |  | person');
+    expect(body.entities).toContain('anna | Anna |  | person | ');
     expect(body.state).toContain('ledger: holder="anna"');
     expect(body.recent_events).toEqual(['loan | 10 | Kol lends Anna the ledger']);
     expect(body.now).toBe(10);
@@ -126,6 +126,109 @@ describe('reasoning: read, what a stranger host ran into', () => {
   });
 });
 
+// RD10–RD14: what a host that keeps its own time and its own cast ran into
+describe('reasoning: read, a host with its own clock and cast', () => {
+  const body = (step: { messages: { content: string }[] }) => JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{')));
+
+  it('RD10 a host that keeps the time says when the text is: every entry is then, whatever the model says of time', () => {
+    const s = reduce(world(), base);
+    const step = read.prepare(s, { text: TEXT, at: 500, idPrefix: 'm1' });
+    expect(body(step).now).toBe(500);
+    expect(step.messages[0].content).toContain('The host keeps the time');
+    expect(step.messages[0].content).not.toContain('NOW_RULE');
+    expect(read.prepare(s, { text: TEXT }).messages[0].content).toContain('is not time passing');
+    const r = read.accept(s, step, answer({ now: 99999, events: [{ title: 'Anna burns the ledger', quote: 'Anna burned the ledger', actors: ['anna'] }],
+      grudges: [{ holder: 'kol', target: 'anna', why: 'the ledger', comes_in: 30, quote: 'You will pay for this' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.at).toBe(500);
+    expect(r.entries.map((e) => [e.type, e.at])).toEqual([['time', 500], ['event', 500], ['grudge', 500]]);
+    expect(r.entries[2]).toMatchObject({ comes: 530 });
+    // at the clock itself: no time entry
+    const same = read.accept(s, read.prepare(s, { text: TEXT, at: 10 }), answer({ now: 4000, events: [] }));
+    expect(same).toMatchObject({ ok: true, at: 10, entries: [] });
+    expect(() => read.prepare(s, { text: TEXT, at: 5 })).toThrow(/"at" is a whole number of ticks, not before the clock \(10\)/);
+    expect(() => read.prepare(s, { text: TEXT, at: 10.5 })).toThrow(/"at" is a whole number/);
+  });
+
+  it('RD11 nobody the text does not speak of takes part in what it establishes', () => {
+    const s = reduce(world(), base);
+    const text = 'She set fire to the ledger and laughed. A boy ran off to fetch the watch.';
+    const step = read.prepare(s, { text, idPrefix: 'm2' });
+    const out = { events: [{ ref: 'v1', title: 'The ledger burns', quote: 'She set fire to the ledger', actors: ['anna'], affected: ['kol', 'ledger'], known_to: ['kol'],
+      changes: [{ entity: 'ledger', predicate: 'condition', op: 'set', value: 'burnt' }, { entity: 'kol', predicate: 'condition', op: 'set', value: 'ruined' }] }],
+      learned: [{ who: ['kol'], event: 'loan', quote: 'laughed' }], grudges: [{ holder: 'kol', target: 'anna', why: 'the ledger', quote: 'laughed' }],
+      new_entities: [{ ref: 'n1', name: 'the watch', kind: 'organization', quote: 'fetch the watch' }, { ref: 'n2', name: 'Ives', kind: 'person', quote: 'A boy' }, { ref: 'n3', name: 'Mara', kind: 'person', quote: 'not there' }] };
+    // without a word of the text for her, Anna is not spoken of either: "She" is nobody until the answer says who
+    const bare = read.accept(s, step, answer(out));
+    if (!bare.ok) throw new Error('not ok');
+    expect(bare.entries.find((e) => e.type === 'event')).toMatchObject({ actors: [], affected: ['ledger'], knownTo: [], changes: [{ entity: 'ledger', predicate: 'condition', set: 'burnt', lasts: 'lasting' }] });
+    expect(bare.entries.filter((e) => e.type === 'learn' || e.type === 'grudge')).toEqual([]);
+    expect(bare.entries.filter((e) => e.type === 'entity').map((e) => e.type === 'entity' && [e.entity.name, e.quote])).toEqual([['the watch', 'the watch'], ['Ives', 'A boy']]);
+    expect(bare.notes).toEqual(['new entity "Mara" left out: neither its name nor its quote is in the text', 'event "The ledger burns", change kol.condition: kol is not spoken of in the text, left out',
+      'event "The ledger burns": anna is not spoken of in the text, left out', 'event "The ledger burns": kol is not spoken of in the text, left out', 'event "The ledger burns": kol is not spoken of in the text, left out',
+      'grudge: kol is not spoken of in the text, left out', 'learning of loan: kol is not spoken of in the text, left out']);
+    // with the words that mean her
+    const told = read.accept(s, step, answer({ ...out, mentions: [{ entity: 'anna', words: 'She' }, { entity: 'kol', words: 'the lender' }] }));
+    if (!told.ok) throw new Error('not ok');
+    expect(told.entries.find((e) => e.type === 'event')).toMatchObject({ actors: ['anna'], affected: ['ledger'] });
+    // the one who says it is spoken of by saying it
+    const said = read.accept(s, read.prepare(s, { text: 'I burned it, the ledger.', by: 'anna', kind: 'speech' }), answer({ events: [{ title: 'Anna burns the ledger', quote: 'I burned it', actors: ['anna'], affected: ['ledger', 'kol'] }] }));
+    expect(said.ok && said.entries[0]).toMatchObject({ actors: ['anna'], affected: ['ledger'] });
+    // a pronoun of one letter
+    const zh = read.accept(s, read.prepare(s, { text: '他把账本烧了。' }), answer({ events: [{ title: 'burnt', quote: '他把账本烧了', actors: ['kol'] }], mentions: [{ entity: 'kol', words: '他' }, { entity: 'anna', words: '她' }] }));
+    expect(zh.ok && zh.entries[0]).toMatchObject({ actors: ['kol'] });
+    // someone who knew of an event already learns nothing
+    const known = read.accept(s, read.prepare(s, { text: 'Kol told Anna again about the loan.' }), answer({ events: [], learned: [{ who: ['anna', 'kol'], event: 'loan', quote: 'told Anna again' }] }));
+    expect(known).toMatchObject({ ok: true, entries: [], notes: [] });
+  });
+
+  it('RD12 every entry carries the words of the text it rests on, and the ledger takes them as they are', () => {
+    const s = reduce(world(), base);
+    const r = read.accept(s, read.prepare(s, { text: TEXT, idPrefix: 'm3' }), answer({ now: 2890, new_entities: [{ ref: 'n1', name: 'Ives', kind: 'person', quote: 'A stranger called Ives' }],
+      events: [{ ref: 'v1', title: 'Anna burns the ledger', quote: 'Anna burned the ledger behind the market', actors: ['anna'], affected: ['ledger'], known_to: ['n1'] }],
+      names: [{ words: 'A stranger', entity: 'n1' }], grudges: [{ holder: 'kol', target: 'anna', why: 'the ledger', quote: 'You will pay for this' }],
+      learned: [{ who: ['kol'], event: 'v1', quote: 'Kol said when he heard' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries.map((e) => [e.type, e.quote])).toEqual([['time', undefined], ['entity', 'Ives'], ['event', 'Anna burned the ledger behind the market'], ['name', 'A stranger'], ['grudge', 'You will pay for this'], ['learn', 'Kol said when he heard']]);
+    expect(query.now(reduce(world(), [...base, ...r.entries]))).toBe(2890);
+  });
+
+  it('RD13 an answer that ended before it was whole is said to be cut, with the same request to send again', () => {
+    const s = reduce(world(), base);
+    const step = read.prepare(s, { text: TEXT });
+    for (const [a, how] of [['', {}], ['  \n', {}], ['{"now": null, "events": [{"title": "Anna burns the led', {}], ['```json\n{"events": [{"title": "a {b}", "quote": "x"}', {}], ['{"events": []}', { cut: true }]] as const) {
+      const r = read.accept(s, step, a, how);
+      expect(r).toMatchObject({ ok: false, cut: true });
+      expect(!r.ok && r.retry).toEqual(step.messages);
+      expect(!r.ok && r.problems[0]).toMatch(/ran out of its limit of tokens/);
+    }
+    const not = read.accept(s, step, 'I cannot do that.');
+    expect(not).toMatchObject({ ok: false, problems: ['it is not JSON'] });
+    expect(!not.ok && not.cut).toBeUndefined();
+    const f = foresee.prepare(s, {});
+    expect(f.maxTokens).toBe(4096);
+    expect(foresee.accept(s, f, '')).toMatchObject({ ok: false, cut: true, retry: f.messages });
+    expect(foresee.accept(s, f, '{"consequences": [{"what": "Kol com')).toMatchObject({ ok: false, cut: true });
+    expect(foresee.accept(s, f, '{"consequences": []}')).toEqual({ ok: true, entries: [], notes: [] });
+  });
+
+  it('RD14 what someone comes to know about someone, that is no event, is a knows entry', () => {
+    const s = reduce(world(), [...base, { type: 'knows', at: 10, knower: 'kol', subject: 'anna', about: 'She cannot read' }]);
+    const text = 'Anna saw the brand on his arm: Kol had been a galley slave. She knew now that he could not read either.';
+    const step = read.prepare(s, { text, idPrefix: 'm4' });
+    expect(body(step).knowledge).toEqual(['kol about anna: She cannot read']);
+    const r = read.accept(s, step, answer({ events: [{ ref: 'v1', title: 'Anna sees the brand', quote: 'Anna saw the brand on his arm', actors: ['anna'], affected: ['kol'] }],
+      knows: [{ knower: 'anna', subject: 'kol', about: 'He was a galley slave', events: ['v1', 'loan', 'e404'], quote: 'Kol had been a galley slave' },
+        { knower: 'kol', subject: 'anna', about: 'she cannot read', quote: 'She knew now' }, { knower: 'anna', subject: 'ledger', about: 'x', quote: 'She knew now' }, { knower: 'anna', subject: 'kol', quote: 'She knew now' },
+        { knower: 'anna', subject: 'kol', about: 'He hides gold', quote: 'not in the text' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries.filter((e) => e.type === 'knows')).toEqual([{ type: 'knows', at: 10, knower: 'anna', subject: 'kol', about: 'He was a galley slave', events: ['m4.1', 'loan'], quote: 'Kol had been a galley slave' }]);
+    expect(r.notes).toEqual(['knowledge of anna about kol: "e404" is no known event, left out', 'knowledge of anna about ledger: ledger is not spoken of in the text, left out',
+      'knowledge of anna about kol: it does not say what is known, left out', 'knowledge of anna about kol left out: its quote is not in the text']);
+    expect(query.knowledge(reduce(world(), [...base, ...r.entries]), { knower: 'anna' })).toMatchObject([{ subject: 'kol', about: 'He was a galley slave', events: ['m4.1', 'loan'] }]);
+  });
+});
+
 // RD9, FS1–FS3: what was expected and a text settles; thinking ahead from events
 describe('reasoning: what comes of what happened', () => {
   const w = () => createWorld({ predicates: [{ id: 'alive', value_type: 'boolean' }],
@@ -143,7 +246,8 @@ describe('reasoning: what comes of what happened', () => {
     const r = read.accept(s, step, answer({ events: [{ ref: 'v1', title: 'Bell falls ill', quote: 'Bell lay shaking', affected: ['bell'] }],
       settled: [{ id: 'sick', event: 'v1', quote: 'Bell lay shaking on the floor' }, { id: 'other', event: null, quote: 'By noon' }] }));
     if (!r.ok) throw new Error('not ok');
-    expect(r.entries).toEqual([{ type: 'event', at: 20, id: 'm5.1', title: 'Bell falls ill', account: 'Bell falls ill', actors: [], affected: ['bell'], places: [], causes: ['drink', 'poison'] }, { type: 'consequence', at: 20, id: 'sick', over: true }]);
+    expect(r.entries).toEqual([{ type: 'event', at: 20, id: 'm5.1', title: 'Bell falls ill', account: 'Bell falls ill', actors: [], affected: ['bell'], places: [], causes: ['drink', 'poison'], quote: 'Bell lay shaking' }, { type: 'consequence', at: 20, id: 'sick', over: true, quote: 'Bell lay shaking on the floor' }]);
+    expect(r.at).toBe(20);
     expect(r.notes).toEqual(['settled: "other" is nothing expected, left out']);
     expect(query.consequences(reduce(w(), [...led, { type: 'consequence', at: 20, id: 'sick', what: 'x', to: ['bell'] }, ...r.entries]))).toEqual([]);
   });
@@ -196,5 +300,41 @@ describe('reasoning: what comes of what happened', () => {
     const bad = foresee.accept(s, step, 'no');
     expect(bad.ok).toBe(false);
     expect(!bad.ok && bad.retry.length).toBe(4);
+  });
+
+  it('FS4 the request carries the world as the host describes it, and what each one is', () => {
+    const wd = createWorld({ entities: [{ id: 'kol', name: 'Kol', kind: 'person', description: 'A tanner in debt to the guild' }, { id: 'well', name: 'the well', kind: 'place' }] });
+    const s = reduce(wd, [{ type: 'event', at: 10, id: 'poison', title: 'Kol poisons the well', actors: ['kol'], places: ['well'] }]);
+    const background = 'The Salt Guild owns every well and hangs whoever fouls one. '.repeat(40);
+    const step = foresee.prepare(s, { background, guidance: 'g'.repeat(1500) });
+    const b = JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{')));
+    expect(b.background).toBe(background);
+    expect(b.guidance.length).toBe(1500);
+    expect(b.entities).toEqual(['kol | Kol |  | person | A tanner in debt to the guild', 'well | the well |  | place | ']);
+    expect('background' in JSON.parse(foresee.prepare(s, {}).messages[1].content.slice(foresee.prepare(s, {}).messages[1].content.indexOf('{')))).toBe(false);
+  });
+
+  it('FS5 someone the ledger does not have yet can do it or be reached by it; one who is new knows what everyone knows', () => {
+    const s = reduce(w(), led);
+    const step = foresee.prepare(s, { idPrefix: 'f5' });
+    const r = foresee.accept(s, step, answer({ new_entities: [{ ref: 'n1', name: 'the Salt Guild', kind: 'organization', description: 'Owns the wells' }, { ref: 'n2', name: 'a healer', kind: 'person' },
+      { ref: 'n3', name: 'the reeve', kind: 'person' }, { ref: 'n4', name: 'nobody needed', kind: 'person' }],
+      consequences: [{ what: 'The Salt Guild hangs Kol', because: ['poison'], by: ['n1'], to: ['kol'], hostile: true },
+        { what: 'A healer is sent for', because: ['drink'], by: ['n2'], to: ['bell'], comes_in: 30 },
+        { what: 'Ida tells the Salt Guild who fouled the well', because: ['poison'], by: ['ida'], to: ['n1', 'n3'] },
+        { what: 'The healer blames the well', because: ['drink'], by: ['n2'], to: ['well'] }] }));
+    if (!r.ok) throw new Error('not ok');
+    const guild = r.entries.find((e) => e.type === 'entity' && e.entity.name === 'the Salt Guild');
+    const gid = guild && guild.type === 'entity' ? guild.entity.id : '';
+    const hid = r.entries.map((e) => (e.type === 'entity' && e.entity.name === 'a healer' ? e.entity.id : '')).find(Boolean)!;
+    expect(r.entries.map((e) => (e.type === 'entity' ? ['entity', e.entity.name, e.entity.kind] : e.type === 'consequence' ? [e.id, e.by, e.to] : []))).toEqual([
+      ['entity', 'a healer', 'person'], ['f5.1', [hid], ['bell']], ['entity', 'the Salt Guild', 'organization'], ['f5.2', ['ida'], [gid, 'reeve']], ['f5.3', [hid], ['well']]]);
+    expect(r.notes).toEqual([`"The Salt Guild hangs Kol" left out: ${gid} is new to the story and poison is not known to everyone (someone who knows must tell them first)`]);
+    const after = reduce(w(), [...led, ...r.entries]);
+    expect(query.consequences(after, { by: [hid, 'ida'] }).map((c) => c.id)).toEqual(['f5.2', 'f5.3', 'f5.1']);
+    expect(query.entity(after, gid)).toMatchObject({ name: 'the Salt Guild', kind: 'organization' });
+    // the same answer on the ledger that has them now brings nobody in twice
+    const again = foresee.accept(after, foresee.prepare(after, { idPrefix: 'f6' }), answer({ new_entities: [{ ref: 'n1', name: 'the Salt Guild' }], consequences: [{ what: 'The Salt Guild sends a clerk', because: ['drink'], by: ['n1'] }] }));
+    expect(again.ok && again.entries.map((e) => e.type)).toEqual(['consequence']);
   });
 });

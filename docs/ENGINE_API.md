@@ -124,7 +124,7 @@ A predicate the world does not declare is kept as given, unchecked: declare the 
 
 ### Entries
 
-Every entry has `type` and `at` (a tick, or `{ from, to }` for a span).
+Every entry has `type` and `at` (a tick, or `{ from, to }` for a span). Any entry may carry `quote` (the words it rests on; the entries `read` gives all do): the ledger does not use it, it is kept with the entry by you.
 
 | type | fields | meaning |
 |---|---|---|
@@ -167,7 +167,7 @@ Predicates need not be declared, so one nobody set is simply `{ known: false }`.
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` or `null` |
 | `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | events, most relevant first, each with `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
 | `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`, one per grudge |
-| `consequences(s, { by?, to?, at? })` | what is still to come, grudges among it: `{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`, earliest first. `by`: what someone is to do; `to`: what reaches any of those named (one id or several). Not those settled, past their `lapses`, or whose doers are all dead (`alive` is `false`). `unaware`: those of `by` with no reason, at the time asked, to know of some event it comes of — nobody acts on what they do not know, so a consequence with someone here does not stand yet |
+| `consequences(s, { by?, to?, at? })` | what is still to come, grudges among it: `{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`, earliest first. `by`: what any of those named is to do; `to`: what reaches any of those named. Each takes one id or several. Not those settled, past their `lapses`, or whose doers are all dead (`alive` is `false`). `unaware`: those of `by` with no reason, at the time asked, to know of some event it comes of — nobody acts on what they do not know, so a consequence with someone here does not stand yet |
 | `due(s, { by?, to?, at? })` | those of `consequences` whose time has come (`comes` ≤ the time asked) |
 | `knowsOf(s, who, event, at?)` | whether that one has reason to know of the event (at a time): it is public, they did it, or they were told |
 | `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`, one per thing known |
@@ -186,17 +186,40 @@ With a `viewer`, every one of them is given only if that one has reason to know 
 ### `read`
 
 ```ts
-const step = read.prepare(state, { text, idPrefix?, tick?, by?, kind?, language? });
+const step = read.prepare(state, { text, at?, idPrefix?, tick?, by?, kind?, language? });
 // step.messages: [{ role, content }] to send to a chat model; step.schema: the JSON schema of the answer;
-// step.maxTokens: a sensible limit
+// step.maxTokens: what the answer itself needs
 const answer = await yourModel(step.messages);          // a string
-const result = read.accept(state, step, answer);
-if (result.ok) ledger.push(...result.entries);           // also: result.contradictions, result.notes
+const result = read.accept(state, step, answer, { cut }); // cut: the provider said it stopped at the limit (optional)
+if (result.ok) ledger.push(...result.entries);           // also: result.at, result.contradictions, result.notes
 else retryWith(result.retry);                            // messages for one more try; result.problems says why
 ```
 
 - `idPrefix`: a prefix for the ids of the events found; make it unique per text (a message id).
-- `tick`: what one tick is, in words ("one minute"), so the model can count time.
+- **Who keeps the time**:
+  - You do (seconds, turns): pass `at`, the story time of this text (not before the clock). Every entry is at it,
+    the model is not asked how much time passes, and no time the text speaks of moves the clock.
+  - Without `at` the model says how far the text moves the clock ("two days later"). A time that is only spoken of
+    (a plan for tomorrow, a term, a memory) is not time passing. `tick`: what one tick is, in words ("one minute"),
+    so the model can count.
+  - Either way `result.at` is the time the entries are at.
+- **Only those the text speaks of**: whoever did something, was affected, knows, learned, holds or is the target of
+  a grudge, or has a fact changed, must be spoken of in this text. That is:
+  - a name or alias the ledger has stands in the text;
+  - the one who says it (`by`);
+  - the model pointed, in the answer's `mentions`, at the words of the text that mean them (a pronoun, a title, a
+    description), and those words are in the text;
+  - someone this text brings in (their name or quote is in the text).
+
+  Anyone else is left out of the entries and named in `notes` ("… is not spoken of in the text"). An event's places
+  and the new values of facts are not checked this way. Whom a pronoun means is still the model's word; code can
+  only confirm the word is there.
+- **Every entry carries its words**: the entries read from the text have `quote` (events, grudges, learning,
+  knowledge, a consequence settled, new entities, names). They can go into the ledger as they are.
+- **The entries read**: `time`, `entity`, `event`, `name`, `grudge`, `learn` (someone comes to know of an event of
+  the ledger), `knows` (someone comes to know something about someone or something that is no event: a secret, an
+  identity, where a thing is hidden), `consequence` (settling one that was expected). Someone who knew of an event
+  already gets no `learn`, and knowledge the ledger has is not repeated.
 - `contradictions`: `{ quote, entity, predicate, claimed, actual, exact, since, entry, event? | note? }[]`. The
   entries are given all the same; whether to keep the text, correct it or ask the author is your decision.
   - True/false, numbers, entities, text with fixed values (`allowed_values`): compared by code, reported when they
@@ -207,27 +230,55 @@ else retryWith(result.retry);                            // messages for one mor
     predicate `allowed_values`.
   - Only facts the ledger has a value for; what the text itself changes is no contradiction.
 - `accept` never trusts the model: quotes must be in the text, ids must exist, values must have the predicate's
-  type. What fails is left out, and each such thing is listed in `notes` (someone unknown, a cause that is no known
-  event, a quote or words not in the text, a value of the wrong type).
-- An unknown entity in `by` makes `read.prepare` throw `invalid_input`.
+  type. What fails is left out, and each such thing is listed in `notes` (someone unknown, someone the text does not
+  speak of, a cause that is no known event, a quote or words not in the text, a value of the wrong type).
+- An unknown entity in `by`, or an `at` before the clock or not a whole number, makes `read.prepare` throw
+  `invalid_input`.
+- The request's list of entities carries each one's `description`: when a text calls someone by what they are ("the
+  washerwoman") the model tells by it who of the ledger is meant, instead of taking them for someone new.
+
+#### An answer that was cut off
+
+The same for `read` and `foresee`. `step.maxTokens` is what the answer itself needs; a model that thinks before it
+answers spends the limit on its thinking too, and needs that on top.
+
+- An empty answer, or one whose JSON never closes: `accept` returns `{ ok: false, cut: true, problems, retry }`.
+  `retry` is then the same request, to send again with a larger limit, not the broken answer sent back for repair.
+- When the provider says it stopped at the limit (`finish_reason: "length"` in OpenAI-compatible interfaces,
+  `stop_reason: "max_tokens"` in Anthropic's), pass `{ cut: true }` as the fourth argument of `accept`: the same
+  result.
+- A cut answer is never taken for "nothing": `ok: true` with no entries only comes from a model that answered, whole,
+  that there is nothing.
 
 ### `foresee`: what an event leads to
 
 ```ts
-const step = foresee.prepare(state, { events?, tick?, idPrefix?, limit?, guidance?, language? });
-const result = foresee.accept(state, step, await yourModel(step.messages));
-if (result.ok) ledger.push(...result.entries);           // consequence entries; also result.notes
+const step = foresee.prepare(state, { events?, background?, guidance?, tick?, idPrefix?, limit?, language? });
+const result = foresee.accept(state, step, await yourModel(step.messages), { cut });
+if (result.ok) ledger.push(...result.entries);           // consequence entries (and the entity entries of those they bring in); also result.notes
 ```
 
 - `events`: the events to think from (ids; default: the latest five). The request carries each one's account, who did
-  it and **who knows of it**, what led to them, and what is already expected.
+  it and **who knows of it**, what led to them, what is already expected, and each entity's `description`.
+- `background`: the world as you describe it, the part the ledger does not hold: the setting, its rules, who has
+  power over what, what usually happens there after such a thing. The whole of it or the part that matters; given
+  to the model as it is, never shortened. Without it the model has only the ledger to think from and what it finds
+  is generic; what this world in particular would bring comes from here.
+- `guidance`: your own word on what kind of consequences you want (a genre, a measure, what to leave alone).
 - The model gives: what will happen, because of which events, who does it (or nobody), whom it reaches, how long from
   now, after how long it can no longer happen, whether it is meant as harm.
-- What `accept` checks: causes must be events of the ledger; people must be known; **whoever is to do it must have
-  reason to know of every cause** (otherwise the whole of it is left out: what comes first is someone telling them,
-  done by one who knows); nothing already expected is repeated; no more than `limit` (default 5). Everything left out
-  is in `notes` with its reason.
-- `guidance`: your own word on what kind of consequences you want (a genre, a measure, what to leave alone).
+- **Someone the ledger does not have yet**: a consequence may be done by, or reach, someone or some body that is not
+  in the ledger (a guild, a judge on circuit, a healer sent for). In `result.entries` their `entity` entry stands
+  before the consequence that needs them: append in order. A newcomer no kept consequence needs is not given, and
+  nobody of the same name is made twice.
+  - One who is new knows only what everyone knows: when a cause is an event that is not public they cannot be the
+    one who does it, and that consequence is left out with the reason. What comes first is someone who knows telling
+    them, a consequence with them in `to`.
+- What `accept` checks: causes must be events of the ledger; people must be known or brought in by the answer;
+  **whoever is to do it must have reason to know of every cause** (otherwise the whole of it is left out: what comes
+  first is someone telling them, done by one who knows); nothing already expected is repeated; no more than `limit`
+  (default 5). Everything left out is in `notes` with its reason.
+- For an answer that was cut off see above.
 - `read` picks it up afterwards: its request carries what is expected, and when a text shows one of them happening
   (or made impossible for good) `read.accept` gives the entry that settles it and adds what it came of to the `causes`
   of the event in which it happened.
@@ -285,9 +336,9 @@ node dist/canon-kernel-cli.mjs request.json        (or the request on standard i
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-The answer is one line of JSON: `{ "api": "0.3.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
+The answer is one line of JSON: `{ "api": "0.4.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
 `ask`, or `{ "ok": false, "error": { "code", "message" } }` (`code` is the error's `kind`) with exit code 1. The ops are the functions of `query`
-by name (arguments after the state), `read.prepare` (`args: [input]`) and `read.accept` (`args: [step, answer]`), `foresee.prepare` and `foresee.accept` likewise.
+by name (arguments after the state), `read.prepare` (`args: [input]`) and `read.accept` (`args: [step, answer]`, or `[step, answer, { "cut": true }]`), `foresee.prepare` and `foresee.accept` likewise.
 Every request carries the whole ledger: the command keeps no state between calls. A sample request:
 [`examples/minimal-host/request.json`](../examples/minimal-host/request.json).
 
@@ -299,6 +350,11 @@ Every request carries the whole ledger: the command keeps no state between calls
   major one does. Adding an entry type, a query or an optional field is not breaking.
 - Contract tests ([`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)) hold a golden request and its
   answer and the list of exported names; a change that alters either fails until the version is raised with it.
+- `0.4.0` (breaks `0.3`): `read` lets the host keep the time (`at`), takes only those the text speaks of
+  (`mentions`), gives entries with their words (`quote`), reads `knows`, and its result has `at`; `foresee` takes a
+  `background` and may bring in someone the ledger does not have; an answer that was cut off says so (`cut`);
+  `by` of `consequences` / `due` takes several ids. Breaking: someone a text does not speak of is now left out by
+  `read.accept`; the list of entities in `read`'s request has a description column.
 - `0.3.0` (breaks `0.2`): consequences in general (the `consequence` entry, `query.consequences`, `query.knowsOf`, the
   `foresee` step; `read` settles the ones a text shows happening); `query.due` answers with every consequence whose
   time has come, its filters are `by` / `to` instead of `target`, and the shape of its answer changed with it.
