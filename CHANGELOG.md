@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.59.1 — 2026-12-10
+
+General engine, interface `0.4.1`.
+
+- **Knowledge passes only through one who knows.** A consequence says whom it informs of its causes (`informs`). `foresee` leaves out one that nobody does and that would make someone know of an event that is not public ("word reaches his ears", "a familiar saw it"). When `read` reads such a consequence happening, those it informs learn of its causes.
+- **A name is one person's.** `read` no longer keeps words for what someone is or does ("the registrar", "the priest before him") as that person's name; the same words for two people, or words that already mean someone else, name nobody.
+
 ## 1.59.0 — 2026-12-10
 
 The general engine, after a host's second round with `read` and `foresee` (interface `0.4.0`, docs/ENGINE_API.md; nothing changes in the SillyTavern extension or in Canon Engine Play).

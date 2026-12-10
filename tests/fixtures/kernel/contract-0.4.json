@@ -380,7 +380,7 @@
   ]
  },
  "answer": {
-  "api": "0.4.0",
+  "api": "0.4.1",
   "ok": true,
   "now": 6000,
   "answers": [
@@ -449,6 +449,7 @@
      "to": [
       "mara"
      ],
+     "informs": [],
      "because": [
       "search"
      ],
@@ -467,6 +468,7 @@
      "to": [
       "mara"
      ],
+     "informs": [],
      "because": [],
      "since": 5760,
      "comes": 7200,
@@ -737,6 +739,7 @@
      "to": [
       "harl"
      ],
+     "informs": [],
      "because": [
       "daze",
       "search"
@@ -756,6 +759,7 @@
      "to": [
       "mara"
      ],
+     "informs": [],
      "because": [
       "search"
      ],
@@ -772,6 +776,7 @@
       "mara"
      ],
      "to": [],
+     "informs": [],
      "because": [
       "theft"
      ],
@@ -791,6 +796,7 @@
      "to": [
       "mara"
      ],
+     "informs": [],
      "because": [],
      "since": 5760,
      "comes": 7200,
@@ -809,6 +815,7 @@
      "to": [
       "harl"
      ],
+     "informs": [],
      "because": [
       "daze",
       "search"
@@ -833,6 +840,7 @@
      "to": [
       "harl"
      ],
+     "informs": [],
      "because": [
       "daze",
       "search"

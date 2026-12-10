@@ -105,7 +105,7 @@ describe('kernel: grudges and who knows what', () => {
     expect(query.grudges(s, { target: 'anna' })).toEqual([{ id: 'g5', holder: 'kol', target: 'anna', why: 'she wrecked his stall', because: [], since: 130, comes: 130 + 2 * DAY }]);
     expect(query.grudges(s, { target: 'bela' })).toEqual([]);
     expect(query.due(s, { to: 'anna', at: DAY })).toEqual([]);
-    expect(query.due(s, { to: 'anna' })).toEqual([{ id: 'g5', kind: 'grudge', what: 'she wrecked his stall', by: ['kol'], to: ['anna'], because: [], since: 130, comes: 130 + 2 * DAY, hostile: true, unaware: [] }]);   // the clock is at day 3
+    expect(query.due(s, { to: 'anna' })).toEqual([{ id: 'g5', kind: 'grudge', what: 'she wrecked his stall', by: ['kol'], to: ['anna'], informs: [], because: [], since: 130, comes: 130 + 2 * DAY, hostile: true, unaware: [] }]);   // the clock is at day 3
     expect(query.due(s, { to: 'bela' })).toEqual([]);
   });
 
@@ -259,8 +259,8 @@ describe('kernel: consequences', () => {
     const s = s0();
     expect(query.due(s, { at: 250 }).map((c) => c.id)).toEqual(['c9']);
     expect(query.due(s, { at: 350 }).map((c) => c.id)).toEqual(['c9', 'talk']);
-    expect(query.due(s, { to: ['anna', 'market'], at: 450 })).toEqual([{ id: 'sick', kind: 'consequence', what: 'the poison takes hold of Anna', by: [], to: ['anna'], because: ['drink', 'poison'], since: 210, comes: 400, hostile: false, unaware: [] }]);
-    expect(query.consequences(s, { by: 'bela', at: 250 })).toEqual([{ id: 'talk', kind: 'consequence', what: 'Bela tells the Guild what she saw at the well', by: ['bela'], to: ['guild'], because: ['poison'], since: 220, comes: 300, lapses: 900, hostile: false, unaware: [] }]);
+    expect(query.due(s, { to: ['anna', 'market'], at: 450 })).toEqual([{ id: 'sick', kind: 'consequence', what: 'the poison takes hold of Anna', by: [], to: ['anna'], informs: [], because: ['drink', 'poison'], since: 210, comes: 400, hostile: false, unaware: [] }]);
+    expect(query.consequences(s, { by: 'bela', at: 250 })).toEqual([{ id: 'talk', kind: 'consequence', what: 'Bela tells the Guild what she saw at the well', by: ['bela'], to: ['guild'], informs: [], because: ['poison'], since: 220, comes: 300, lapses: 900, hostile: false, unaware: [] }]);
     expect(query.consequences(s, { to: 'guild', at: 900 })).toEqual([]);          // missed: it no longer comes
     expect(query.consequences(s, { at: 215 }).map((c) => c.id)).toEqual(['sick']);   // as it stood then
     // why it comes: the events behind it
@@ -303,5 +303,8 @@ describe('kernel: consequences', () => {
     no(() => query.grudges(s, { holder: ['bela'] as never }), /grudges \(holder\): an entity is named by its id \(a text\), not by a list/);
     no(() => query.fact(s, 7 as never, 'alive'), /fact: an entity is named by its id \(a text\), not by a number/);
     no(() => s0([{ type: 'time', at: 300, quote: 5 as never }]), /"quote" is a text/);
+    const told = s0([{ type: 'consequence', at: 240, id: 'tell', what: 'Bela tells Anna', because: ['poison'], by: ['bela'], informs: ['anna'] }]);
+    expect(query.consequences(told, { by: 'bela' })[0].informs).toEqual(['anna']);
+    no(() => s0([{ type: 'consequence', at: 240, what: 'x', informs: ['ghost'] }]), /unknown entity "ghost" in informs/);
   });
 });

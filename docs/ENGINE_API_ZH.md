@@ -119,7 +119,7 @@ createWorld({
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` 或 `null` |
 | `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | 事件，最相关的在前，每条带 `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
 | `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`，每笔仇一项 |
-| `consequences(s, { by?, to?, at? })` | 还在等着发生的后果（仇怨也在内）：`{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`，最早的在前。`by`：其中任何一个人要做的；`to`：落到其中任何一个头上的。两者都可以是一个 id 或一组 id。已了结的、过了 `lapses` 的、要做的人全都死了的（`alive` 为 `false`）不在其中。`unaware`：`by` 里此刻没有理由知道某个起因事件的人——人不会为不知道的事行动，这一项不为空就说明这条后果还不成立 |
+| `consequences(s, { by?, to?, at? })` | 还在等着发生的后果（仇怨也在内）：`{ id, kind: 'consequence'\|'grudge', what, by, to, informs, because, since, comes, lapses?, hostile, unaware }[]`，最早的在前。`by`：其中任何一个人要做的；`to`：落到其中任何一个头上的。两者都可以是一个 id 或一组 id。已了结的、过了 `lapses` 的、要做的人全都死了的（`alive` 为 `false`）不在其中。`unaware`：`by` 里此刻没有理由知道某个起因事件的人——人不会为不知道的事行动，这一项不为空就说明这条后果还不成立 |
 | `due(s, { by?, to?, at? })` | `consequences` 里时候已到的（`comes` ≤ 所问时刻） |
 | `knowsOf(s, who, event, at?)` | 这个人（在所问时刻）有没有理由知道这件事：公开的、他自己做的、或被告知的 |
 | `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`，每件知道的事一项 |
@@ -158,6 +158,7 @@ else retryWith(result.retry);                            // 再试一次要发�
   - 这段文字新带进来的人（名字或引文在原文里）。
 
   其余的人从条目里去掉，并写进 `notes`（「… is not spoken of in the text」）。事件的地点和事实的新值不做这项检查。代词指的是谁，仍然是模型说的，代码只能确认那个词在原文里。
+- **别名（`name` 条目）只收专属的称呼**：专名、绰号、只有这个人才有的头衔。说他是什么、做什么、长什么样的词（「登记者」「眼前的神职者」「那个洗衣妇」）和代词只用来认人（`mentions`），不记成别名，所以不会影响以后按文字的回想。代码另外挡两种：同一个词在一次答案里给了两个人；这个词在账上已经指别人。挡掉的写在 `notes` 里。一个词是不是泛称由模型判断，代码判断不了。
 - **每个条目带着原句**：`result.entries` 里读出来的条目都有 `quote`（事件、仇怨、得知、知情、了结的后果、新实体、称呼）。可以原样写进账本。
 - **读出的条目类型**：`time`、`entity`、`event`、`name`、`grudge`、`learn`（某人得知了账上的一件事）、`knows`（某人知道了关于另一个人或东西的、不是事件的一件事：秘密、身份、藏在哪里）、`consequence`（了结一条在等的后果）。已经知道那件事的人不会再得到 `learn`，账上已有的知情不会重复。
 - `contradictions`：`{ quote, entity, predicate, claimed, actual, exact, since, entry, event? | note? }[]`。条目照样给出；这段文字是保留、改掉还是去问作者，由你决定。
@@ -187,7 +188,13 @@ if (result.ok) ledger.push(...result.entries);           // consequence 条目�
 - `events`：从哪些事件想起（id；默认最近五件）。请求里带着每件事的经过、谁做的、**谁知道**，以及它们的起因和已经在等的后果，还有每个实体的 `description`。
 - `background`：你对这个世界的说明，账本里没有的那部分：设定、规矩、谁管什么、出了这种事通常会怎样。整份给或只给相关的部分都行，原样交给模型，不截断。没有它，模型只能凭账本推，后果会很泛；这个世界特有的后果要靠它。
 - `guidance`：你对「想要什么样的后果」的说明（题材、分寸、别碰什么）。
-- 模型给出：会发生什么、因为哪件事、谁去做（或没人做）、落到谁头上、多久以后、多久以后就不会再发生、是否带敌意。
+- 模型给出：会发生什么、因为哪件事、谁去做（或没人做）、落到谁头上、谁会由此得知起因（`informs`）、多久以后、多久以后就不会再发生、是否带敌意。
+- **「没人做」和「得知」**：`by` 为空只用于根本没有行动者的事（药性发作、天气、疾病、期限到了）。某人的使魔、仆从、法术、装置做的事，算那个人做的。
+  - `informs` 是这条后果发生时会得知起因事件本身的人。对一件事的知情只能从知情的人那里传出去：`informs` 里有人还不知道某个起因，而 `by` 为空，这条就被去掉并写明原因（「消息传进他耳朵里」「使魔在门外望见」都属于这种）。
+  - `by` 不为空时，原有的检查照旧：去做的人必须知道每一件起因。
+  - 发现一件事留下的痕迹（尸体、空箱子）不算得知那件事，`informs` 为空，可以没人做。
+  - 模型如果把「某人得知」写进 `what` 却不填 `informs`，代码查不出来；这一点靠提示词。
+  - `read` 读到这条后果发生时，会替 `informs` 里被文字写到的人给出 `learn` 条目。
 - **账上还没有的人**：后果可以由一个账上还没有的人或组织去做，或者落到他们头上（行会、巡回法官、被请来的大夫）。`result.entries` 里，这个人的 `entity` 条目排在用到他的那条后果前面，照顺序写进账本即可；没被任何一条留下的后果用到的新人物不会给出。同名的人不会建第二次。
   - 新来的人只知道人人都知道的事：起因里有不公开的事件时，他不能是去做的人，这一条会被去掉并写明原因。该先发生的是「知情的人去告诉他」，那一条里他在 `to`。
 - `accept` 的检查：起因必须是账上的事件；人必须是账上的人或答案里新带进来的人；**去做的人必须有理由知道每一件起因**（不知道的整条去掉——该先发生的是「有人告诉他」那一条，由知情的人去做）；已经在等的不重复；超过 `limit`（默认 5）的去掉。去掉的每一条都在 `notes` 里写明原因。
@@ -254,6 +261,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
 - 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。
+- `0.4.1`：后果多了 `informs`（发生时谁会得知起因），`foresee` 据此不再收「没人做却让人得知了不公开的事」的后果；`read` 不再把泛称记成别名。
 - `0.4.0`（不兼容 `0.3`）：`read` 可以由宿主定时间（`at`），只收文字里写到的人（`mentions`），条目带原句（`quote`），能读出 `knows`，结果多了 `at`；`foresee` 有了 `background`，可以带进账上还没有的人；被截断的答案明确报 `cut`；`consequences` / `due` 的 `by` 可以是一组 id。不兼容之处：原文没写到的人现在会被 `read.accept` 去掉；`read` 请求里的人物表多了一栏描述。
 - `0.3.0`（不兼容 `0.2`）：新增通用的「后果」（`consequence` 条目、`query.consequences`、`query.knowsOf`、`foresee` 步骤，`read` 会了结写到的后果）；`query.due` 改为回答所有到时候的后果，筛选条件从 `target` 改成 `by` / `to`，答案的形状随之改变。
 - `0.2.0`（不兼容 `0.1`）：同一对人可以有多笔仇怨、多件知情（原先后一条盖掉前一条），视图多了 `id`；查询里写错 id 报错（原先返回空）；`recall` 带出后果并可按事件 id 问；事实的答案带 `entry` 和 `until`，没写 `note` 的 `facts` 条目不再显示占位的 "Facts"；自由文字的矛盾由模型判断后报告（`exact`）。

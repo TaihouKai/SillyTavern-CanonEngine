@@ -167,7 +167,7 @@ Predicates need not be declared, so one nobody set is simply `{ known: false }`.
 | `event(s, id)` | `{ id, title, account, at: { from, to }, actors, affected, places, causes, knownTo }` or `null` |
 | `recall(s, { about?, text?, events?, viewer?, at?, limit? })` | events, most relevant first, each with `why: ('about'\|'text'\|'event'\|'cause'\|'effect')[]` |
 | `grudges(s, { holder?, target?, at? })` | `{ id, holder, target, why, because, since, comes }[]`, one per grudge |
-| `consequences(s, { by?, to?, at? })` | what is still to come, grudges among it: `{ id, kind: 'consequence'\|'grudge', what, by, to, because, since, comes, lapses?, hostile, unaware }[]`, earliest first. `by`: what any of those named is to do; `to`: what reaches any of those named. Each takes one id or several. Not those settled, past their `lapses`, or whose doers are all dead (`alive` is `false`). `unaware`: those of `by` with no reason, at the time asked, to know of some event it comes of — nobody acts on what they do not know, so a consequence with someone here does not stand yet |
+| `consequences(s, { by?, to?, at? })` | what is still to come, grudges among it: `{ id, kind: 'consequence'\|'grudge', what, by, to, informs, because, since, comes, lapses?, hostile, unaware }[]`, earliest first. `by`: what any of those named is to do; `to`: what reaches any of those named. Each takes one id or several. Not those settled, past their `lapses`, or whose doers are all dead (`alive` is `false`). `unaware`: those of `by` with no reason, at the time asked, to know of some event it comes of — nobody acts on what they do not know, so a consequence with someone here does not stand yet |
 | `due(s, { by?, to?, at? })` | those of `consequences` whose time has come (`comes` ≤ the time asked) |
 | `knowsOf(s, who, event, at?)` | whether that one has reason to know of the event (at a time): it is public, they did it, or they were told |
 | `knowledge(s, { knower?, subject?, at? })` | `{ id, knower, subject, about, events, since }[]`, one per thing known |
@@ -214,6 +214,11 @@ else retryWith(result.retry);                            // messages for one mor
   Anyone else is left out of the entries and named in `notes` ("… is not spoken of in the text"). An event's places
   and the new values of facts are not checked this way. Whom a pronoun means is still the model's word; code can
   only confirm the word is there.
+- **A name (`name` entry) is one person's**: a proper name, a nickname, a title only they bear. Words for what
+  someone is, does or looks like ("the registrar", "the priest before him", "the washerwoman") and pronouns only
+  show whom the text means (`mentions`); they are not kept as names, so they do not touch later recall by text. Code
+  stops two more: the same words given for two in one answer, and words that mean someone else in the ledger
+  already; both are said in `notes`. Whether words are generic is the model's judgement; code cannot tell.
 - **Every entry carries its words**: the entries read from the text have `quote` (events, grudges, learning,
   knowledge, a consequence settled, new entities, names). They can go into the ledger as they are.
 - **The entries read**: `time`, `entity`, `event`, `name`, `grudge`, `learn` (someone comes to know of an event of
@@ -265,8 +270,22 @@ if (result.ok) ledger.push(...result.entries);           // consequence entries 
   to the model as it is, never shortened. Without it the model has only the ledger to think from and what it finds
   is generic; what this world in particular would bring comes from here.
 - `guidance`: your own word on what kind of consequences you want (a genre, a measure, what to leave alone).
-- The model gives: what will happen, because of which events, who does it (or nobody), whom it reaches, how long from
-  now, after how long it can no longer happen, whether it is meant as harm.
+- The model gives: what will happen, because of which events, who does it (or nobody), whom it reaches, who comes to
+  know of the causes through it (`informs`), how long from now, after how long it can no longer happen, whether it
+  is meant as harm.
+- **"Nobody does it" and coming to know**: an empty `by` is only for what has no doer at all (a substance working,
+  weather, sickness, a term running out). What someone's familiar, servant, spell or device does is done by that
+  someone.
+  - `informs`: those who, when it happens, come to know of the events it comes of. Knowledge of an event passes only
+    from one who knows of it: when someone in `informs` does not know a cause yet and `by` is empty, the consequence
+    is left out with the reason ("word reaches his ears", "a familiar saw it from outside the door").
+  - With someone in `by`, the check is as before: whoever does it must know of every cause.
+  - Finding what an event left behind (a body, an empty chest) is not knowing the event: `informs` is empty, and
+    nobody need do it.
+  - A model that writes "he learns of it" into `what` and leaves `informs` empty is not caught by code; that rests
+    on the prompt.
+  - When `read` reads the consequence happening, it gives the `learn` entries for those of `informs` the text speaks
+    of.
 - **Someone the ledger does not have yet**: a consequence may be done by, or reach, someone or some body that is not
   in the ledger (a guild, a judge on circuit, a healer sent for). In `result.entries` their `entity` entry stands
   before the consequence that needs them: append in order. A newcomer no kept consequence needs is not given, and
@@ -350,6 +369,9 @@ Every request carries the whole ledger: the command keeps no state between calls
   major one does. Adding an entry type, a query or an optional field is not breaking.
 - Contract tests ([`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)) hold a golden request and its
   answer and the list of exported names; a change that alters either fails until the version is raised with it.
+- `0.4.1`: a consequence has `informs` (who comes to know of its causes when it happens), by which `foresee` no
+  longer takes "nobody does it, and someone learns of what is not public"; `read` no longer keeps generic words as
+  names.
 - `0.4.0` (breaks `0.3`): `read` lets the host keep the time (`at`), takes only those the text speaks of
   (`mentions`), gives entries with their words (`quote`), reads `knows`, and its result has `at`; `foresee` takes a
   `background` and may bring in someone the ledger does not have; an answer that was cut off says so (`cut`);

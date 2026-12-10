@@ -50,6 +50,12 @@
           },
           "hostile": {
             "type": "boolean"
+          },
+          "informs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

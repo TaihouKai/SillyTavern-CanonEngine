@@ -229,6 +229,22 @@ describe('reasoning: read, a host with its own clock and cast', () => {
   });
 });
 
+// RD15: a name is one person's
+describe('reasoning: read, names', () => {
+  it('RD15 words that mean someone else already, or are given for two, name nobody; they still show whom the text speaks of', () => {
+    const s = reduce(world(), [...base, { type: 'name', at: 10, words: 'the lender', entity: 'kol' }]);
+    const text = 'The registrar looked at the lender. The Grey Fox smiled back at the registrar.';
+    const r = read.accept(s, read.prepare(s, { text, idPrefix: 'm' }), answer({ events: [{ title: 'A look', quote: 'The registrar looked at the lender', actors: ['anna'], affected: ['kol'] }],
+      names: [{ words: 'the registrar', entity: 'anna' }, { words: 'The registrar', entity: 'kol' }, { words: 'the lender', entity: 'anna' }, { words: 'The Grey Fox', entity: 'kol' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries.filter((e) => e.type === 'name')).toEqual([{ type: 'name', at: 10, words: 'The Grey Fox', entity: 'kol', quote: 'The Grey Fox' }]);
+    expect(r.entries.find((e) => e.type === 'event')).toMatchObject({ actors: ['anna'], affected: ['kol'] });
+    expect(r.notes).toEqual(['name "the registrar" left out: given for several (anna, kol); a name is one person\'s', 'name "The registrar" left out: given for several (anna, kol); a name is one person\'s',
+      'name "the lender" for anna left out: these words mean kol already']);
+    expect(read.prepare(s, { text }).messages[0].content).toContain('those go in mentions and nowhere else');
+  });
+});
+
 // RD9, FS1–FS3: what was expected and a text settles; thinking ahead from events
 describe('reasoning: what comes of what happened', () => {
   const w = () => createWorld({ predicates: [{ id: 'alive', value_type: 'boolean' }],
@@ -300,6 +316,31 @@ describe('reasoning: what comes of what happened', () => {
     const bad = foresee.accept(s, step, 'no');
     expect(bad.ok).toBe(false);
     expect(!bad.ok && bad.retry.length).toBe(4);
+  });
+
+  it('FS6 knowledge of an event passes only through one who knows of it; what informed someone is learned when it happens', () => {
+    const s = reduce(w(), led);
+    const r = foresee.accept(s, foresee.prepare(s, { idPrefix: 'f6' }), answer({ new_entities: [{ ref: 'n1', name: 'the reeve\'s raven', kind: 'other' }], consequences: [
+      { what: 'Word of who fouled the well reaches the reeve', because: ['poison'], by: [], to: ['reeve'], informs: ['reeve'] },
+      { what: 'The raven saw it from the roof and shows its master', because: ['poison'], by: [], informs: ['n1', 'ida'] },
+      { what: 'The village hears that Bell drank', because: ['drink'], by: [], informs: ['village', 'nobody'] },
+      { what: 'Ida tells the reeve who fouled the well', because: ['poison'], by: ['ida'], to: ['reeve'], informs: ['reeve', 'ida'] },
+      { what: 'The poison takes hold of Bell', because: ['drink', 'poison'], by: [], to: ['bell'], informs: [] }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries).toMatchObject([{ id: 'f6.1', what: 'The village hears that Bell drank', by: [], informs: ['village'] }, { id: 'f6.2', by: ['ida'], to: ['reeve'], informs: ['reeve'] }, { id: 'f6.3', by: [], to: ['bell'] }]);
+    expect('informs' in r.entries[2]).toBe(false);
+    expect(r.notes.map((n) => n.replace(/x\.[^ ]+/, 'RAVEN'))).toEqual(['"Word of who fouled the well reaches the reeve" left out: nobody does it, yet it would make reeve know of poison: knowledge of an event passes only through someone who knows of it',
+      '"The raven saw it from the roof and shows its master" left out: nobody does it, yet it would make RAVEN know of poison: knowledge of an event passes only through someone who knows of it',
+      '"The village hears that Bell drank": "nobody" is nobody known, left out of those it informs']);
+    const after = reduce(w(), [...led, ...r.entries]);
+    expect(query.consequences(after, { by: 'ida' })[0]).toMatchObject({ id: 'f6.2', informs: ['reeve'] });
+    // the text in which it happens: the reeve knows of the poisoning from then on
+    const text = 'Ida went to the reeve and told him everything.';
+    const rd = read.accept(after, read.prepare(after, { text, idPrefix: 'm8' }), answer({ events: [{ ref: 'v1', title: 'Ida tells the reeve', quote: 'Ida went to the reeve', actors: ['ida'], affected: ['reeve'] }],
+      settled: [{ id: 'f6.2', event: 'v1', quote: 'told him everything' }], learned: [] }));
+    if (!rd.ok) throw new Error('not ok');
+    expect(rd.entries.filter((e) => e.type === 'learn')).toEqual([{ type: 'learn', at: 20, who: ['reeve'], event: 'poison', quote: 'told him everything' }]);
+    expect(query.knowsOf(reduce(w(), [...led, ...r.entries, ...rd.entries]), 'reeve', 'poison')).toBe(true);
   });
 
   it('FS4 the request carries the world as the host describes it, and what each one is', () => {
