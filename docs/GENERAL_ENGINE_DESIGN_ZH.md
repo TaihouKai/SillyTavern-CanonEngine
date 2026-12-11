@@ -339,6 +339,7 @@ const result = read.accept(step, answer);
 
 | 日期 | 完成 | 说明 |
 |---|---|---|
+| 2026-12-12 | 分层落到目录与检查上（引擎 1.60.1，接口不变） | `src/core/kernel/`：通用内核的 18 个文件（内核、推理步骤、它们依赖的模型；世界的设定图也在这里）。`src/core/game/`：历史包与「一局游戏」（包的加载与校验、原作事件排程、游戏的账本与索引、包的类型）。内核以上的代码只经 `kernel/index.ts` 使用内核：这个文件就是内核对上层承担的清单，公开接口 `kernel/api.ts` 加上搭建模块要用的构件；清单里没人用的名字，构建会要求删掉。内核能脱离其余代码单独通过类型检查（`tsconfig.kernel.json`，构建与测试都会跑），游戏层在记录与事件上加的字段由游戏层声明（`game/types.ts`），内核代码读不到。搬出内核的：谁是玩家角色、与玩家角色同名时的判读（内核索引只留一个钩子 `readAs`）、原作事件的视图、包的事件 / 效果 / 结果 / 时间及其辅助函数、场景分组。 | 单元测试 759 个；发给模型的请求与每回合状态同 1.60.0 逐项对比，0 项不同；真实酒馆 e2e 130 + 12 + 15 |
 | 2026-12-12 | 第 2 步的主体：内核自己成立（引擎 1.60.0，接口不变） | 公开入口 `src/core/api.ts` 实际打包进来的文件从「几乎整个 domain 加战斗、主动敌对、全部任务的校验器」变成 17 个自己的文件（`dist/canon-kernel.mjs` 1.66 MB → 188 KB），由 `scripts/check-boundary.mjs` 强制。做法：归并器分两层，`domain/reducer.ts` 是内核的（`KernelState`、`applyKernel`），`domain/ledger.ts` 是一局游戏的（`WorldState`、`applyRecord`：原作事件处置、玩家决定与联系、战斗、危险、场景时间框架）；索引同样分两层，`WorldIndex`（内核）和 `GameIndex`（读历史包时间线、认玩家角色）；世界自己建索引（`indexWorld`），历史包加载建在它上面；`values.ts` 收了原先放在历史包加载里的通用比较函数；`read` / `foresee` 的校验器单独生成。后果与仇怨合成账本里的一份（`LedgerRecord.consequences`、`domain/consequences.ts`），仇怨是 `kind: grudge` 的后果。两个宿主的全部请求和每回合后的状态摘要与改动前一致。 |
 | 2026-12-10 | 接口 0.4.0：`read` / `foresee` 的第二轮 | 同一个外部宿主用 `read` 和 `foresee` 后的 8 处：宿主自己定时间（`read` 的 `at`）；只收原文写到的人（名字在原文里，或模型在 `mentions` 里指出原文中的代称）；条目带原句（`quote`）；`read` 读出 `knows`；截断的答案明确报 `cut`，不再像「没有后果」；`foresee` 收世界背景（`background`），请求里带实体描述，可以带进账上还没有的人（只知道公开的事）；`consequences` / `due` 的 `by` 可以是一组。 |
 | 2026-12-10 | 接口 0.3.0：后果 | 外部宿主反馈「只有仇家找上门能记」。内核新增通用的后果：`consequence` 条目（做的人可空、对象可以是人/群体/地点或空、起因事件、到时、过期、敌意），`query.consequences` / `due` / `knowsOf`，仇怨成为其中一种（`kind: 'grudge'`）；推理层新增 `foresee`（从事件推演后果，检查「去做的人必须知道起因」），`read` 会了结写到的后果。后果目前只存在于内核的状态里；**下一步**是让会话层的主动敌对、世界反应（integration）改为建在它上面，而不是各自一套。 |
@@ -351,9 +352,13 @@ const result = read.accept(step, answer);
 | 2026-12-09 | 会话层多主角 A、B 阶段 | 见第 11 节。`HostPort.personas()`（多份 Persona）；一份 Persona 写了玩家扮演的多个角色时读成多个主角（`also_controls`）；`SourceEntry.speaksFor`（宿主标明一条消息替谁说话）；审查、战斗、仇怨（`target`）、知情（`subject`）都按「主角之一」处理。单主角时除 Persona 读取提示词多一行外，全部请求与改动前逐字相同。测试 `tests/unit/multi-protagonist.test.ts` MP1–MP8；DeepSeek 4.1 flash 实测。 |
 | 2026-12-09 | 第 7 步（大部分）、外部文档 | 命令行 `dist/canon-kernel-cli.mjs`（JSON 进、JSON 出，给非 JS 调用方）；契约测试 `tests/unit/contract.test.ts`（标准请求与答案 `tests/fixtures/kernel/contract-0.1.json`、导出名清单）；内核校验条目（未知实体、类型不符会说是第几条）。文档 `docs/ENGINE_API.md`、`docs/ENGINE_API_ZH.md`，README 有入口。 |
 
-尚未做：第 2 步剩下的（内核里还留着三处会话层的东西：`WorldIndex` 的 `playerIds` 参数、`Occurrence` 上的 `packEventId` 等原作字段、内核状态里叫 `dispositions` 的「标记已结算」表；`until:{marker}` 在记录格式里改名）、会话层和各模块改为只通过公开接口用内核（现在它们仍直接 import `domain/`；下一步是给边界检查加一张只减不增的清单）、多主角的 C 阶段（世界主动找玩家按主角分别处理；检查面板显示每位主角）、第 4 步（历法参数、去全局状态）、第 5 步的会话层部分、第 6 步（拆 `engine.ts`）、第 7 步剩下的（类型声明文件 `.d.ts`、条目的 JSON Schema）。
+尚未做，以及为什么先不做：
 
-已知问题：`dist/canon-kernel.mjs` 有 1.6 MB，因为历史包校验器被一起打包了（`domain/pack.ts` 里索引和校验在同一个文件）；第 6 步拆开后会小很多。
+- **内核状态里那张表仍叫 `dispositions`，记录种类的名字（`persona_seed`、`canon_occurrence` 等）仍是一份。** 它们只是标签。那张表是内核与游戏层共用的唯一一份「标记已结算」，改名要么变成两张要同步的表，要么动一百多处，其中混着模型输出里同名的字段，换来的只是名字。
+- **审查（`evaluate`）的提示词按层分节。** 现在各段交错在同一份模板里，战斗与主动敌对的段落已经由各自模块提供。把原作相关的行再拆出去，在提示词逐字不变的前提下只是换个文件放；要让通用段落真的与 `read` 共用规则，就得改提示词，也就是改现有行为，需要大范围实测。等出现第二个要用审查的宿主再做。
+- **拆 `engine.ts`、把角色盘算做成公开步骤。** `engine.ts` 是会话层内部的事，不影响内核与公开接口。这个类有一百多个私有成员，机械地拆成多个文件只能靠取消私有，得不偿失；值得做的是按功能逐块设计，适合在下次改到某块功能时顺手做。角色盘算目前没有外部宿主提出需要，幕后结算（原作事件在玩家不在场时如何发生）本身就是原作模块的事，通用的那一半已经是 `foresee`。
+- **扩展改用条目写账本。** 扩展与外部宿主共用内核的归并、状态、索引和记录格式；条目是给外部宿主的写入形式，内核把它翻成记录。让扩展也绕一道条目，对两边都没有好处。
+- 多主角的 C 阶段（世界主动找玩家按主角分别处理；检查面板显示每位主角）、第 4 步（历法参数、`WorldIndex.displayOrigin` 这个全局量）、第 7 步剩下的（类型声明文件 `.d.ts`、条目的 JSON Schema）。
 
 ---
 

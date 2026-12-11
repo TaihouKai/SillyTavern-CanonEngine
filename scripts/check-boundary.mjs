@@ -93,5 +93,13 @@ for (const f of walk('src/core')) {
     if (from.startsWith('src/core/game/') && /^src[/]core[/](runtime|ui|copilot)[/]/.test(target + '/')) problems.push(`${from}: imports ${target}; the game layer knows no session and no UI`);
   }
 }
+// What kernel/index.ts lists beyond the public interface is there because code above the kernel uses it: a name
+// nothing uses any more is taken out of the list (the list only grows on purpose).
+{
+  const index = readFileSync(`${KERNEL_DIR}index.ts`, 'utf8');
+  const listed = [...index.matchAll(/^export (?:type )?[{]([^}]*)[}] from/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim()).filter(Boolean));
+  const above = walk('src/core').filter((f) => !rel(f).startsWith(KERNEL_DIR)).map((f) => readFileSync(f, 'utf8')).join(' ');
+  for (const name of listed) if (!new RegExp(`[^A-Za-z0-9_$]${name}[^A-Za-z0-9_$]`).test(above)) problems.push(`${KERNEL_DIR}index.ts: lists ${name}, which nothing above the kernel uses; take it out`);
+}
 if (problems.length) { console.error('Boundary problems:\n  ' + problems.join('\n  ')); process.exit(1); }
 console.log(`boundary ok: src/core stands alone; hosts use src/core/index.ts; ${Object.keys(MODULES).join(', ')} are used through their index.ts; the general engine is the ${kernelFiles} files of src/core/kernel, used through its index.ts`);

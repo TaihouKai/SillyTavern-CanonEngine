@@ -25,4 +25,4 @@ export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from '
 export { grudgeId, grudgesNow } from './consequences';
 export type { Grudge } from './consequences';
 export { WorldIndex } from './world-query';
-export type { EntityStateView, HistoryRecordView, RelationBody, RelationNow } from './world-query';
+export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';

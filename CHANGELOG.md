@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.60.1 — 2026-12-12
+
+The layers of the engine are directories now, and the build checks them. Nothing changes in play (requests and saved state compare equal with 1.60.0) and the interface stays `0.4.1`.
+
+- **The general engine is `src/core/kernel`** (18 files; public interface `src/core/kernel/api.ts`). A history pack and a game on its timeline are `src/core/game`. Everything above the kernel uses it through `kernel/index.ts`, which lists the public interface and the building blocks a module built on the engine needs; the build refuses an import that goes around it, and a name in the list that nothing uses.
+- **The kernel type-checks by itself** (`tsconfig.kernel.json`, run by build and test). The fields a game adds to records and events (the original event an occurrence is, a disposition, the player's decisions, combat changes) are declared by the game layer, so kernel code cannot read them.
+- **Out of the kernel:** who the player characters are and the reading of a name one of them shares with someone (the kernel's index keeps one hook for it), the views of original events, a pack's events, effects, outcomes and times with their helpers, scene boxes.
+
 ## 1.60.0 — 2026-12-12
 
 The general engine stands on its own code. Nothing changes in play: every request to a model and the state after every turn compare equal with 1.59.1 in the unit suite, and the interface stays `0.4.1`.

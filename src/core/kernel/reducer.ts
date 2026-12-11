@@ -218,16 +218,6 @@ export function factAt(state: KernelState, entity: Id, predicate: Id, cp?: Check
   return { known: true, value: cur.value, validFrom: cur.tick, supportRecordId: cur.recordId, uncertain, ...(endsAt !== undefined ? { endsAt } : {}) };
 }
 
-export function currentFacts(state: KernelState, cp?: Checkpoint): Map<string, FactAt> {
-  const out = new Map<string, FactAt>();
-  for (const k of state.facts.keys()) {
-    const { entity_id, predicate } = splitKey(k);
-    const f = factAt(state, entity_id, predicate, cp);
-    if (f.known) out.set(k, f);
-  }
-  return out;
-}
-
 /** All transitions (history) of a fact, independent of the current value. */
 export function factHistory(state: KernelState, entity: Id, predicate: Id): Transition[] {
   return [...(state.facts.get(factKey(entity, predicate)) || [])];

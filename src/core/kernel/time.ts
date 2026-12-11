@@ -13,10 +13,6 @@ export function fromTick(tick: number): PackTime {
   return { day, minute: tick - day * DAY };
 }
 
-export function pointTime(tick: number): StoryTime {
-  return { lo: tick, hi: tick, precision: 'minute' };
-}
-
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
@@ -69,15 +65,6 @@ export function parseTickLabel(s: string): number | null {
   const mm = Number(m[3]);
   if (hh > 23 || mm > 59) return null;
   return day * DAY + hh * 60 + mm;
-}
-
-/** Interval (a, b] intersects [lo, hi]? Used for crossed-interval collection. */
-export function intervalCrosses(fromExclusive: number, toInclusive: number, lo: number, hi: number): boolean {
-  return hi > fromExclusive && lo <= toInclusive;
-}
-
-export function compareStoryTime(a: StoryTime, b: StoryTime): number {
-  return a.lo - b.lo || a.hi - b.hi;
 }
 
 /** Parse "YYYY-MM-DD HH:MM" (or "YYYY-MM-DD") relative to a display origin date for day 0. */

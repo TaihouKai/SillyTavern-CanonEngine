@@ -91,11 +91,6 @@ export function quickHash(str: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
 }
 
-/** Short hash for display/keys. */
-export function shortHash(value: string): string {
-  return value.slice(0, 12);
-}
-
 /** Opaque random id. Never derived from array index, display name or timestamps. */
 export function newId(prefix: string): string {
   const bytes = new Uint8Array(12);
