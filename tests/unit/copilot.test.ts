@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
-import { factAt } from '../../src/core/domain/reducer';
+import { factAt } from '../../src/core/kernel/reducer';
 import { checkProposal } from '../../src/core/copilot';
 import { ROOT } from './helpers';
 

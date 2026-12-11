@@ -2,10 +2,10 @@
 // start, where the clock starts. Nothing here knows of an original story: a history pack is one source of a world
 // (pack.ts builds one, with its timeline beside it); createWorld builds one from a plain definition, and an empty
 // definition is a world too (entities and facts then come with the records).
-import { indexCombat, type CombatIndex } from '../combat/graph';
+import { indexCombat, type CombatIndex } from './setting-graph';
 import { indexFrames, type FrameIndex } from './frames';
 import type { Aspects } from './aspects';
-import type { CanonPack, Id, PackCombat, PackEntity, PackFrame, PackPredicate, PackRelation } from './types';
+import type { WorldSource, Id, PackCombat, PackEntity, PackFrame, PackPredicate, PackRelation } from './types';
 import { toTick } from './time';
 import { EngineError, hashObject } from './util';
 import { normalizeName, pairKey } from './values';
@@ -75,7 +75,7 @@ export function createWorld(def: WorldDef = {}): World {
   const start = def.start ?? 0;
   if (!Number.isInteger(start)) bad('start is a whole number of ticks');
   const at = { day: Math.floor(start / 1440), minute: ((start % 1440) + 1440) % 1440 };
-  const pack: CanonPack = {
+  const pack = {
     schema_version: '2.0.0', pack_id: def.id || 'world', pack_version: '0', title: def.title || def.id || 'world', language: def.language || 'en', description: '',
     calendar: { system: 'relative_day', origin_label: '', day_length_minutes: 1440, time_zone_label: '', notes: '' },
     ...(def.frames?.length ? { frames: def.frames } : {}),
@@ -90,11 +90,11 @@ export function createWorld(def: WorldDef = {}): World {
     combat: def.setting || { none: '' },
   };
   // (identity: the definition as a history pack with an empty timeline would write it)
-  return { ...indexWorld(pack), hash: hashObject(pack), markers: new Map() };
+  return { ...indexWorld(pack as WorldSource), hash: hashObject(pack), markers: new Map() };
 }
 
 /** The indexes of a world written as a history pack writes one (a pack's world part; createWorld's definition). */
-export function indexWorld(pack: CanonPack): Omit<World, 'hash' | 'markers'> {
+export function indexWorld(pack: WorldSource): Omit<World, 'hash' | 'markers'> {
   const aliasIndex = new Map<string, Id[]>();
   for (const e of pack.entities) {
     for (const a of [e.name, e.id, ...e.aliases]) {

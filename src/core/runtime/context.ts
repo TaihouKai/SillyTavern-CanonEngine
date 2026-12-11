@@ -1,20 +1,17 @@
 // Controller-owned retrieval (causal OR mentioned, plus scene/entity constraints) and the
 // bounded GM context packet. The model receives record CONTENT, never bare ids.
-import type { Id, MindProfile, NatureVersion, PackEvent, PerceiveKind, RelationView } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import { pairKey } from '../domain/values';
-import { addressLine } from '../domain/address';
-import { aspectReader } from '../domain/aspects';
-import { type HistoryRecordView, type EntityStateView, type CanonStatusView } from '../domain/world-query';
-import { GameIndex } from '../domain/game-index';
-import { eventTimeText, formatStoryTime, formatTick, startsText, toTick } from '../domain/time';
-import { causeOf, pendingHard, upcomingRoute } from '../domain/schedule';
-import { summaryLines } from '../domain/summary';
-import { evalCondition, triLabel } from '../domain/ledger';
-import { EngineError, sceneRoot, sha256 } from '../domain/util';
+import { type Id, type MindProfile, type NatureVersion, type PerceiveKind, type RelationView, pairKey, addressLine, aspectReader, type HistoryRecordView, type EntityStateView, formatStoryTime, formatTick, toTick, EngineError, sha256, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { eventTimeText, startsText } from '../game/when';
+import { sceneRoot } from './scenes';
+import type { CanonStatusView } from '../game/game-index';
+import type { PackEvent } from '../game/types';
+import type { LoadedPack } from '../game/pack';
+import { GameIndex } from '../game/game-index';
+import { causeOf, pendingHard, upcomingRoute } from '../game/schedule';
+import { summaryLines } from '../game/summary';
+import { evalCondition, triLabel } from '../game/ledger';
 import type { CoverageEntry, PlanRevision } from './types';
-import { MAIN_FRAME, conversionText, frameName, localTime } from '../domain/frames';
-import type { WorldState } from '../domain/ledger';
+import type { WorldState } from '../game/ledger';
 
 /** Whether the pack gives an event's time (not only the day or part of the day it falls in). */
 const exactOf = (pack: LoadedPack, id: Id) => pack.timeIndex.find((t) => t.id === id)?.exact ?? true;

@@ -2,23 +2,17 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import type { AddressForm, FactDelta, FactValue, Id, LedgerRecord, MindProfile, NameBinding, NatureVersion, StoryTime, Until } from '../domain/types';
-import { NAMED_KINDS, bindingFrom, describes } from '../domain/names';
-import { loadPinnedPack, validatePack, validatePackText, type LoadedPack, type LintIssue } from '../domain/pack';
-import { normalizeName, valuesEqual } from '../domain/values';
-import { renderSummary, type EventSummary } from '../domain/summary';
-import { cleanViews } from '../domain/address';
-import { buildBootstrap, causeOf, eventsOfNow, isDue, pendingHard, forcedCompletion, linkedCompletion, focusedLive } from '../domain/schedule';
+import { type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { eventTimeText } from '../game/when';
+import { effectTarget, effectToDelta } from '../game/effects';
+import { sceneRoot } from './scenes';
+import { loadPinnedPack, validatePack, validatePackText, type LoadedPack, type LintIssue } from '../game/pack';
+import { renderSummary, type EventSummary } from '../game/summary';
+import { buildBootstrap, causeOf, eventsOfNow, isDue, pendingHard, forcedCompletion, linkedCompletion, focusedLive } from '../game/schedule';
 import { loreOverrideMap, overlayPack, searchTerms, termsFor, textHash, worldBatches, worldItems, worldResults, type WorldAddition, type WorldChange, type WorldCheckOut, type WorldOverride, type WorldSettings } from './worldset';
-import { effectTarget, effectToDelta } from '../domain/delta';
-import { GameIndex } from '../domain/game-index';
-import { WorldIndex } from '../domain/world-query';
-import { aspectReader } from '../domain/aspects';
-import { agoLabel, eventTimeText, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick } from '../domain/time';
-import { EngineError, hashObject, newId, quoteInText, sceneRoot, sha256, uniq, deepClone } from '../domain/util';
-import type { WorldState } from '../domain/ledger';
-import { factAt } from '../domain/reducer';
-import { reduce as reduceRecords } from '../domain/ledger';
+import { GameIndex } from '../game/game-index';
+import type { WorldState } from '../game/ledger';
+import { reduce as reduceRecords } from '../game/ledger';
 import type { HostPort } from './host';
 import { checkProposal, copilotSystem, correctionRecord, COPILOT_GUIDE_EN, COPILOT_GUIDE_ZH, type CopilotOut, type CorrectionLine } from '../copilot';
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
@@ -27,7 +21,6 @@ import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInpu
 import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { buildPacket, DELIBERATION_TEXT, MIND_FIELDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
-import { MAIN_FRAME, conversionText, frameName, localTime } from '../domain/frames';
 import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
 import { checkTimeEvidence, evidenceLine, settleSceneEnd } from './scenetime';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
@@ -1299,7 +1292,7 @@ export class CanonEngine {
    *  settled in time order — the planned ones as planned, the rest by the ordinary offscreen adjudication. The result
    *  is staged for the reply (committed with it). A HARD event the description rules out sends the message back. */
   private async stageLeap(index: GameIndex, userEntry: SourceEntry, leapTo: number, leapFinal: number | null, signal: AbortSignal | undefined, operationId: string): Promise<{
-    records: RecordDraft[]; stagedHard: Map<Id, import('../domain/types').Occurrence>; notes: string[]; section: string; index: GameIndex; plan: CheckedLeapPlan;
+    records: RecordDraft[]; stagedHard: Map<Id, import('../kernel').Occurrence>; notes: string[]; section: string; index: GameIndex; plan: CheckedLeapPlan;
   }> {
     const pack = index.pack;
     const clock = index.state.clock.lo;
@@ -1411,7 +1404,7 @@ export class CanonEngine {
 
   async reviewCandidate(a: {
     text: string; index: GameIndex; userEntry: SourceEntry | null; operationId: string; signal?: AbortSignal; mode: 'draft' | 'retained';
-    plan: PlanRevision | null; forced: boolean; sceneSeeds: Id[]; reevalReasons: string[] | null; stagedNotes: string[]; stagedHard?: Map<Id, import('../domain/types').Occurrence>;
+    plan: PlanRevision | null; forced: boolean; sceneSeeds: Id[]; reevalReasons: string[] | null; stagedNotes: string[]; stagedHard?: Map<Id, import('../kernel').Occurrence>;
     fences?: Fences; attempt?: number; expectedEnd?: number;
     /** The story time the player's message jumps to (this turn), when known. */
     jumpTo?: number | null;
@@ -2343,7 +2336,7 @@ export class CanonEngine {
   // Narrative integration: the player's profile (from the Persona) and how the world reacts to them
 
   /** Read the Persona into a checked profile (one model call). */
-  private async readProfile(given: Persona, prev: PlayerProfile | null, signal: AbortSignal | undefined, operationId: string, readFor?: string): Promise<{ profile: PlayerProfile; runtimeEntities: import('../domain/types').RuntimeEntity[]; also: { name: string; about?: string }[] }> {
+  private async readProfile(given: Persona, prev: PlayerProfile | null, signal: AbortSignal | undefined, operationId: string, readFor?: string): Promise<{ profile: PlayerProfile; runtimeEntities: import('../kernel').RuntimeEntity[]; also: { name: string; about?: string }[] }> {
     // readFor: the Persona text describes several characters the player plays; this reading is for that one
     const persona: Persona = readFor ? { ...given, name: readFor } : given;
     const forOne = readFor ? { read_for: readFor } : {};
@@ -3796,7 +3789,7 @@ export class CanonEngine {
   /** 强烈拒绝 / 取消强烈: makes the player's current refusal of a scope binding for the reviewer, or a wish again. Kept
    *  as a UI decision after the current last message (the same stance, quote and time limit, with the flag), so it
    *  is replayed like the others and follows edits, swipes and branches. */
-  async setDecisionStrong(scopeKind: import('../domain/types').ScopeKind, scopeRef: string, strong: boolean): Promise<void> {
+  async setDecisionStrong(scopeKind: import('../game/types').ScopeKind, scopeRef: string, strong: boolean): Promise<void> {
     if (this.opActive) throw new EngineError('incompatible_adapter', 'Canon Engine is working on a reply; try again when it is done.');
     const c = this.campaign();
     const st = this.current?.replay.state;
@@ -3840,7 +3833,7 @@ export class CanonEngine {
 
   /** 允许再次接触: an explicit UI decision that reopens a scope the player declined (kept as their decision, after
    *  the current last message; replayed like a decision in a message). */
-  async reopenScope(scopeKind: import('../domain/types').ScopeKind, scopeRef: string, label: string): Promise<void> {
+  async reopenScope(scopeKind: import('../game/types').ScopeKind, scopeRef: string, label: string): Promise<void> {
     if (this.opActive) throw new EngineError('incompatible_adapter', 'Canon Engine is working on a reply; try again when it is done.');
     const c = this.campaign();
     if (!c) return;
@@ -3882,7 +3875,7 @@ export class CanonEngine {
       // the name as written (not a looser match: "Old Tomas" is not Tomas)
       const exact = (x: Id) => idx!.allNames(x).some((n) => normalizeName(n) === normalizeName(name));
       let id = (who && idx?.entityKind(who) === 'person' ? who : null) || idx?.resolveEntity(name).ids.find((x) => idx.entityKind(x) === 'person' && exact(x)) || null;
-      const made: import('../domain/types').RuntimeEntity[] = [];
+      const made: import('../kernel').RuntimeEntity[] = [];
       if (!id) {
         if (!patch) return;
         id = `rt.person.${name.normalize('NFKC').toLowerCase().replace(/[^a-z0-9㐀-鿿]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'x'}.${newId('e').slice(2, 8)}`;

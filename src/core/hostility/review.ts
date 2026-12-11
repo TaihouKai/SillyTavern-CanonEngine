@@ -1,10 +1,8 @@
 // 主动敌对 in the review of a reply: grudges the reply (or the player's message) shows someone taking up against the
 // player, grudges it settles, a grudge acted on (a fight with its holder began: decided by code), and whether what was
 // due came (a grudge or a danger the GM was told to bring): when it did not, the reply is sent back.
-import type { Id, StoryTime } from '../domain/types';
-import type { GameIndex } from '../domain/game-index';
-import { quoteInText, uniq } from '../domain/util';
-import { factAt } from '../domain/reducer';
+import { type Id, type StoryTime, quoteInText, uniq, factAt } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import { fightNow } from '../combat';
 import type { RecordDraft } from '../runtime/types';
 import { hostilityRecord } from './record';

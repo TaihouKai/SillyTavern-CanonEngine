@@ -1,14 +1,11 @@
 // The ledger as a game keeps it: the kernel's state (reducer.ts) and, beside it, what the session and its modules
 // replay from the same records: the original story's events as they were settled, the player's decisions and the
 // contacts that reached them, fights, dangers, the scene's frame.
-import type { Condition, ContactInfo, EngagementInfo, Id, LedgerRecord, Tri } from './types';
-import { UNKNOWN } from './types';
+import { type Id, type LedgerRecord, type Tri, UNKNOWN, type World, valuesEqual, applyKernel, emptyKernelState, factAt, type Checkpoint, type KernelState, type Settled } from '../kernel';
+import type { Condition, ContactInfo, EngagementInfo } from './types';
 import type { LoadedPack } from './pack';
-import type { World } from './world';
-import { valuesEqual } from './values';
 import { applyCombat, emptyCombatState, type CombatState } from '../combat/state';
 import { applyHostility, emptyHostilityState, type HostilityState } from '../hostility/state';
-import { applyKernel, emptyKernelState, factAt, type Checkpoint, type KernelState, type Settled } from './reducer';
 
 export interface Disposition extends Settled {
   disposition: 'occurred' | 'diverged' | 'omitted';

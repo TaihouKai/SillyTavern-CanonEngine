@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick, at, D, occ, legacyCampaign } from './fake';
-import { factAt } from '../../src/core/domain/reducer';
+import { factAt } from '../../src/core/kernel/reducer';
 import { validatePlan, normalizePlanEffects, dropImpossibleSteps, planScope, type PlanOutput } from '../../src/core/runtime/planner';
 import { refersToHard } from '../../src/core/runtime/gate';
 import { ROOT } from './helpers';

@@ -1,8 +1,7 @@
 // 战斗 before a reply: a fight under way is judged first and the game master writes the ruling; without one, a fight
 // the reply starts stops where it begins (it is judged on the next turn).
-import type { Id } from '../domain/types';
-import type { GameIndex } from '../domain/game-index';
-import { EngineError } from '../domain/util';
+import { type Id, EngineError } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import { fightNow } from './state';
 import type { Ruling } from './judge';
 import { FIGHT_START_RULE, rulingSection } from './reply';

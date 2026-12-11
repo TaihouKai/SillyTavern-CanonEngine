@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
-import { lintPack, validatePackText } from '../../src/core/domain/pack';
-import { MAIN_FRAME, localTime, parseLocal } from '../../src/core/domain/frames';
+import { lintPack, validatePackText } from '../../src/core/game/pack';
+import { MAIN_FRAME, localTime, parseLocal } from '../../src/core/kernel/frames';
 import { frameRef } from '../../src/core/runtime/gate';
 import { packGraph, renderGraphSvg } from '../../src/core/ui/graph';
 

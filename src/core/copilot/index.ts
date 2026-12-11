@@ -8,13 +8,10 @@
 //     happened results in.
 //   - "Accept as it stands": the message the engine stopped at is taken as it is; where it disagrees with the books,
 //     the message's version is recorded.
-import type { LoadedPack } from '../domain/pack';
-import { coerceClaimValue, valuesEqual } from '../domain/values';
-import { factAt } from '../domain/reducer';
-import { pendingHard } from '../domain/schedule';
-import type { FactDelta, FactValue, Id, Occurrence } from '../domain/types';
-import { newId, uniq } from '../domain/util';
-import type { GameIndex } from '../domain/game-index';
+import type { LoadedPack } from '../game/pack';
+import { coerceClaimValue, valuesEqual, factAt, type FactDelta, type FactValue, type Id, type Occurrence, newId, uniq } from '../kernel';
+import { pendingHard } from '../game/schedule';
+import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
 
 export interface CopilotOut {

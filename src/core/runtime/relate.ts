@@ -3,12 +3,10 @@
 // otherwise, what a settled event does to the pair is worked out here: the original change (the stage's `why`) applied
 // to the relation this game has, by what actually happened. The answer is a change like any other (merged into the
 // relation part by part) and is recorded with the turn or action that settled the event.
-import type { Id, RelationChange } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import { cleanViews } from '../domain/address';
-import type { RelationDue } from '../domain/world-query';
-import type { GameIndex } from '../domain/game-index';
-import { newId } from '../domain/util';
+import { type Id, type RelationChange, cleanViews, newId } from '../kernel';
+import type { RelationDue } from '../game/game-index';
+import type { LoadedPack } from '../game/pack';
+import type { GameIndex } from '../game/game-index';
 import { callStructured, type ModelPort } from './model';
 import { PROMPTS } from './prompts';
 import type { RecordDraft } from './types';

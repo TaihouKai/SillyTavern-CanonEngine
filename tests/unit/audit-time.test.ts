@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
-import { factAt } from '../../src/core/domain/reducer';
-import { applyRecord, emptyState } from '../../src/core/domain/ledger';
+import { factAt } from '../../src/core/kernel/reducer';
+import { applyRecord, emptyState } from '../../src/core/game/ledger';
 import { ROOT } from './helpers';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');

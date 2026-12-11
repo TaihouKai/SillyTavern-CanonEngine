@@ -44,8 +44,8 @@ describe('structured output enum handling (real-model findings)', () => {
 });
 
 import { readFileSync } from 'node:fs';
-import { validatePack } from '../../src/core/domain/pack';
-import { claimComparable } from '../../src/core/domain/values';
+import { validatePack } from '../../src/core/game/pack';
+import { claimComparable } from '../../src/core/kernel/values';
 
 describe('deterministic state-claim comparison', () => {
   it('compares booleans, entity refs and closed vocabularies, but not free-text paraphrases', () => {

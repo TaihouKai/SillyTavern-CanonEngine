@@ -2,14 +2,12 @@
 // The directive is part of the message, so edits, swipes, deletes and regenerations follow it like any other turn.
 // The leap planner decides only what the player's description changes; every other canon event of the span is
 // settled by the ordinary offscreen adjudication (original route when its preconditions hold).
-import type { Id, Occurrence, StoryTime } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import { withOutcomes } from '../domain/delta';
-import type { WorldState } from '../domain/ledger';
-import { adjudicateDefault, causeOf, effectsToDeltas, occurrenceWindow } from '../domain/schedule';
-import { DAY, formatTick, parseDateLabel, parseTickLabel } from '../domain/time';
-import { newId, uniq } from '../domain/util';
-import { GameIndex } from '../domain/game-index';
+import { type Id, type Occurrence, type StoryTime, DAY, formatTick, parseDateLabel, parseTickLabel, newId, uniq } from '../kernel';
+import { withOutcomes } from '../game/effects';
+import type { LoadedPack } from '../game/pack';
+import type { WorldState } from '../game/ledger';
+import { adjudicateDefault, causeOf, effectsToDeltas, occurrenceWindow } from '../game/schedule';
+import { GameIndex } from '../game/game-index';
 import type { RecordDraft } from './types';
 import { VOICE_KINDS, VOICE_TEXT, type PlayerVoice } from './voice';
 import { orgsOf } from './integration';

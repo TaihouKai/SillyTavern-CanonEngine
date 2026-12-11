@@ -2,8 +2,8 @@
 // whose keys the Persona text contains, as a keyword lore scan would find them, plus one hop to the entries those mention. Only
 // entries of this world count: an entry whose key or title is the name of a pack entity, and the other entries of
 // lorebooks that have such entries (an unrelated lorebook — a style or rules book — contributes nothing).
-import type { LoadedPack } from '../domain/pack';
-import type { Id } from '../domain/types';
+import type { LoadedPack } from '../game/pack';
+import type { Id } from '../kernel';
 
 /** One lore entry: it applies when a key is in the text, and then, when it has secondary keys and a logic, as the
  *  logic says of them (any / not all / none / all present). */

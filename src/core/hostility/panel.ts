@@ -1,9 +1,8 @@
 // 主动敌对 as the panel shows it: the switch and the danger level (the settings), who holds a grudge against the
 // player (why, since when, when they come), the dangers where the player is now, the dangers that came; and the
 // player's corrections (take a grudge away, add one), each a record like any other.
-import type { Id, StoryTime } from '../domain/types';
-import type { GameIndex } from '../domain/game-index';
-import { formatTick } from '../domain/time';
+import { type Id, type StoryTime, formatTick } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
 import { hostilityRecord } from './record';
 import { dangersAt, grudgeChange, grudgesNow } from './state';

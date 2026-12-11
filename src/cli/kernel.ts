@@ -10,7 +10,7 @@
 // "read.accept" (args: [step, the model's answer, {cut: true} when the provider said it stopped at the token limit]) gives entries to append; "foresee.prepare" (args: [ForeseeInput])
 // and "foresee.accept" likewise, for what will come of events.
 import { readFileSync } from 'node:fs';
-import { API_VERSION, createWorld, reduce, query, read, foresee, type Entry, type WorldDef } from '../core/api';
+import { API_VERSION, createWorld, reduce, query, read, foresee, type Entry, type WorldDef } from '../core/kernel/api';
 
 interface Ask { op: string; args?: unknown[] }
 function run(text: string): unknown {

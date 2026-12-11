@@ -1,11 +1,11 @@
 // W01-W02: a canon event with a long window (e.g. a whole day) is not settled offscreen the moment its window opens.
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/ledger';
-import { buildBootstrap } from '../../src/core/domain/schedule';
-import type { LedgerRecord } from '../../src/core/domain/types';
+import { reduce } from '../../src/core/game/ledger';
+import { buildBootstrap } from '../../src/core/game/schedule';
+import type { LedgerRecord } from '../../src/core/kernel/types';
 import { adjudicateInterval } from '../../src/core/runtime/adjudicator';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
-import { GameIndex } from '../../src/core/domain/game-index';
+import { GameIndex } from '../../src/core/game/game-index';
 import { demoRaw, load, T } from './helpers';
 
 function setup() {

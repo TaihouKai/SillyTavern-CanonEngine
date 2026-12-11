@@ -2,9 +2,9 @@
 // by links, and what the entities are written to have (their aspects: own abilities, links into the setting, what an
 // organization or object is in a fight) — and each person's 对抗倾向. Lint and indexes; the walk that takes what a
 // fight needs is in state.ts.
-import type { CanonPack, CombatLink, CombatNode, Id } from '../domain/types';
-import { ABILITY_PARTS } from '../domain/types';
-import { packAbilities, packSetting } from '../domain/aspects';
+import type { WorldSource, CombatLink, CombatNode, Id } from './types';
+import { ABILITY_PARTS } from './types';
+import { packAbilities, packSetting } from './aspects';
 
 export interface CombatIndex {
   /** none: the pack's reason it has no fighting worth judging (the analysis never runs). */
@@ -19,7 +19,7 @@ export interface CombatIndex {
   precedentsOf: Map<Id, Id[]>;
 }
 
-export function indexCombat(pack: CanonPack): CombatIndex {
+export function indexCombat(pack: WorldSource): CombatIndex {
   const c = pack.combat || { none: '' };
   const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
   const linksFrom = new Map<Id, CombatLink[]>();
@@ -46,12 +46,12 @@ type Report = (p: string, m: string) => void;
 
 /** The combat section: either none (with its reason) or basis + the setting's nodes and links that hold together
  *  with what the entities have; every person has 对抗倾向 when the pack has combat. */
-export function lintCombat(pack: CanonPack, err: Report, warn: Report): void {
+export function lintCombat(pack: WorldSource, err: Report, warn: Report): void {
   const c = pack.combat;
   if (!c) { err('/combat', 'the pack says what confrontations are judged by: combat.none with the reason it has none, or combat.basis with nodes and links'); return; }
   const ents = new Map(pack.entities.map((e) => [e.id, e]));
-  const evs = new Set(pack.events.map((e) => e.id));
-  const sources = new Set(pack.sources.map((s) => s.id));
+  const evs = new Set((pack.events || []).map((e) => e.id));
+  const sources = new Set((pack.sources || []).map((s) => s.id));
   const people = pack.entities.map((e, i) => ({ e, i })).filter((x) => x.e.kind === 'person');
   const withCombat = pack.entities.map((e, i) => ({ e, i })).filter((x) => x.e.aspects && (x.e.aspects.combat_style || x.e.aspects.abilities || x.e.aspects.setting || x.e.aspects.fighting));
   if (c.none !== undefined) {

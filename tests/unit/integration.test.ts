@@ -10,7 +10,7 @@ import { engagementView, isBinding, engagementRecord } from '../../src/core/runt
 import { PROMPTS, gmRulesFor, GM_INTEGRATION_RULES } from '../../src/core/runtime/prompts';
 import { DEFAULT_PLAYER_VOICE, voiceRule, LIVELY, REACT_NOT_DECIDE, ANSWER_IN_SCENE, voiceTurnNote } from '../../src/core/runtime/voice';
 import { ENGINE_RELEASE } from '../../src/core/runtime/types';
-import { aspectReader } from '../../src/core/domain/aspects';
+import { aspectReader } from '../../src/core/kernel/aspects';
 
 // the player character's 常态 is on their entity, read like anyone's
 const NATURE = aspectReader(['nature'] as const);

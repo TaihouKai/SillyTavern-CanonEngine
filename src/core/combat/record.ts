@@ -1,6 +1,5 @@
 // 战斗: the record every combat change is carried in (kind combat), and how long a state holds as the code reads it.
-import type { SourceRef, StoryTime, Until } from '../domain/types';
-import { newId } from '../domain/util';
+import { type SourceRef, type StoryTime, type Until, newId } from '../kernel';
 import type { RecordDraft } from '../runtime/types';
 
 export const combatRecord = (st: StoryTime, src: SourceRef[], summary: string, extra: Partial<RecordDraft>): RecordDraft => ({

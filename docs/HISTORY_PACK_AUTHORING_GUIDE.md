@@ -138,7 +138,7 @@ At play time the reviewer reports when a reply moves the scene into or out of a 
 
 ### 条目的属性 (an entity's aspects)
 
-An entity has one record. What the world knows of it beyond its description goes in `aspects`, in a fixed set of kinds (the registry, `src/core/domain/aspects.ts`); each kind has its own format check and is allowed only on some kinds of entity. A module of the engine reads only the kinds it names, never the record raw.
+An entity has one record. What the world knows of it beyond its description goes in `aspects`, in a fixed set of kinds (the registry, `src/core/kernel/aspects.ts`); each kind has its own format check and is allowed only on some kinds of entity. A module of the engine reads only the kinds it names, never the record raw.
 
 | aspect | for | what |
 | --- | --- | --- |

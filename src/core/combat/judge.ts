@@ -7,14 +7,12 @@
 //   player's Persona; the model rules the turn (combat), the code checks it: the player's words stand unless an
 //   objective mechanism (a node the fighters reach without filled-in links, a lorebook entry or the Persona, quoted)
 //   stops them; states and who saw what become records of the reply.
-import type { CombatLinkChange, FactDelta, Id, Outcome, StatusChange, StoryTime, StyleChange, Witnessed } from '../domain/types';
-import { deltaMeets } from '../domain/delta';
-import { factAt } from '../domain/reducer';
-import { nearHard, pendingHard } from '../domain/schedule';
-import { ABILITY_PARTS } from '../domain/types';
-import { normalizeName, valuesEqual } from '../domain/values';
-import type { GameIndex } from '../domain/game-index';
-import { quoteInText, uniq } from '../domain/util';
+import { type FactDelta, type Id, type StoryTime, factAt, ABILITY_PARTS, normalizeName, valuesEqual, quoteInText, uniq } from '../kernel';
+import { type Outcome } from '../game/types';
+import { deltaMeets } from '../game/effects';
+import type { CombatLinkChange, StatusChange, StyleChange, Witnessed } from '../game/types';
+import { nearHard, pendingHard } from '../game/schedule';
+import type { GameIndex } from '../game/game-index';
 import { keyMatch, type LoreEntry } from '../runtime/lore';
 import { callStructured, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';

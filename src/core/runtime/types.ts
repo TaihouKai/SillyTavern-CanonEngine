@@ -1,5 +1,6 @@
 // Runtime persistent types. Documented in docs/RUNTIME_SCHEMAS.md.
-import type { CanonPack, FactDelta, FactValue, Id, LedgerRecord, NatureVersion, RelationView, StoryTime } from '../domain/types';
+import type { FactDelta, FactValue, Id, LedgerRecord, NatureVersion, RelationView, StoryTime } from '../kernel';
+import type { CanonPack } from '../game/types';
 
 export const STORAGE_VERSION = 1;
 /** Release version: shown to users, and written into campaigns and backups as the version that made them (kept equal
@@ -328,11 +329,11 @@ export interface ProfileRevision { rev: number; afterMessageId: string | null; p
 
 export interface Opportunity {
   id: string;
-  scopeKind: import('../domain/types').ScopeKind;
+  scopeKind: import('../game/types').ScopeKind;
   scopeRef: string;
   scopeLabel: string;
   targetEventId: Id | null;
-  kind: import('../domain/types').ContactInfo['contactKind'];
+  kind: import('../game/types').ContactInfo['contactKind'];
   directImpact: boolean;
   actors: Id[];
   /** A small matter's minor people it introduces, not yet in the world (names; they go into establishes). */

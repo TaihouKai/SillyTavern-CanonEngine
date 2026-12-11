@@ -1,17 +1,11 @@
 // Pack loading: JSON Schema validation, semantic lint, immutable Graph A with indexes.
 import * as V from '../generated/validators.js';
-import type { CanonPack, Condition, Effect, Fact, FactValue, Id, PackEvent, PackPredicate, PackRelation } from './types';
-import { EXACT_PRECISIONS } from './types';
-import { applyChange, effectTarget, effectToDelta } from './delta';
-import { toTick, whenToStoryTime } from './time';
+import { type Fact, type FactValue, type Id, type PackPredicate, type PackRelation, applyChange, toTick, deepClone, hashObject, normalizeName, normalizeValue, pairKey, valuesEqual, MAIN_FRAME, indexFrames, parseLocal, type FrameIndex, ADDRESS_USES, cleanAddress, indexCombat, lintCombat, type CombatIndex, lintAspects, indexWorld, type World } from '../kernel';
+import { type Effect, EXACT_PRECISIONS } from './types';
+import { whenToStoryTime } from './when';
+import { effectTarget, effectToDelta } from './effects';
+import type { CanonPack, Condition, PackEvent } from './types';
 import { SUMMARY_LABELS, renderSummary, type EventSummary } from './summary';
-import { deepClone, hashObject } from './util';
-import { normalizeName, normalizeValue, pairKey, valuesEqual } from './values';
-import { MAIN_FRAME, indexFrames, parseLocal, type FrameIndex } from './frames';
-import { ADDRESS_USES, cleanAddress } from './address';
-import { indexCombat, lintCombat, type CombatIndex } from '../combat/graph';
-import { lintAspects } from './aspects';
-import { indexWorld, type World } from './world';
 
 export interface LintIssue { level: 'error' | 'warning'; path: string; message: string }
 

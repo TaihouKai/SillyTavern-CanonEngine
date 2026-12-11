@@ -363,7 +363,7 @@ Every request carries the whole ledger: the command keeps no state between calls
 
 ## Stability
 
-- The public interface is what [`src/core/api.ts`](../src/core/api.ts) exports, and nothing else in the repository.
+- The public interface is what [`src/core/kernel/api.ts`](../src/core/kernel/api.ts) exports, and nothing else in the repository.
   `State` is opaque: read it only through `query`.
 - `API_VERSION` follows semantic versioning. While it is `0.x`, a minor version may break; from `1.0` on only a
   major one does. Adding an entry type, a query or an optional field is not breaking.

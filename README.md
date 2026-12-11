@@ -248,7 +248,7 @@ The engine's memory and reasoning are usable without SillyTavern and without a h
 
 | Path | Content |
 | --- | --- |
-| `src/core/` | The engine, with no host: `domain/` (pack validation/lint, time, reducer, scheduler, world query), `runtime/` (replay/reconcile, operation pipeline, planner, adjudicator, context/retrieval, narrative integration, gate, prompts, model task runner; `host.ts` is what a host provides), `ui/` (timeline window, inspector, texts). Its public API is `src/core/index.ts`; built alone as `dist/canon-core.mjs` |
+| `src/core/` | The engine, with no host: `kernel/` (the general engine: a world, its records, state, queries and the reasoning steps; knows no original story, player or host; public interface `kernel/api.ts`, built alone as `dist/canon-kernel.mjs`), `game/` (a history pack and a game on its timeline: pack validation/lint, scheduler, the game's ledger and index), `runtime/` (replay/reconcile, operation pipeline, planner, adjudicator, context/retrieval, narrative integration, gate, prompts, model task runner; `host.ts` is what a host provides), `ui/` (timeline window, inspector, texts). Its public API is `src/core/index.ts`; built alone as `dist/canon-core.mjs` |
 | `src/hosts/web/` | Canon Engine Play, the web host: saved games in IndexedDB, any OpenAI-compatible API, the GM's instructions, the page (built into `site/play/`) |
 | `src/hosts/sillytavern/` | The SillyTavern host: adapter (managed generation, prompt hooks, persistence), Horae as the scene tracker, World Info as lore entries, settings drawer, wizard, library, notifications, clock API, writer lock |
 | `schemas/` | Pack schema (1.0.0) and runtime task schemas |

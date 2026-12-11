@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
-import { validatePackText } from '../../src/core/domain/pack';
+import { validatePackText } from '../../src/core/game/pack';
 import { playerOrgs, worldChangesOf } from '../../src/core/runtime/integration';
 import { markedLines, nonLocal, termsFor, textHash, worldBatches, worldItems, WORLD_BATCH_ITEMS } from '../../src/core/runtime/worldset';
 import { applyLoreScan } from '../../src/hosts/sillytavern/lorescan';

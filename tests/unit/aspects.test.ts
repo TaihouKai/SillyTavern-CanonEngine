@@ -3,15 +3,16 @@
 // fact of the world, and what comes with it reaches whoever holds or belongs. The player character has the same
 // aspects (read from the Persona) and is read the same way (user: "我的Persona应当一样对待").
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/ledger';
-import { aspectReader, aspectWritten, ASPECTS, ASPECT_KEYS } from '../../src/core/domain/aspects';
-import { GameIndex } from '../../src/core/domain/game-index';
+import { reduce } from '../../src/core/game/ledger';
+import { aspectReader, aspectWritten, ASPECTS, ASPECT_KEYS } from '../../src/core/kernel/aspects';
+import { GameIndex } from '../../src/core/game/game-index';
 import { combatNodes, fightNow, knowsNode, linksOf, tiesOf, walkCombat } from '../../src/core/combat/state';
-import type { CanonPack, LedgerRecord } from '../../src/core/domain/types';
+import type { LedgerRecord } from '../../src/core/kernel/types';
+import type { CanonPack } from '../../src/core/game/types';
 import { makeEngine, tick, at } from './fake';
 import { demoRaw, load, T } from './helpers';
-import { validatePack } from '../../src/core/domain/pack';
-import { factAt } from '../../src/core/domain/reducer';
+import { validatePack } from '../../src/core/game/pack';
+import { factAt } from '../../src/core/kernel/reducer';
 
 let seq = 0;
 const rec = (t: number, extra: Partial<LedgerRecord>): LedgerRecord => ({

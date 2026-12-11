@@ -42,36 +42,6 @@ export function mergeRelation(base: RelationBody | null, c: Pick<RelationChange,
   return { bond: c.bond || base.bond, views, ...(together ? { together } : {}), ...(c.ended ? { ended: true } : {}) };
 }
 
-/** A pair whose relation a settled event of the pack changes and the game has to work out (the original story's
- *  stage does not simply follow): the event went differently, or this game had already changed the pair, or an
- *  earlier change of the original story did not come about. change: what the original story changes there; address:
- *  how its forms of address change there (addressDelta). */
-export interface RelationDue { people: [Id, Id]; eventId: Id; eventRecordId: string; change: string; address: { who: Id; address: AddressChange[] }[]; now: RelationBody | null }
-
-/** How the forms of address change from one stage of the original story to the next (prev null: they meet — every
- *  form of the stage): each side's forms that are new or used otherwise, and the ones no longer used (dropped). */
-export function addressDelta(prev: RelationStage | null, next: RelationStage): { who: Id; address: AddressChange[] }[] {
-  const k = (t: string) => normalizeName(t);
-  return next.views.map((v) => {
-    const old = prev?.views.find((x) => x.who === v.who)?.address || [];
-    const now = v.address || [];
-    const changed: AddressChange[] = now.filter((f) => !old.some((o) => k(o.term) === k(f.term) && o.use === f.use && (o.when || '') === (f.when || '')));
-    const dropped: AddressChange[] = old.filter((o) => !now.some((f) => k(f.term) === k(o.term))).map((o) => ({ term: o.term, use: 'dropped' }));
-    return { who: v.who, address: [...changed, ...dropped] };
-  }).filter((x) => x.address.length);
-}
-
-/** The player character's entity ids (integration.ts buildProfile names them so). */
-export const PLAYER_PREFIX = 'rt.player.';
-
-export interface ResolvedRef {
-  phrase: string;
-  entityIds: Id[];
-  occurrenceIds: string[];
-  packEventIds: Id[];
-  ambiguous: boolean;
-  status: 'resolved' | 'ambiguous' | 'new' | 'unresolved';
-}
 
 export interface HistoryRecordView {
   occurrenceId: string;
@@ -90,15 +60,6 @@ export interface HistoryRecordView {
   laterChanges: string[];
   visibility: string;
   evidence: { messageId: string; quote: string }[];
-  packEventId?: Id;
-}
-
-export interface CanonStatusView {
-  packEventId: Id;
-  title: string;
-  classification: string;
-  status: 'occurred' | 'diverged' | 'omitted' | 'pending' | 'future' | 'unresolved' | 'unscheduled';
-  note: string;
 }
 
 export interface EntityStateView {
@@ -143,15 +104,13 @@ export class WorldIndex {
   private docTokens = new Map<string, Map<string, number>>();
   private df = new Map<string, number>();
   private runtimeAlias = new Map<string, Id[]>();
-  /** Those a person plays, the lead first (the session's: a name one of them shares with someone else is theirs);
-   *  none in a ledger without players. playerId: the lead, or null. */
-  readonly playerId: Id | null;
-  readonly playerIds: Id[];
-  /** Whether this is a player character. */
-  isPlayer(id: Id | null | undefined): boolean { return !!id && this.playerIds.includes(id); }
+  /** Whom a name of `id` found in a text means: that one. A layer above may read it as someone else (a game: a name
+   *  the player character shares with someone, in a text that names that one by nothing of their own). text:
+   *  normalized. */
+  protected readAs(id: Id, _text: string): Id { return id; }
   private names: { now: Map<string, NameNow>; denied: Map<string, NameDenied> };
 
-  constructor(world: World, state: KernelState, played: Id[] = []) {
+  constructor(world: World, state: KernelState) {
     this.world = world;
     this.state = state;
     for (const o of state.occurrences.values()) this.indexOccurrence(o);
@@ -162,8 +121,6 @@ export class WorldIndex {
         this.runtimeAlias.set(k, [...(this.runtimeAlias.get(k) || []), re.id]);
       }
     }
-    this.playerIds = played;
-    this.playerId = played[0] ?? null;
     this.names = namesAt(this.namedOnly(), state.clock.lo);
   }
 
@@ -293,14 +250,14 @@ export class WorldIndex {
   }
 
   /** Find entity mentions inside free text (deterministic name/alias scan, and the words of 称呼 in force). A mention
-   *  by a name the player character shares with someone (playerByName) is the player character. */
+   *  by a name read as someone else (readAs) is that one. */
   scanEntities(text: string): { id: Id; phrase: string }[] {
     const norm = normalizeName(text);
     const found = new Map<Id, string>();
     const consider = (id: Id, names: string[]) => {
       for (const n of names) {
         const nn = normalizeName(n);
-        if (nn.length >= 2 && norm.includes(nn)) { const to = this.playerByName(id, norm) ? this.playerId! : id; if (!found.has(to)) found.set(to, n); return; }
+        if (nn.length >= 2 && norm.includes(nn)) { const to = this.readAs(id, norm); if (!found.has(to)) found.set(to, n); return; }
       }
     };
     for (const e of this.world.entities.values()) consider(e.id, [e.name, ...e.aliases]);
@@ -338,35 +295,21 @@ export class WorldIndex {
     return this.names.denied.has(`${nameKey(words)}|${id}`);
   }
 
-  /** Whether a name of someone is one the player character shares (神光爱丽丝 and 爱丽丝·异典 are both 「爱丽丝」) and the
-   *  text names them by none of their own: then the text means the player character (live: 「爱丽丝低头看了看手里的
-   *  枪」 was filed on 爱丽丝·异典). text: normalized. */
-  playerByName(id: Id, text: string): boolean {
-    const p = this.playerId;
-    if (!p || id === p || !this.entityExists(p)) return false;
-    const parts = (n: string) => [n, ...n.split(/[·・\s]/)].map(normalizeName).filter((k) => k.length >= 2);
-    const mine = new Set(this.allNames(p).flatMap(parts));
-    const theirs = this.allNames(id).flatMap(parts);
-    return theirs.some((k) => mine.has(k)) && !theirs.some((k) => !mine.has(k) && text.includes(k));
-  }
 
   /** Whom some words of the story mean: the one place a step looks them up (an id, a reference, a name a model wrote).
    *  - an id is itself (a runtime id cut short, the one it starts);
    *  - words of 称呼 in force (this turn's own first: `extra`, what the steps before found in the same text) are whom
    *    they were found to mean;
    *  - else by name (resolveEntity; exact: names only, no containment), leaving out whom the player said the words are
-   *    not, and with a name the player character shares read as the player character (playerByName, on the text the
-   *    words are from and the words themselves).
-   *  kind: only entities of that kind. readIds: an id a model gave for words of the text is read like a name (one of
-   *  someone who shares a name with the player character, which the text does not name them by, is the player
-   *  character): for the analysis of a text, never for a closed list of ids. at: the story time the text is at, when
+   *    not, each read through readAs (on the text the words are from and the words themselves).
+   *  kind: only entities of that kind. readIds: an id a model gave for words of the text is read like a name (readAs): for the analysis of a text, never for a closed list of ids. at: the story time the text is at, when
    *  later than now (a reply or message that moves time on: words of the table unused since then are over). More than
    *  one id: the words fit several. */
   whoIs(words: unknown, o: { text?: string; extra?: readonly NameBinding[]; exact?: boolean; kind?: string; readIds?: boolean; at?: number } = {}): Id[] {
     const w = String(words ?? '').trim();
     if (!w) return [];
     const fit = (id: Id) => !o.kind || this.entityKind(id) === o.kind;
-    if (this.entityExists(w)) { const id = o.readIds && this.playerByName(w, normalizeName(o.text || '')) ? this.playerId! : w; return fit(id) ? [id] : []; }
+    if (this.entityExists(w)) { const id = o.readIds ? this.readAs(w, normalizeName(o.text || '')) : w; return fit(id) ? [id] : []; }
     if (/^rt\.\S{6,}$/.test(w)) {
       const cut = [...this.state.runtimeEntities.keys()].filter((id) => id.startsWith(w));
       if (cut.length === 1) return fit(cut[0]) ? cut : [];
@@ -380,8 +323,8 @@ export class WorldIndex {
     if (byWords) return fit(byWords) ? [byWords] : [];
     const plain = normalizeName(`${o.text || ''} ${w}`);
     const named = o.exact ? [...new Set([...(this.world.aliasIndex.get(k) || []), ...(this.runtimeAlias.get(k) || [])])] : this.resolveEntity(w).ids;
-    const notPlayer = !!this.playerId && table.denied.has(`${k}|${this.playerId}`);
-    const ids = [...new Set(named.map((id) => (!notPlayer && this.playerByName(id, plain) ? this.playerId! : id)))];
+    // (read as someone else, unless the words were said not to be that one)
+    const ids = [...new Set(named.map((id) => { const to = this.readAs(id, plain); return to !== id && table.denied.has(`${k}|${to}`) ? id : to; }))];
     return ids.filter((id) => fit(id) && !table.denied.has(`${k}|${id}`));
   }
 
@@ -474,7 +417,6 @@ export class WorldIndex {
       laterChanges: later,
       visibility: o.visibility.mode + (o.visibility.knower_ids.length ? ` (known to: ${o.visibility.knower_ids.map((x) => this.entityName(x)).join(', ')})` : ''),
       evidence: (rec?.sourceRefs || []).flatMap((s) => s.spans.map((sp) => ({ messageId: s.messageId, quote: sp.quote }))),
-      packEventId: o.packEventId,
     };
   }
 

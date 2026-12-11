@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick, at, occ } from './fake';
 import { ROOT, ordinary } from './helpers';
-import { validatePackText } from '../../src/core/domain/pack';
-import { factAt } from '../../src/core/domain/reducer';
+import { validatePackText } from '../../src/core/game/pack';
+import { factAt } from '../../src/core/kernel/reducer';
 import { memberships } from '../../src/core/runtime/integration';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');

@@ -1,6 +1,5 @@
 // 主动敌对: the record every hostility change is carried in (kind hostility).
-import type { SourceRef, StoryTime } from '../domain/types';
-import { newId } from '../domain/util';
+import { type SourceRef, type StoryTime, newId } from '../kernel';
 import type { RecordDraft } from '../runtime/types';
 
 export const hostilityRecord = (st: StoryTime, src: SourceRef[], summary: string, extra: Partial<RecordDraft>): RecordDraft => ({

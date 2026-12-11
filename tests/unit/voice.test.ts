@@ -9,9 +9,9 @@ import { ROOT } from './helpers';
 import { gmRulesFor, PROMPTS } from '../../src/core/runtime/prompts';
 import { spokenLine } from '../../src/core/runtime/gate';
 import { DEFAULT_PLAYER_VOICE, playerVoice, VOICE_KINDS } from '../../src/core/runtime/voice';
-import { occurrenceTime, formatTick } from '../../src/core/domain/time';
-import { GameIndex } from '../../src/core/domain/game-index';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { occurrenceTime, formatTick } from '../../src/core/kernel/time';
+import { GameIndex } from '../../src/core/game/game-index';
+import { WorldIndex } from '../../src/core/kernel/world-query';
 import { currentGraph } from '../../src/core/ui/graph';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');

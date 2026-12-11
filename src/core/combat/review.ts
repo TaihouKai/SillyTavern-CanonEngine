@@ -1,10 +1,10 @@
 // 战斗 in the review of a reply: the reviewer gets this turn's ruling and the code holds the reply to it; outside a
 // ruling, a fight the reply itself decides is sent back (it stops where it begins); the states the reply shows are
 // recorded every turn.
-import type { Id, StatusChange, StoryTime } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import type { GameIndex } from '../domain/game-index';
-import { quoteInText, uniq } from '../domain/util';
+import { type Id, type StoryTime, quoteInText, uniq } from '../kernel';
+import type { StatusChange } from '../game/types';
+import type { LoadedPack } from '../game/pack';
+import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
 import type { Ruling } from './judge';
 import { cleanUntil, combatRecord } from './record';

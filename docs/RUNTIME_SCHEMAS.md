@@ -1,6 +1,6 @@
 # Canon Engine — persistent and model-response schemas
 
-These runtime schemas are separate from the authored pack schema (`schemas/canon-pack.schema.json`, version `1.0.0`, unchanged). Source of truth: `src/runtime/types.ts`, `src/domain/types.ts` and `schemas/runtime/*.schema.json`.
+These runtime schemas are separate from the authored pack schema (`schemas/canon-pack.schema.json`, version `1.0.0`, unchanged). Source of truth: `src/core/runtime/types.ts`, `src/core/kernel/types.ts`, `src/core/game/types.ts` and `schemas/runtime/*.schema.json`.
 
 ## 1. Where data lives
 

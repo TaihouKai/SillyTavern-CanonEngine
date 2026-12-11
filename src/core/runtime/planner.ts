@@ -1,14 +1,11 @@
 // Rolling planner, impact assessment and finite forced-convergence control.
-import type { Id } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import { valuesEqual } from '../domain/values';
-import type { WorldState } from '../domain/ledger';
-import { factAt } from '../domain/reducer';
-import { evalCondition, triLabel } from '../domain/ledger';
-import { causeOf, pendingHard, explainCondition, upcomingRoute } from '../domain/schedule';
-import { eventTimeText, formatTick, toTick } from '../domain/time';
-import { newId } from '../domain/util';
-import type { GameIndex } from '../domain/game-index';
+import { type Id, valuesEqual, factAt, formatTick, toTick, newId } from '../kernel';
+import { eventTimeText } from '../game/when';
+import type { LoadedPack } from '../game/pack';
+import type { WorldState } from '../game/ledger';
+import { evalCondition, triLabel } from '../game/ledger';
+import { causeOf, pendingHard, explainCondition, upcomingRoute } from '../game/schedule';
+import type { GameIndex } from '../game/game-index';
 import { callStructured, type ModelPort } from './model';
 import { PROMPTS } from './prompts';
 import { afterNote } from './context';
@@ -290,7 +287,7 @@ export function impactCandidates(pack: LoadedPack, plan: PlanRevision | null, ch
   for (const id of pack.hardEvents) {
     const e = pack.events.get(id)!;
     const keys: string[] = [];
-    const walk = (c: import('../domain/types').Condition) => {
+    const walk = (c: import('../game/types').Condition) => {
       if ('all' in c) c.all.forEach(walk); else if ('any' in c) c.any.forEach(walk); else if ('not' in c) walk(c.not);
       else if ('fact' in c) keys.push(`${c.fact.entity_id}|${c.fact.predicate}`);
       else if ('occurred' in c) { const up = pack.events.get(c.occurred); if (up) up.outcomes.forEach((o) => keys.push(`${o.entity_id}|${o.predicate}`)); }
@@ -304,7 +301,7 @@ export function impactCandidates(pack: LoadedPack, plan: PlanRevision | null, ch
     if (depth <= 0) return;
     const ev = pack.events.get(id);
     if (!ev) return;
-    const walk = (c: import('../domain/types').Condition) => {
+    const walk = (c: import('../game/types').Condition) => {
       if ('all' in c) c.all.forEach(walk); else if ('any' in c) c.any.forEach(walk); else if ('not' in c) walk(c.not);
       else if ('fact' in c) keys.push(`${c.fact.entity_id}|${c.fact.predicate}`);
     };

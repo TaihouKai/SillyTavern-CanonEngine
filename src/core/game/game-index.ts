@@ -1,11 +1,39 @@
 // The index of a game on an original story's timeline: the kernel's index (world-query.ts) with what reads the history
 // pack beside the world (its events and their windows, the stages of relations at events) and who the player
 // characters are (the Persona reads among the records).
-import type { Id, LedgerRecord, Occurrence } from './types';
+import { type AddressChange, type HistoryRecordView, type Id, type LedgerRecord, type Occurrence, type RelationBody, type RelationStage, normalizeName, WorldIndex } from '../kernel';
 import type { LoadedPack } from './pack';
 import type { WorldState } from './ledger';
-import { normalizeName } from './values';
-import { PLAYER_PREFIX, WorldIndex, addressDelta, type CanonStatusView, type RelationDue } from './world-query';
+
+/** A pair whose relation a settled event of the pack changes and the game has to work out (the original story's
+ *  stage does not simply follow): the event went differently, or this game had already changed the pair, or an
+ *  earlier change of the original story did not come about. change: what the original story changes there; address:
+ *  how its forms of address change there (addressDelta). */
+export interface RelationDue { people: [Id, Id]; eventId: Id; eventRecordId: string; change: string; address: { who: Id; address: AddressChange[] }[]; now: RelationBody | null }
+
+/** How the forms of address change from one stage of the original story to the next (prev null: they meet — every
+ *  form of the stage): each side's forms that are new or used otherwise, and the ones no longer used (dropped). */
+export function addressDelta(prev: RelationStage | null, next: RelationStage): { who: Id; address: AddressChange[] }[] {
+  const k = (t: string) => normalizeName(t);
+  return next.views.map((v) => {
+    const old = prev?.views.find((x) => x.who === v.who)?.address || [];
+    const now = v.address || [];
+    const changed: AddressChange[] = now.filter((f) => !old.some((o) => k(o.term) === k(f.term) && o.use === f.use && (o.when || '') === (f.when || '')));
+    const dropped: AddressChange[] = old.filter((o) => !now.some((f) => k(f.term) === k(o.term))).map((o) => ({ term: o.term, use: 'dropped' }));
+    return { who: v.who, address: [...changed, ...dropped] };
+  }).filter((x) => x.address.length);
+}
+
+/** The player character's entity ids (integration.ts buildProfile names them so). */
+export const PLAYER_PREFIX = 'rt.player.';
+
+export interface CanonStatusView {
+  packEventId: Id;
+  title: string;
+  classification: string;
+  status: 'occurred' | 'diverged' | 'omitted' | 'pending' | 'future' | 'unresolved' | 'unscheduled';
+  note: string;
+}
 
 /** The player characters of the records so far, the lead first (the latest Persona read's; the others: the latest
  *  seed of each key). */
@@ -25,9 +53,39 @@ export class GameIndex extends WorldIndex {
   /** The world as a history pack with its timeline. */
   readonly pack: LoadedPack;
 
+  /** Those a person plays, the lead first (a name one of them shares with someone else is theirs); playerId: the
+   *  lead, or null. */
+  readonly playerId: Id | null;
+  readonly playerIds: Id[];
+
   constructor(pack: LoadedPack, state: WorldState) {
-    super(pack, state, played(state));
+    super(pack, state);
     this.pack = pack;
+    this.playerIds = played(state);
+    this.playerId = this.playerIds[0] ?? null;
+  }
+
+  /** Whether this is a player character. */
+  isPlayer(id: Id | null | undefined): boolean { return !!id && this.playerIds.includes(id); }
+
+  /** Whether a name of someone is one the player character shares (神光爱丽丝 and 爱丽丝·异典 are both 「爱丽丝」) and the
+   *  text names them by none of their own: then the text means the player character (live: 「爱丽丝低头看了看手里的
+   *  枪」 was filed on 爱丽丝·异典). text: normalized. */
+  playerByName(id: Id, text: string): boolean {
+    const p = this.playerId;
+    if (!p || id === p || !this.entityExists(p)) return false;
+    const parts = (n: string) => [n, ...n.split(/[·・\s]/)].map(normalizeName).filter((k) => k.length >= 2);
+    const mine = new Set(this.allNames(p).flatMap(parts));
+    const theirs = this.allNames(id).flatMap(parts);
+    return theirs.some((k) => mine.has(k)) && !theirs.some((k) => !mine.has(k) && text.includes(k));
+  }
+
+  protected override readAs(id: Id, text: string): Id { return this.playerByName(id, text) ? this.playerId! : id; }
+
+  /** The record of something that happened, with the original event it is (when it is one). */
+  override historyView(id: string, origin?: { y: number; m: number; d: number } | null): (HistoryRecordView & { packEventId?: Id }) | null {
+    const v = origin === undefined ? super.historyView(id) : super.historyView(id, origin);
+    return v && { ...v, packEventId: this.state.occurrences.get(id)?.packEventId };
   }
 
   /** The pairs whose relation these settled events of the pack change in a way this game has to work out: an event

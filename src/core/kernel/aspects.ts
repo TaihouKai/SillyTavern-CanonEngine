@@ -7,7 +7,7 @@
 // What changes in play is not an aspect but a fact of the world state (the pack's predicates, the ledger): who holds
 // an object (holder), who belongs to an organization (members) and who leads it (leader). Relations between two
 // people are the pack's relations (a pair, not one entity's). Modules read those through the world index.
-import type { AbilityPart, CanonPack, CombatStyleVersion, Id, MindProfile, NatureVersion, PackEntity, Visibility } from './types';
+import type { AbilityPart, WorldSource, CombatStyleVersion, Id, MindProfile, NatureVersion, PackEntity, Visibility } from './types';
 import { ABILITY_PARTS, PERCEIVE_KINDS } from './types';
 
 /** 能力: something the entity can do — a person's power, technique or skill, what an object does, what members of
@@ -112,8 +112,8 @@ function checkAbility(a: Ability, at: string, c: LintCtx) {
 
 /** Every entity's aspects: allowed for its kind, each by its own check; ability ids unique (also against the
  *  setting's nodes, checked with the combat section). */
-export function lintAspects(pack: CanonPack, err: Report, warn: Report): void {
-  const c: LintCtx = { events: new Set(pack.events.map((e) => e.id)), entities: new Map(pack.entities.map((e) => [e.id, e])), sources: new Set(pack.sources.map((s) => s.id)), err, warn };
+export function lintAspects(pack: WorldSource, err: Report, warn: Report): void {
+  const c: LintCtx = { events: new Set((pack.events || []).map((e) => e.id)), entities: new Map(pack.entities.map((e) => [e.id, e])), sources: new Set((pack.sources || []).map((s) => s.id)), err, warn };
   const abilityIds = new Set<Id>();
   pack.entities.forEach((e, i) => {
     const as = e.aspects;
@@ -194,11 +194,11 @@ export function aspectReader<K extends AspectKey>(keys: readonly K[]): (src: Asp
 }
 
 /** Every ability written anywhere in the pack, with its owner (the combat index takes them in with the setting). */
-export function packAbilities(pack: CanonPack): { owner: Id; ability: Ability }[] {
+export function packAbilities(pack: WorldSource): { owner: Id; ability: Ability }[] {
   return pack.entities.flatMap((e) => (e.aspects?.abilities || []).map((ability) => ({ owner: e.id, ability })));
 }
 /** Every entity's setting links and what it is in a fight, as written (the combat index). */
-export function packSetting(pack: CanonPack): { owner: Id; setting: SettingLink[]; fighting: Fighting | null }[] {
+export function packSetting(pack: WorldSource): { owner: Id; setting: SettingLink[]; fighting: Fighting | null }[] {
   return pack.entities.filter((e) => e.aspects?.setting?.length || e.aspects?.fighting).map((e) => ({ owner: e.id, setting: e.aspects!.setting || [], fighting: e.aspects!.fighting || null }));
 }
 /** A runtime entity's abilities as written (the player character's, from the Persona). */

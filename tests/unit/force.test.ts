@@ -1,12 +1,12 @@
 // F01-F04: "强制完成" (the player forces a canon event to complete); U01-U02: GM context of where other characters stand.
 import { describe, expect, it } from 'vitest';
-import { factAt } from '../../src/core/domain/reducer';
-import { reduce } from '../../src/core/domain/ledger';
-import { buildBootstrap, forcedCompletion, situationOf, upcomingRoute } from '../../src/core/domain/schedule';
-import type { LedgerRecord } from '../../src/core/domain/types';
+import { factAt } from '../../src/core/kernel/reducer';
+import { reduce } from '../../src/core/game/ledger';
+import { buildBootstrap, forcedCompletion, situationOf, upcomingRoute } from '../../src/core/game/schedule';
+import type { LedgerRecord } from '../../src/core/kernel/types';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
 import { replay } from '../../src/core/runtime/replay';
-import { GameIndex } from '../../src/core/domain/game-index';
+import { GameIndex } from '../../src/core/game/game-index';
 import { demoRaw, load, T } from './helpers';
 
 function setup(start = T(2, 23)) {

@@ -1,12 +1,9 @@
 // Deterministic replay of the selected transcript over the pinned pack + binding seed.
 // Unchanged, still-valid prefixes replay without model calls.
-import type { LoadedPack } from '../domain/pack';
-import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/values';
-import type { LedgerRecord } from '../domain/types';
-import type { WorldState } from '../domain/ledger';
-import { factAt } from '../domain/reducer';
-import { applyRecord, emptyState, evalCondition, triLabel } from '../domain/ledger';
-import { hashObject, quickHash, quoteInText, sha256, stableStringify } from '../domain/util';
+import type { LoadedPack } from '../game/pack';
+import { claimComparable, claimMatches, valuesEqual, coerceClaimValue, type LedgerRecord, factAt, hashObject, quickHash, quoteInText, sha256, stableStringify } from '../kernel';
+import type { WorldState } from '../game/ledger';
+import { applyRecord, emptyState, evalCondition, triLabel } from '../game/ledger';
 import type { Interpretation, ManualRecord, RecordDraft, SourceEntry } from './types';
 import { grudgeChange, type GrudgeChange } from '../hostility';
 

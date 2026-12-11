@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick, at, deferred, legacyCampaign } from './fake';
-import { factAt } from '../../src/core/domain/reducer';
+import { factAt } from '../../src/core/kernel/reducer';
 import { ROOT } from './helpers';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');

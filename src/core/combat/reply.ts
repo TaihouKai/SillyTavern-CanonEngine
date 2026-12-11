@@ -1,8 +1,7 @@
 // 战斗 for the game master: the ruling to write (binding), the rule that a fight the reply starts stops where it
 // begins, and the people's states (状态).
-import type { Id } from '../domain/types';
-import type { GameIndex } from '../domain/game-index';
-import { uniq } from '../domain/util';
+import { type Id, uniq } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import { statusesOf } from './state';
 import type { Ruling } from './judge';
 

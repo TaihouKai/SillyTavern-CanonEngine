@@ -6,7 +6,7 @@
 // Not history: each game still keeps what it used in its own chat, exactly as before; the memo only saves the call.
 // A key is a hash of everything the question is made of, the task's instructions included, so a changed prompt, pack
 // text, Persona or lorebook entry is a new question. Losing the file loses nothing but the saving.
-import { deepClone, hashObject } from '../domain/util';
+import { deepClone, hashObject } from '../kernel';
 
 /** Where a pack's memo is kept (ST: a file in the user's files folder beside the pack). */
 export interface MemoStore {

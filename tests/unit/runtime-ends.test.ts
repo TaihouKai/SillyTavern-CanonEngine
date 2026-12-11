@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
-import { factAt } from '../../src/core/domain/reducer';
-import { validatePackText } from '../../src/core/domain/pack';
+import { factAt } from '../../src/core/kernel/reducer';
+import { validatePackText } from '../../src/core/game/pack';
 import { readUntil } from '../../src/core/runtime/ends';
 import { TASK_TAG } from '../../src/core/runtime/model';
 

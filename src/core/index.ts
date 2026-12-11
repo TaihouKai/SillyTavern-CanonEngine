@@ -17,15 +17,15 @@ export { interpretationsFor, baseKey } from './runtime/replay';
 export { membershipView, natureView, type MembershipView, type NatureViewData } from './runtime/views';
 
 // history packs and the world
-export { validatePackText, lintPack, type LoadedPack, type LintIssue, type PackValidationResult } from './domain/pack';
-export { buildBootstrap } from './domain/schedule';
-export { reduce, type WorldState } from './domain/ledger';
-export { GameIndex } from './domain/game-index';
-export { WorldIndex } from './domain/world-query';
-export { aspectReader, aspectWritten, ASPECTS, type Ability, type Aspects, type AspectKey, type SettingLink, type Fighting } from './domain/aspects';
-export { formatTick, fromTick, parseTickLabel, parseDateLabel, parseOriginLabel } from './domain/time';
-export { newId, sha256, deepClone, EngineError } from './domain/util';
-export type { LedgerRecord } from './domain/types';
+export { validatePackText, lintPack, type LoadedPack, type LintIssue, type PackValidationResult } from './game/pack';
+export { buildBootstrap } from './game/schedule';
+export { reduce, type WorldState } from './game/ledger';
+export { GameIndex } from './game/game-index';
+export { WorldIndex } from './kernel';
+export { aspectReader, aspectWritten, ASPECTS, type Ability, type Aspects, type AspectKey, type SettingLink, type Fighting } from './kernel';
+export { formatTick, fromTick, parseTickLabel, parseDateLabel, parseOriginLabel } from './kernel';
+export { newId, sha256, deepClone, EngineError } from './kernel';
+export type { LedgerRecord } from './kernel';
 
 // the interface pieces any host can show: the timeline window, the inspector, the texts
 export { GraphPanel, packGraph, currentGraph } from './ui/graph';

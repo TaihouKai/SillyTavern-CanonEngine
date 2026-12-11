@@ -1,13 +1,13 @@
 // CW: what a player's message brings into a fight that the setting knows, though the message does not name it
 // (combat/who.ts): a described person of the world, a thing of the setting at work in it.
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/ledger';
-import { GameIndex } from '../../src/core/domain/game-index';
+import { reduce } from '../../src/core/game/ledger';
+import { GameIndex } from '../../src/core/game/game-index';
 import { fightFromMessage, fightNow, identifyInFight, walkCombat, type FightOut } from '../../src/core/combat';
 import { whoCandidates } from '../../src/core/combat/who';
 import { ordinary } from './helpers';
 import type { ModelPort } from '../../src/core/runtime/model';
-import type { LedgerRecord } from '../../src/core/domain/types';
+import type { LedgerRecord } from '../../src/core/kernel/types';
 import { demoRaw, load, T } from './helpers';
 
 function port(reply: unknown): ModelPort & { seen: { task: string; input: any }[] } {

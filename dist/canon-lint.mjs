@@ -85,7 +85,7 @@ import { readFileSync } from "node:fs";
 
 // src/core/generated/validators.js
 var pack = validate20;
-var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:pack:2.0.0", "title": "Canon Engine v1 History Pack", "description": "Structural validation only. Semantic validation is specified in HISTORY_PACK_AUTHORING_GUIDE.md.", "type": "object", "properties": { "$schema": { "type": "string" }, "schema_version": { "const": "2.0.0" }, "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "title": { "type": "string", "minLength": 1 }, "language": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 }, "calendar": { "type": "object", "properties": { "system": { "const": "relative_day" }, "origin_label": { "type": "string", "minLength": 1 }, "day_length_minutes": { "const": 1440 }, "time_zone_label": { "type": "string", "minLength": 1 }, "notes": { "type": "string" }, "main_frame_name": { "type": "string", "minLength": 1 } }, "required": ["system", "origin_label", "day_length_minutes", "time_zone_label", "notes"], "additionalProperties": false }, "frames": { "type": "array", "items": { "$ref": "#/$defs/frame" } }, "coverage": { "type": "object", "properties": { "start": { "$ref": "#/$defs/time" }, "end": { "$ref": "#/$defs/time" }, "notes": { "type": "string" } }, "required": ["start", "end", "notes"], "additionalProperties": false }, "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 }, "predicates": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 }, "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" }, "minItems": 1 }, "initial_state": { "type": "object", "properties": { "at": { "$ref": "#/$defs/time" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/initial_fact" } } }, "required": ["at", "facts"], "additionalProperties": false }, "arcs": { "type": "array", "items": { "$ref": "#/$defs/arc" } }, "events": { "type": "array", "items": { "$ref": "#/$defs/event" }, "minItems": 1 }, "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }, "relations": { "description": "How two people of the story stand with each other, in stages that begin at events. The engine shows the stage in force for the pairs in a scene; play changes them from there.", "type": "array", "items": { "$ref": "#/$defs/relation" } }, "combat": { "description": "\u6218\u6597: what confrontations are judged by. Either none (the reason the story has no fighting worth judging) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).", "type": "object", "properties": { "none": { "type": "string", "minLength": 1 }, "basis": { "type": "string", "minLength": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/combat_node" } }, "links": { "type": "array", "items": { "$ref": "#/$defs/combat_link" } } }, "additionalProperties": false } }, "required": ["schema_version", "pack_id", "pack_version", "title", "language", "description", "calendar", "coverage", "sources", "predicates", "entities", "initial_state", "arcs", "events", "edges", "combat"], "additionalProperties": false, "$defs": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" }, "relation": { "type": "object", "properties": { "people": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 2, "maxItems": 2, "uniqueItems": true }, "stages": { "description": "In story order. A stage holds once its from_event has occurred in the branch (from_event null: from the story start), until the next stage starts. Before the first stage holds, they do not know each other. Each stage is the whole relation then; a later one also says what changed there (why).", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "description": "Stage 1: how they came to know each other. A later stage: what changes there and why, as a change (a game where the pair already went otherwise applies it to the relation it has).", "type": "string" }, "bond": { "description": "What they are to each other, one phrase.", "type": "string", "minLength": 1 }, "views": { "description": "Each side: how they address the other and how they regard and treat them.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/relation_view" } }, "together": { "description": "How they are when together; what is touchy between them.", "type": "string" } }, "required": ["from_event", "bond", "views"], "additionalProperties": false } }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["people", "stages", "source_refs"], "additionalProperties": false }, "relation_view": { "type": "object", "properties": { "who": { "$ref": "#/$defs/id" }, "address": { "type": "array", "items": { "type": "object", "properties": { "term": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The form itself, as the story's language writes it (\u59D0\u59D0\u5927\u4EBA, \u90A3\u4E2A\u7B28\u86CB): no brackets or explanation." }, "use": { "enum": ["always", "usually", "sometimes"], "description": "always: the only form this side uses for the other; usually: the common one; sometimes: now and then, in the situation `when` says." }, "when": { "type": "string", "description": "In what situation the form is used (to their face, speaking of them to others, when teasing...). Needed for sometimes." } }, "required": ["term", "use"], "additionalProperties": false }, "description": "The forms by which this side addresses or refers to the other that a reader could not guess from the other's full name (a nickname, a title, an honorific, an insult, an endearment, the surname or given name alone). Never the plain full name; none: people use the name as the story would. 'always' only as the one form." }, "sees": { "description": "How they regard the other and act toward them.", "type": "string", "minLength": 1 } }, "required": ["who", "sees"], "additionalProperties": false }, "time": { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }] }, "fact": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "outcome": { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "effect": { "oneOf": [{ "type": "object", "properties": { "op": { "const": "set" }, "fact": { "$ref": "#/$defs/fact" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "fact"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "const": "unset" }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" } }, "required": ["op", "entity_id", "predicate"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "entity_id", "predicate", "value"], "additionalProperties": false }] }, "condition": { "oneOf": [{ "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } } }, "required": ["all"], "additionalProperties": false }, { "type": "object", "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } }, "required": ["any"], "additionalProperties": false }, { "type": "object", "properties": { "not": { "$ref": "#/$defs/condition" } }, "required": ["not"], "additionalProperties": false }, { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" } }, "required": ["fact"], "additionalProperties": false }, { "type": "object", "properties": { "occurred": { "$ref": "#/$defs/id" } }, "required": ["occurred"], "additionalProperties": false }] }, "source": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "locator": { "type": "string", "minLength": 1 }, "kind": { "enum": ["primary", "secondary", "editorial", "example"] }, "notes": { "type": "string" } }, "required": ["id", "title", "locator", "kind", "notes"], "additionalProperties": false }, "predicate": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "description": { "type": "string", "minLength": 1 }, "value_type": { "enum": ["boolean", "number", "string", "entity_ref", "entity_set"] }, "allowed_values": { "type": "array", "items": { "$ref": "#/$defs/value" }, "minItems": 1, "uniqueItems": true } }, "required": ["id", "description", "value_type"], "additionalProperties": false }, "entity": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false }, "when": { "type": "object", "properties": { "earliest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "latest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year", "unknown"] }, "label": { "type": "string", "minLength": 1 }, "basis": { "enum": ["documented", "editorial", "unknown"] }, "notes": { "type": "string" } }, "required": ["earliest", "latest", "precision", "label", "basis", "notes"], "additionalProperties": false }, "visibility": { "type": "object", "properties": { "mode": { "enum": ["public", "restricted", "secret"] }, "knower_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["mode", "knower_ids"], "additionalProperties": false }, "participation": { "type": "object", "properties": { "offer": { "enum": ["when_relevant", "never"] }, "hook": { "type": "string" } }, "required": ["offer", "hook"], "additionalProperties": false }, "event": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "properties": { "background": { "type": "string", "minLength": 1 }, "trigger": { "type": "string", "minLength": 1 }, "motives": { "type": "array", "items": { "type": "object", "properties": { "who": { "type": "string", "minLength": 1 }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "motive": { "type": "string", "minLength": 1 } }, "required": ["who", "entity_ids", "motive"], "additionalProperties": false } }, "course": { "type": "string", "minLength": 1 }, "result": { "type": "string", "minLength": 1 }, "aftermath": { "type": "string", "minLength": 1 }, "impact": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 1 } }, "required": ["course"], "additionalProperties": false }] }, "classification": { "enum": ["HARD", "SOFT", "FREE"] }, "required_description": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }, "when": { "$ref": "#/$defs/when" }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "location_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "arc_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "canonical_preconditions": { "$ref": "#/$defs/condition" }, "outcomes": { "type": "array", "items": { "$ref": "#/$defs/outcome" } }, "canonical_effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }, "visibility": { "$ref": "#/$defs/visibility" }, "participation": { "$ref": "#/$defs/participation" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "author_note": { "type": "string" }, "cast": { "type": "array", "items": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/time" }, "role": { "type": "string", "minLength": 1 } }, "required": ["entity_id", "at", "role"], "additionalProperties": false } }, "frame_id": { "$ref": "#/$defs/id" }, "review": { "type": "string", "minLength": 1 } }, "required": ["id", "title", "summary", "classification", "required_description", "when", "entity_ids", "location_ids", "arc_id", "canonical_preconditions", "outcomes", "canonical_effects", "visibility", "participation", "source_refs", "author_note"], "additionalProperties": false, "allOf": [{ "if": { "properties": { "classification": { "const": "HARD" } }, "required": ["classification"] }, "then": { "properties": { "required_description": { "type": "string", "minLength": 1 }, "outcomes": { "minItems": 1 }, "when": { "properties": { "earliest": { "$ref": "#/$defs/time" }, "latest": { "$ref": "#/$defs/time" }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year"] }, "basis": { "enum": ["documented", "editorial"] } } } } }, "else": { "properties": { "required_description": { "type": "null" } } } }] }, "edge": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "relation": { "enum": ["enables", "motivates", "precedes", "related"] }, "basis": { "enum": ["documented", "inferred", "editorial"] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string", "minLength": 1 } }, "required": ["id", "from", "to", "relation", "basis", "source_refs", "note"], "additionalProperties": false }, "arc": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "type": "string", "minLength": 1 }, "event_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["id", "title", "summary", "event_ids"], "additionalProperties": false }, "initial_fact": { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string" } }, "required": ["fact", "source_refs", "note"], "additionalProperties": false }, "frame": { "type": "object", "description": "A time frame: a part of the world that keeps its own local time (a past era reached by time travel, another world, a realm where time flows differently). The story clock stays the main clock; a frame only says how its local time reads.", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "description": { "type": "string" }, "clock": { "oneOf": [{ "type": "object", "description": "Local time follows the main clock: at main time `at` the local time is `local`; afterwards local time runs `rate` local minutes per main minute (default 1).", "properties": { "kind": { "const": "linked" }, "at": { "$ref": "#/$defs/time" }, "local": { "type": "string", "pattern": "^-?\\d{1,6}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$" }, "rate": { "type": "number", "exclusiveMinimum": 0 } }, "required": ["kind", "at", "local"], "additionalProperties": false }, { "type": "object", "description": "Local time cannot be converted (no calendar, unknown era, time stands still): `label` says how local time reads.", "properties": { "kind": { "const": "unlinked" }, "label": { "type": "string", "minLength": 1 } }, "required": ["kind", "label"], "additionalProperties": false }] }, "notes": { "type": "string" } }, "required": ["id", "name", "description", "clock"], "additionalProperties": false }, "until": { "oneOf": [{ "const": "lasting" }, { "type": "object", "properties": { "minutes": { "type": "integer", "minimum": 1 } }, "required": ["minutes"], "additionalProperties": false }, { "type": "object", "properties": { "event": { "$ref": "#/$defs/id" } }, "required": ["event"], "additionalProperties": false }] }, "combat_style": { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } }, "combat_node": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "enum": ["concept", "rule", "ability", "precedent", "danger"] }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "who": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "event_id": { "$ref": "#/$defs/id" }, "hours": { "type": "object", "properties": { "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } }, "required": ["from", "to"], "additionalProperties": false }, "frequency": { "enum": ["common", "occasional", "rare"] }, "visibility": { "$ref": "#/$defs/visibility" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" } }, "required": ["id", "kind", "name", "gist", "text", "source_refs"], "additionalProperties": false }, "combat_link": { "type": "object", "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["from", "to", "label"], "additionalProperties": false, "description": "A link between two nodes of the setting (an entity's ability among them): always in force." }, "aspects": { "description": "What the world knows of the entity, in fixed kinds (src/core/domain/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false }, "ability": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "visibility": { "$ref": "#/$defs/visibility" }, "links": { "type": "array", "items": { "type": "object", "properties": { "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["to", "label"], "additionalProperties": false } }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" }, "of": { "description": "\u7528\u6CD5: the id of another ability of the same entity this one is a use of (one level). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too.", "$ref": "#/$defs/id" } }, "required": ["id", "name", "gist", "text", "parts", "source_refs"], "additionalProperties": false }, "setting_link": { "type": "object", "properties": { "node": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] } }, "required": ["node", "label"], "additionalProperties": false }, "fighting": { "description": "\u6218\u6597\u4E2D: what an organization, object or other thing is in a fight, reached through who belongs to it or holds it.", "type": "object", "properties": { "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["gist", "text"], "additionalProperties": false } } };
+var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:pack:2.0.0", "title": "Canon Engine v1 History Pack", "description": "Structural validation only. Semantic validation is specified in HISTORY_PACK_AUTHORING_GUIDE.md.", "type": "object", "properties": { "$schema": { "type": "string" }, "schema_version": { "const": "2.0.0" }, "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "title": { "type": "string", "minLength": 1 }, "language": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 }, "calendar": { "type": "object", "properties": { "system": { "const": "relative_day" }, "origin_label": { "type": "string", "minLength": 1 }, "day_length_minutes": { "const": 1440 }, "time_zone_label": { "type": "string", "minLength": 1 }, "notes": { "type": "string" }, "main_frame_name": { "type": "string", "minLength": 1 } }, "required": ["system", "origin_label", "day_length_minutes", "time_zone_label", "notes"], "additionalProperties": false }, "frames": { "type": "array", "items": { "$ref": "#/$defs/frame" } }, "coverage": { "type": "object", "properties": { "start": { "$ref": "#/$defs/time" }, "end": { "$ref": "#/$defs/time" }, "notes": { "type": "string" } }, "required": ["start", "end", "notes"], "additionalProperties": false }, "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 }, "predicates": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 }, "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" }, "minItems": 1 }, "initial_state": { "type": "object", "properties": { "at": { "$ref": "#/$defs/time" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/initial_fact" } } }, "required": ["at", "facts"], "additionalProperties": false }, "arcs": { "type": "array", "items": { "$ref": "#/$defs/arc" } }, "events": { "type": "array", "items": { "$ref": "#/$defs/event" }, "minItems": 1 }, "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }, "relations": { "description": "How two people of the story stand with each other, in stages that begin at events. The engine shows the stage in force for the pairs in a scene; play changes them from there.", "type": "array", "items": { "$ref": "#/$defs/relation" } }, "combat": { "description": "\u6218\u6597: what confrontations are judged by. Either none (the reason the story has no fighting worth judging) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).", "type": "object", "properties": { "none": { "type": "string", "minLength": 1 }, "basis": { "type": "string", "minLength": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/combat_node" } }, "links": { "type": "array", "items": { "$ref": "#/$defs/combat_link" } } }, "additionalProperties": false } }, "required": ["schema_version", "pack_id", "pack_version", "title", "language", "description", "calendar", "coverage", "sources", "predicates", "entities", "initial_state", "arcs", "events", "edges", "combat"], "additionalProperties": false, "$defs": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" }, "relation": { "type": "object", "properties": { "people": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 2, "maxItems": 2, "uniqueItems": true }, "stages": { "description": "In story order. A stage holds once its from_event has occurred in the branch (from_event null: from the story start), until the next stage starts. Before the first stage holds, they do not know each other. Each stage is the whole relation then; a later one also says what changed there (why).", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "description": "Stage 1: how they came to know each other. A later stage: what changes there and why, as a change (a game where the pair already went otherwise applies it to the relation it has).", "type": "string" }, "bond": { "description": "What they are to each other, one phrase.", "type": "string", "minLength": 1 }, "views": { "description": "Each side: how they address the other and how they regard and treat them.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/relation_view" } }, "together": { "description": "How they are when together; what is touchy between them.", "type": "string" } }, "required": ["from_event", "bond", "views"], "additionalProperties": false } }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["people", "stages", "source_refs"], "additionalProperties": false }, "relation_view": { "type": "object", "properties": { "who": { "$ref": "#/$defs/id" }, "address": { "type": "array", "items": { "type": "object", "properties": { "term": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The form itself, as the story's language writes it (\u59D0\u59D0\u5927\u4EBA, \u90A3\u4E2A\u7B28\u86CB): no brackets or explanation." }, "use": { "enum": ["always", "usually", "sometimes"], "description": "always: the only form this side uses for the other; usually: the common one; sometimes: now and then, in the situation `when` says." }, "when": { "type": "string", "description": "In what situation the form is used (to their face, speaking of them to others, when teasing...). Needed for sometimes." } }, "required": ["term", "use"], "additionalProperties": false }, "description": "The forms by which this side addresses or refers to the other that a reader could not guess from the other's full name (a nickname, a title, an honorific, an insult, an endearment, the surname or given name alone). Never the plain full name; none: people use the name as the story would. 'always' only as the one form." }, "sees": { "description": "How they regard the other and act toward them.", "type": "string", "minLength": 1 } }, "required": ["who", "sees"], "additionalProperties": false }, "time": { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }] }, "fact": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "outcome": { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "effect": { "oneOf": [{ "type": "object", "properties": { "op": { "const": "set" }, "fact": { "$ref": "#/$defs/fact" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "fact"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "const": "unset" }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" } }, "required": ["op", "entity_id", "predicate"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "entity_id", "predicate", "value"], "additionalProperties": false }] }, "condition": { "oneOf": [{ "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } } }, "required": ["all"], "additionalProperties": false }, { "type": "object", "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } }, "required": ["any"], "additionalProperties": false }, { "type": "object", "properties": { "not": { "$ref": "#/$defs/condition" } }, "required": ["not"], "additionalProperties": false }, { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" } }, "required": ["fact"], "additionalProperties": false }, { "type": "object", "properties": { "occurred": { "$ref": "#/$defs/id" } }, "required": ["occurred"], "additionalProperties": false }] }, "source": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "locator": { "type": "string", "minLength": 1 }, "kind": { "enum": ["primary", "secondary", "editorial", "example"] }, "notes": { "type": "string" } }, "required": ["id", "title", "locator", "kind", "notes"], "additionalProperties": false }, "predicate": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "description": { "type": "string", "minLength": 1 }, "value_type": { "enum": ["boolean", "number", "string", "entity_ref", "entity_set"] }, "allowed_values": { "type": "array", "items": { "$ref": "#/$defs/value" }, "minItems": 1, "uniqueItems": true } }, "required": ["id", "description", "value_type"], "additionalProperties": false }, "entity": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false }, "when": { "type": "object", "properties": { "earliest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "latest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year", "unknown"] }, "label": { "type": "string", "minLength": 1 }, "basis": { "enum": ["documented", "editorial", "unknown"] }, "notes": { "type": "string" } }, "required": ["earliest", "latest", "precision", "label", "basis", "notes"], "additionalProperties": false }, "visibility": { "type": "object", "properties": { "mode": { "enum": ["public", "restricted", "secret"] }, "knower_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["mode", "knower_ids"], "additionalProperties": false }, "participation": { "type": "object", "properties": { "offer": { "enum": ["when_relevant", "never"] }, "hook": { "type": "string" } }, "required": ["offer", "hook"], "additionalProperties": false }, "event": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "properties": { "background": { "type": "string", "minLength": 1 }, "trigger": { "type": "string", "minLength": 1 }, "motives": { "type": "array", "items": { "type": "object", "properties": { "who": { "type": "string", "minLength": 1 }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "motive": { "type": "string", "minLength": 1 } }, "required": ["who", "entity_ids", "motive"], "additionalProperties": false } }, "course": { "type": "string", "minLength": 1 }, "result": { "type": "string", "minLength": 1 }, "aftermath": { "type": "string", "minLength": 1 }, "impact": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 1 } }, "required": ["course"], "additionalProperties": false }] }, "classification": { "enum": ["HARD", "SOFT", "FREE"] }, "required_description": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }, "when": { "$ref": "#/$defs/when" }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "location_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "arc_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "canonical_preconditions": { "$ref": "#/$defs/condition" }, "outcomes": { "type": "array", "items": { "$ref": "#/$defs/outcome" } }, "canonical_effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }, "visibility": { "$ref": "#/$defs/visibility" }, "participation": { "$ref": "#/$defs/participation" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "author_note": { "type": "string" }, "cast": { "type": "array", "items": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/time" }, "role": { "type": "string", "minLength": 1 } }, "required": ["entity_id", "at", "role"], "additionalProperties": false } }, "frame_id": { "$ref": "#/$defs/id" }, "review": { "type": "string", "minLength": 1 } }, "required": ["id", "title", "summary", "classification", "required_description", "when", "entity_ids", "location_ids", "arc_id", "canonical_preconditions", "outcomes", "canonical_effects", "visibility", "participation", "source_refs", "author_note"], "additionalProperties": false, "allOf": [{ "if": { "properties": { "classification": { "const": "HARD" } }, "required": ["classification"] }, "then": { "properties": { "required_description": { "type": "string", "minLength": 1 }, "outcomes": { "minItems": 1 }, "when": { "properties": { "earliest": { "$ref": "#/$defs/time" }, "latest": { "$ref": "#/$defs/time" }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year"] }, "basis": { "enum": ["documented", "editorial"] } } } } }, "else": { "properties": { "required_description": { "type": "null" } } } }] }, "edge": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "relation": { "enum": ["enables", "motivates", "precedes", "related"] }, "basis": { "enum": ["documented", "inferred", "editorial"] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string", "minLength": 1 } }, "required": ["id", "from", "to", "relation", "basis", "source_refs", "note"], "additionalProperties": false }, "arc": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "type": "string", "minLength": 1 }, "event_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["id", "title", "summary", "event_ids"], "additionalProperties": false }, "initial_fact": { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string" } }, "required": ["fact", "source_refs", "note"], "additionalProperties": false }, "frame": { "type": "object", "description": "A time frame: a part of the world that keeps its own local time (a past era reached by time travel, another world, a realm where time flows differently). The story clock stays the main clock; a frame only says how its local time reads.", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "description": { "type": "string" }, "clock": { "oneOf": [{ "type": "object", "description": "Local time follows the main clock: at main time `at` the local time is `local`; afterwards local time runs `rate` local minutes per main minute (default 1).", "properties": { "kind": { "const": "linked" }, "at": { "$ref": "#/$defs/time" }, "local": { "type": "string", "pattern": "^-?\\d{1,6}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$" }, "rate": { "type": "number", "exclusiveMinimum": 0 } }, "required": ["kind", "at", "local"], "additionalProperties": false }, { "type": "object", "description": "Local time cannot be converted (no calendar, unknown era, time stands still): `label` says how local time reads.", "properties": { "kind": { "const": "unlinked" }, "label": { "type": "string", "minLength": 1 } }, "required": ["kind", "label"], "additionalProperties": false }] }, "notes": { "type": "string" } }, "required": ["id", "name", "description", "clock"], "additionalProperties": false }, "until": { "oneOf": [{ "const": "lasting" }, { "type": "object", "properties": { "minutes": { "type": "integer", "minimum": 1 } }, "required": ["minutes"], "additionalProperties": false }, { "type": "object", "properties": { "event": { "$ref": "#/$defs/id" } }, "required": ["event"], "additionalProperties": false }] }, "combat_style": { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } }, "combat_node": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "enum": ["concept", "rule", "ability", "precedent", "danger"] }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "who": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "event_id": { "$ref": "#/$defs/id" }, "hours": { "type": "object", "properties": { "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } }, "required": ["from", "to"], "additionalProperties": false }, "frequency": { "enum": ["common", "occasional", "rare"] }, "visibility": { "$ref": "#/$defs/visibility" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" } }, "required": ["id", "kind", "name", "gist", "text", "source_refs"], "additionalProperties": false }, "combat_link": { "type": "object", "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["from", "to", "label"], "additionalProperties": false, "description": "A link between two nodes of the setting (an entity's ability among them): always in force." }, "aspects": { "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false }, "ability": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "visibility": { "$ref": "#/$defs/visibility" }, "links": { "type": "array", "items": { "type": "object", "properties": { "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["to", "label"], "additionalProperties": false } }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" }, "of": { "description": "\u7528\u6CD5: the id of another ability of the same entity this one is a use of (one level). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too.", "$ref": "#/$defs/id" } }, "required": ["id", "name", "gist", "text", "parts", "source_refs"], "additionalProperties": false }, "setting_link": { "type": "object", "properties": { "node": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] } }, "required": ["node", "label"], "additionalProperties": false }, "fighting": { "description": "\u6218\u6597\u4E2D: what an organization, object or other thing is in a fight, reached through who belongs to it or holds it.", "type": "object", "properties": { "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["gist", "text"], "additionalProperties": false } } };
 var func1 = Object.prototype.hasOwnProperty;
 var func2 = require_ucs2length().default;
 var pattern4 = new RegExp("^[a-z][a-z0-9_.-]*$", "u");
@@ -1026,7 +1026,7 @@ function validate25(data, { instancePath = "", parentData, parentDataProperty, r
 }
 validate25.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var schema44 = { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false };
-var schema48 = { "description": "What the world knows of the entity, in fixed kinds (src/core/domain/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false };
+var schema48 = { "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false };
 var schema51 = { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } };
 function validate31(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
@@ -28915,12 +28915,267 @@ function validate104(data, { instancePath = "", parentData, parentDataProperty, 
 }
 validate104.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 
-// src/core/domain/types.ts
-var EXACT_PRECISIONS = ["minute", "range"];
+// src/core/kernel/types.ts
 var PERCEIVE_KINDS = ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"];
 var ABILITY_PARTS = ["principle", "effect", "conditions", "cost", "limits", "counters"];
 
-// src/core/domain/util.ts
+// src/core/kernel/aspects.ts
+var ASPECTS = {
+  nature: { name: "\u5E38\u6001", for: ["person"], check: (vs, at, c) => {
+    versions(vs, at, c);
+    vs.forEach((v, j) => {
+      for (const k of v.perceives?.kinds || []) if (!PERCEIVE_KINDS.includes(k)) c.err(`${at}/${j}/perceives`, `unknown kind "${k}"`);
+    });
+  } },
+  mind: { name: "\u601D\u8003\u65B9\u5F0F", for: ["person"], check: () => {
+  } },
+  combat_style: { name: "\u5BF9\u6297\u503E\u5411", for: ["person"], check: (vs, at, c) => versions(vs, at, c) },
+  abilities: { name: "\u80FD\u529B", for: ["person", "object", "organization", "other"], check: (as, at, c) => {
+    as.forEach((a, j) => checkAbility(a, `${at}/${j}`, c));
+    checkUses(as, at, c);
+  } },
+  setting: { name: "\u8BBE\u5B9A\u5F52\u5C5E", for: ["person", "object", "organization", "place", "world", "other"], check: (ls, at, c) => ls.forEach((l, j) => timed(l, `${at}/${j}`, c)) },
+  fighting: { name: "\u6218\u6597\u4E2D", for: ["object", "organization", "place", "world", "other"], check: (f, at, c) => {
+    if (!f.gist.trim() || !f.text.trim()) c.err(at, "fighting gives a gist and a text");
+    visibility(f.visibility, at, c);
+  } }
+};
+var ASPECT_KEYS = Object.keys(ASPECTS);
+function timed(v, at, c) {
+  for (const k of ["from_event", "until_event"]) if (v[k] && !c.events.has(v[k])) c.err(`${at}/${k}`, `unknown event "${v[k]}"`);
+}
+function versions(vs, at, c) {
+  vs.forEach((v, j) => {
+    if (j === 0 && v.from_event !== null) c.err(`${at}/${j}/from_event`, "the first version holds at the story start: from_event must be null");
+    if (j > 0 && v.from_event === null) c.err(`${at}/${j}/from_event`, "a later version starts at an event: from_event is missing");
+    timed(v, `${at}/${j}`, c);
+  });
+}
+function visibility(v, at, c) {
+  for (const k of v?.knower_ids || []) if (!c.entities.has(k)) c.err(at, `visibility names an unknown entity "${k}"`);
+}
+function checkUses(as, at, c) {
+  const byId = new Map(as.map((a) => [a.id, a]));
+  as.forEach((a, j) => {
+    if (a.of === void 0) return;
+    const p = byId.get(a.of);
+    if (a.of === a.id) c.err(`${at}/${j}/of`, "an ability is no use of itself");
+    else if (!p) c.err(`${at}/${j}/of`, `"${a.of}" is no ability of this entity: a use belongs to one of its own abilities`);
+    else if (p.of !== void 0) c.err(`${at}/${j}/of`, `"${a.of}" is itself a use (of "${p.of}"): a use belongs to the power, one level only`);
+  });
+}
+function checkAbility(a, at, c) {
+  const parts = a.parts.map((p) => p.part);
+  if (!parts.includes("effect")) c.err(`${at}/parts`, 'an ability says what it does (a part "effect")');
+  if (new Set(parts).size < parts.length) c.err(`${at}/parts`, "the same part twice");
+  for (const p of parts) if (!ABILITY_PARTS.includes(p)) c.err(`${at}/parts`, `unknown part "${p}"`);
+  visibility(a.visibility, at, c);
+  for (const p of a.parts) visibility(p.visibility, `${at}/parts`, c);
+  timed(a, at, c);
+  for (const s of a.source_refs) if (!c.sources.has(s)) c.err(`${at}/source_refs`, `unknown source "${s}"`);
+  if (!a.source_refs.length && !a.generated) c.err(`${at}/source_refs`, "an ability says where it comes from (source_refs), or that a model wrote it (generated: true)");
+}
+function lintAspects(pack2, err, warn) {
+  const c = { events: new Set((pack2.events || []).map((e) => e.id)), entities: new Map(pack2.entities.map((e) => [e.id, e])), sources: new Set((pack2.sources || []).map((s) => s.id)), err, warn };
+  const abilityIds = /* @__PURE__ */ new Set();
+  pack2.entities.forEach((e, i) => {
+    const as = e.aspects;
+    if (!as) return;
+    for (const k of Object.keys(as)) {
+      const at = `/entities/${i}/aspects/${k}`;
+      const def = ASPECTS[k];
+      if (!def) {
+        err(at, `unknown aspect "${k}"`);
+        continue;
+      }
+      if (as[k] === void 0) continue;
+      if (!def.for.includes(e.kind)) err(at, `${def.name} (${k}) is not for a ${e.kind}`);
+      def.check(as[k], at, c);
+    }
+    (as.abilities || []).forEach((a, j) => {
+      if (abilityIds.has(a.id)) err(`/entities/${i}/aspects/abilities/${j}/id`, `duplicate ability id "${a.id}"`);
+      if (c.entities.has(a.id)) err(`/entities/${i}/aspects/abilities/${j}/id`, `"${a.id}" is also an entity id: abilities need their own ids`);
+      abilityIds.add(a.id);
+    });
+  });
+}
+function packAbilities(pack2) {
+  return pack2.entities.flatMap((e) => (e.aspects?.abilities || []).map((ability) => ({ owner: e.id, ability })));
+}
+function packSetting(pack2) {
+  return pack2.entities.filter((e) => e.aspects?.setting?.length || e.aspects?.fighting).map((e) => ({ owner: e.id, setting: e.aspects.setting || [], fighting: e.aspects.fighting || null }));
+}
+
+// src/core/kernel/setting-graph.ts
+function indexCombat(pack2) {
+  const c = pack2.combat || { none: "" };
+  const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
+  const linksFrom = /* @__PURE__ */ new Map();
+  const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
+  for (const l of c.links || []) link(l);
+  if (c.none === void 0) {
+    for (const { owner, ability: a } of packAbilities(pack2)) {
+      nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
+      for (const l of a.links || []) link({ from: a.id, to: l.to, label: l.label });
+    }
+    const ents = new Map(pack2.entities.map((e) => [e.id, e]));
+    for (const { owner, fighting } of packSetting(pack2)) {
+      if (!fighting) continue;
+      const e = ents.get(owner);
+      nodes.set(owner, { id: owner, kind: "concept", name: e.name, gist: fighting.gist, text: fighting.text, ...fighting.visibility ? { visibility: fighting.visibility } : {}, source_refs: e.source_refs, owner });
+    }
+  }
+  const precedentsOf = /* @__PURE__ */ new Map();
+  for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
+  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, precedentsOf };
+}
+function lintCombat(pack2, err, warn) {
+  const c = pack2.combat;
+  if (!c) {
+    err("/combat", "the pack says what confrontations are judged by: combat.none with the reason it has none, or combat.basis with nodes and links");
+    return;
+  }
+  const ents = new Map(pack2.entities.map((e) => [e.id, e]));
+  const evs = new Set((pack2.events || []).map((e) => e.id));
+  const sources = new Set((pack2.sources || []).map((s) => s.id));
+  const people = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.kind === "person");
+  const withCombat = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.aspects && (x.e.aspects.combat_style || x.e.aspects.abilities || x.e.aspects.setting || x.e.aspects.fighting));
+  if (c.none !== void 0) {
+    if (!c.none.trim()) err("/combat/none", "none gives the reason the story has no fighting worth judging");
+    if (c.basis !== void 0 || c.nodes?.length || c.links?.length) err("/combat", "a pack with combat.none gives no basis, nodes or links");
+    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, "combat aspects (\u5BF9\u6297\u503E\u5411, \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D) in a pack without combat (combat.none)");
+    return;
+  }
+  if (!c.basis?.trim()) err("/combat/basis", "basis says what the world runs on by default (e.g. real-world physics)");
+  const nodes = c.nodes || [];
+  if (!nodes.length) err("/combat/nodes", "a pack with combat has nodes (or says combat.none)");
+  const ids = /* @__PURE__ */ new Set();
+  nodes.forEach((n, i) => {
+    const at = `/combat/nodes/${i}`;
+    if (ids.has(n.id)) err(`${at}/id`, `duplicate node id "${n.id}"`);
+    if (ents.has(n.id)) err(`${at}/id`, `"${n.id}" is also an entity id: what belongs to one entity is written on it (aspects), and nodes need their own ids`);
+    ids.add(n.id);
+    if (n.parts && n.kind !== "ability") err(`${at}/parts`, `parts are for abilities, not a ${n.kind}`);
+    if (n.kind === "ability") {
+      const parts = (n.parts || []).map((p) => p.part);
+      if (!parts.includes("effect")) err(`${at}/parts`, 'an ability says what it does (a part "effect")');
+      if (new Set(parts).size < parts.length) err(`${at}/parts`, "the same part twice");
+      for (const p of parts) if (!ABILITY_PARTS.includes(p)) err(`${at}/parts`, `unknown part "${p}"`);
+    }
+    if ((n.who || n.event_id) && n.kind !== "precedent") err(`${at}`, `who and event_id are for precedents, not a ${n.kind}`);
+    if (n.kind === "precedent" && !n.who?.length) err(`${at}/who`, "a precedent names who was in it");
+    if ((n.hours || n.frequency) && n.kind !== "danger") err(`${at}`, `hours and frequency are for dangers, not a ${n.kind}`);
+    if (n.kind === "danger" && !n.frequency) err(`${at}/frequency`, "a danger says how often someone there meets it (common, occasional, rare)");
+    if (n.hours && n.hours.from === n.hours.to) err(`${at}/hours`, "hours from and to are the same: leave hours out for any time of day");
+    for (const w of n.who || []) if (!ents.has(w)) err(`${at}/who`, `unknown entity "${w}"`);
+    if (n.event_id && !evs.has(n.event_id)) err(`${at}/event_id`, `unknown event "${n.event_id}"`);
+    const vis = [n.visibility, ...(n.parts || []).map((p) => p.visibility)].filter(Boolean);
+    for (const v of vis) for (const k of v.knower_ids) if (!ents.has(k)) err(`${at}`, `visibility names an unknown entity "${k}"`);
+    for (const s of n.source_refs) if (!sources.has(s)) err(`${at}/source_refs`, `unknown source "${s}"`);
+    if (!n.source_refs.length && !n.generated) err(`${at}/source_refs`, "a node says where it comes from (source_refs), or that a model wrote it (generated: true)");
+  });
+  const abilities = packAbilities(pack2);
+  const abilityIds = new Set(abilities.map((x) => x.ability.id));
+  for (const id of abilityIds) if (ids.has(id)) err("/combat/nodes", `"${id}" is both a node of the setting and an entity's ability`);
+  const fighting = new Set(pack2.entities.filter((e) => e.aspects?.fighting).map((e) => e.id));
+  const isNode = (id) => ids.has(id) || abilityIds.has(id) || fighting.has(id);
+  const reached = /* @__PURE__ */ new Set();
+  const out = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Set();
+  (c.links || []).forEach((l, i) => {
+    const at = `/combat/links/${i}`;
+    if (!isNode(l.from) || fighting.has(l.from)) err(`${at}/from`, ents.has(l.from) ? `"${l.from}" is an entity: what it is linked to is written on it (aspects.setting)` : `unknown node "${l.from}"`);
+    if (!isNode(l.to)) err(`${at}/to`, ents.has(l.to) ? `"${l.to}" is an entity that says nothing of what it is in a fight (aspects.fighting): a link goes to a node` : `unknown node "${l.to}"`);
+    if (l.from === l.to) err(`${at}`, "a link to itself");
+    const key2 = `${l.from}>${l.to}`;
+    if (seen.has(key2)) warn(`${at}`, `a second link ${l.from} \u2192 ${l.to}`);
+    seen.add(key2);
+    out.set(l.from, [...out.get(l.from) || [], l.to]);
+  });
+  const fromEntities = /* @__PURE__ */ new Set();
+  pack2.entities.forEach((e, i) => {
+    (e.aspects?.setting || []).forEach((l, j) => {
+      if (!isNode(l.node)) err(`/entities/${i}/aspects/setting/${j}/node`, ents.has(l.node) ? `"${l.node}" is an entity that says nothing of what it is in a fight (aspects.fighting); what someone holds or belongs to is a fact of the world (holder, members)` : `unknown node "${l.node}"`);
+      if (l.node === e.id) err(`/entities/${i}/aspects/setting/${j}/node`, "a link to itself");
+      reached.add(l.node);
+      fromEntities.add(l.node);
+    });
+    (e.aspects?.abilities || []).forEach((a, j) => {
+      reached.add(a.id);
+      (a.links || []).forEach((l, k) => {
+        if (!isNode(l.to)) err(`/entities/${i}/aspects/abilities/${j}/links/${k}/to`, `unknown node "${l.to}"`);
+        out.set(a.id, [...out.get(a.id) || [], l.to]);
+      });
+    });
+  });
+  for (const n of nodes) if (n.kind === "precedent" && n.who?.some((w) => ents.has(w))) reached.add(n.id);
+  const queue = [...reached];
+  while (queue.length) for (const t of out.get(queue.shift()) || []) if (!reached.has(t)) {
+    reached.add(t);
+    queue.push(t);
+  }
+  nodes.forEach((n, i) => {
+    if (n.kind === "danger" && !fromEntities.has(n.id)) err(`/combat/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`);
+  });
+  nodes.forEach((n, i) => {
+    if (!reached.has(n.id)) warn(`/combat/nodes/${i}`, `no entity reaches "${n.id}" through links: a fight never gets it`);
+  });
+  for (const { e, i } of people) {
+    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has \u5BF9\u6297\u503E\u5411 in a pack with combat (start, force, response, limit, stop; "\u7167\u5E38\u4EBA" when nothing sets them apart)');
+    if (!e.aspects?.setting?.length && !e.aspects?.abilities?.length) warn(`/entities/${i}`, `"${e.id}" has no abilities and links to nothing of the setting: a fight knows nothing of what they are (link at least what kind of person they are)`);
+  }
+}
+
+// src/core/kernel/time.ts
+var DAY = 1440;
+function toTick(t) {
+  return t.day * DAY + t.minute;
+}
+function fromTick(tick) {
+  const day = Math.floor(tick / DAY);
+  return { day, minute: tick - day * DAY };
+}
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+function formatTick(tick, origin) {
+  const t = fromTick(tick);
+  const hhmm = `${pad2(Math.floor(t.minute / 60))}:${pad2(t.minute % 60)}`;
+  if (origin) {
+    const base = Date.UTC(origin.y, origin.m - 1, origin.d);
+    const d = new Date(base + t.day * 864e5);
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${hhmm} (D${t.day})`;
+  }
+  return `D${t.day} ${hhmm}`;
+}
+
+// src/core/kernel/frames.ts
+var MAIN_FRAME = "main";
+function indexFrames(pack2) {
+  const frames = new Map((pack2.frames || []).map((f) => [f.id, f]));
+  const placeFrame = /* @__PURE__ */ new Map();
+  for (const e of pack2.entities) if (e.frame_id && frames.has(e.frame_id)) placeFrame.set(e.id, e.frame_id);
+  const eventFrame = /* @__PURE__ */ new Map();
+  for (const ev of pack2.events || []) {
+    const f = ev.frame_id && (ev.frame_id === MAIN_FRAME || frames.has(ev.frame_id)) ? ev.frame_id : ev.location_ids.map((l) => placeFrame.get(l)).find(Boolean);
+    if (f && f !== MAIN_FRAME) eventFrame.set(ev.id, f);
+  }
+  return { frames, eventFrame, placeFrame, mainName: pack2.calendar.main_frame_name || "" };
+}
+var LOCAL_RE = /^(-?\d{1,6})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/;
+function parseLocal(local, atMinute) {
+  const m = String(local).match(LOCAL_RE);
+  if (!m) return null;
+  const mo = Number(m[2]), d = Number(m[3]), hh = m[4] ? Number(m[4]) : Math.floor(atMinute / 60), mm = m[5] ? Number(m[5]) : atMinute % 60;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mm > 59) return null;
+  const dt = /* @__PURE__ */ new Date(0);
+  dt.setUTCFullYear(Number(m[1]), mo - 1, d);
+  dt.setUTCHours(hh, mm, 0, 0);
+  if (dt.getUTCDate() !== d) return null;
+  return Math.round(dt.getTime() / 6e4);
+}
+
+// src/core/kernel/util.ts
 function stableStringify(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return "[" + value.map((v) => stableStringify(v === void 0 ? null : v)).join(",") + "]";
@@ -29063,7 +29318,7 @@ function deepClone(v) {
   return v === void 0 ? v : JSON.parse(JSON.stringify(v));
 }
 
-// src/core/domain/values.ts
+// src/core/kernel/values.ts
 var pairKey = (a, b) => a < b ? `${a}|${b}` : `${b}|${a}`;
 function normalizeName(s) {
   return String(s).normalize("NFKC").toLowerCase().replace(/[\s·・._\-'"“”‘’「」『』]+/g, "");
@@ -29075,341 +29330,7 @@ function valuesEqual(a, b) {
   return stableStringify(normalizeValue(a)) === stableStringify(normalizeValue(b));
 }
 
-// src/core/domain/delta.ts
-var effectTarget = (ef) => ef.op === "set" ? { entity_id: ef.fact.entity_id, predicate: ef.fact.predicate } : { entity_id: ef.entity_id, predicate: ef.predicate };
-function effectToDelta(e) {
-  const until = e.op !== "unset" && e.until && e.until !== "lasting" ? { until: e.until } : {};
-  if (e.op === "set") return { op: "set", entity_id: e.fact.entity_id, predicate: e.fact.predicate, value: e.fact.value, ...until };
-  if (e.op === "unset") return { op: "unset", entity_id: e.entity_id, predicate: e.predicate };
-  return { op: e.op, entity_id: e.entity_id, predicate: e.predicate, value: e.value, ...until };
-}
-var items = (v) => Array.isArray(v) ? v : [v];
-function applyChange(cur, d) {
-  if (d.op === "set") return { value: d.value };
-  if (d.op === "unset") return { value: void 0 };
-  if (d.op === "remove" && cur === void 0) return "same";
-  if (Array.isArray(cur) || cur === void 0 && Array.isArray(d.value)) {
-    const list = Array.isArray(cur) ? cur : [];
-    const moved = items(d.value).map(String);
-    const next = d.op === "add" ? [...list, ...moved.filter((x) => !list.includes(x))] : list.filter((c) => !moved.includes(c));
-    return valuesEqual(next, list) && cur !== void 0 ? "same" : { value: normalizeValue(next) };
-  }
-  if (d.op === "add") return cur === void 0 ? { value: d.value } : "same";
-  return cur !== void 0 && valuesEqual(cur, d.value) ? { value: void 0 } : "same";
-}
-
-// src/core/domain/time.ts
-var DAY = 1440;
-function toTick(t) {
-  return t.day * DAY + t.minute;
-}
-function fromTick(tick) {
-  const day = Math.floor(tick / DAY);
-  return { day, minute: tick - day * DAY };
-}
-function whenToStoryTime(w) {
-  if (!w.earliest || !w.latest) return null;
-  const lo = toTick(w.earliest);
-  const hi = toTick(w.latest);
-  return { lo, hi, precision: w.precision === "minute" ? "minute" : w.precision === "day" ? "day" : "range" };
-}
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-function formatTick(tick, origin) {
-  const t = fromTick(tick);
-  const hhmm = `${pad2(Math.floor(t.minute / 60))}:${pad2(t.minute % 60)}`;
-  if (origin) {
-    const base = Date.UTC(origin.y, origin.m - 1, origin.d);
-    const d = new Date(base + t.day * 864e5);
-    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${hhmm} (D${t.day})`;
-  }
-  return `D${t.day} ${hhmm}`;
-}
-
-// src/core/domain/summary.ts
-var SUMMARY_SECTIONS = [
-  ["background", "\u80CC\u666F", "Background"],
-  ["trigger", "\u8D77\u56E0", "Cause"],
-  ["motives", "\u52A8\u673A", "Motives"],
-  ["course", "\u7ECF\u8FC7", "Course"],
-  ["result", "\u7ED3\u679C", "Result"],
-  ["aftermath", "\u540E\u7EED", "Afterwards"],
-  ["impact", "\u5F71\u54CD", "Impact"],
-  ["note", "\u5907\u6CE8", "Note"]
-];
-var SUMMARY_LABELS = SUMMARY_SECTIONS.map((s) => s[1]);
-var trimEnd = (s) => s.trim().replace(/[。；;.]+$/, "");
-var motiveText = (m, zh) => `${m.who}${zh ? "\u2014\u2014" : " \u2014 "}${trimEnd(m.motive)}`;
-function renderSummary(s, zh) {
-  return SUMMARY_SECTIONS.map(([key2, z, en]) => {
-    const v = s[key2];
-    if (!v || Array.isArray(v) && !v.length) return "";
-    const label = zh ? `${z}\uFF1A` : `${en}: `;
-    if (key2 === "motives") return `${label}${v.map((m) => motiveText(m, zh)).join(zh ? "\uFF1B" : "; ")}${zh ? "\u3002" : ". "}`;
-    const t = v.trim();
-    return zh ? `${label}${t}` : `${label}${t}${/[.!?]$/.test(t) ? "" : "."} `;
-  }).join("").trim();
-}
-var LABEL_RE = new RegExp(`(${SUMMARY_LABELS.join("|")})\uFF1A`, "g");
-
-// src/core/domain/frames.ts
-var MAIN_FRAME = "main";
-function indexFrames(pack2) {
-  const frames = new Map((pack2.frames || []).map((f) => [f.id, f]));
-  const placeFrame = /* @__PURE__ */ new Map();
-  for (const e of pack2.entities) if (e.frame_id && frames.has(e.frame_id)) placeFrame.set(e.id, e.frame_id);
-  const eventFrame = /* @__PURE__ */ new Map();
-  for (const ev of pack2.events) {
-    const f = ev.frame_id && (ev.frame_id === MAIN_FRAME || frames.has(ev.frame_id)) ? ev.frame_id : ev.location_ids.map((l) => placeFrame.get(l)).find(Boolean);
-    if (f && f !== MAIN_FRAME) eventFrame.set(ev.id, f);
-  }
-  return { frames, eventFrame, placeFrame, mainName: pack2.calendar.main_frame_name || "" };
-}
-var LOCAL_RE = /^(-?\d{1,6})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/;
-function parseLocal(local, atMinute) {
-  const m = String(local).match(LOCAL_RE);
-  if (!m) return null;
-  const mo = Number(m[2]), d = Number(m[3]), hh = m[4] ? Number(m[4]) : Math.floor(atMinute / 60), mm = m[5] ? Number(m[5]) : atMinute % 60;
-  if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mm > 59) return null;
-  const dt = /* @__PURE__ */ new Date(0);
-  dt.setUTCFullYear(Number(m[1]), mo - 1, d);
-  dt.setUTCHours(hh, mm, 0, 0);
-  if (dt.getUTCDate() !== d) return null;
-  return Math.round(dt.getTime() / 6e4);
-}
-
-// src/core/domain/address.ts
-var ADDRESS_USES = ["always", "usually", "sometimes"];
-var ADDRESS_CHANGES = [...ADDRESS_USES, "dropped"];
-var MAX_FORMS = 8;
-var key = (term) => normalizeName(term);
-function cleanAddress(list, uses) {
-  const out = [];
-  for (const f of Array.isArray(list) ? list : []) {
-    if (!f || typeof f !== "object") continue;
-    const use = String(f.use || "").trim();
-    if (!uses.includes(use)) continue;
-    const when = String(f.when || "").trim().slice(0, 160);
-    for (const piece of String(f.term || "").split(/[、，,／/]|(?<=[」』”"'’）)])\s*或\s*(?=[「『“"'‘（(])/)) {
-      const term = piece.trim().replace(/^[「『“"'‘（(]+|[」』”"'’）)]+$/g, "").trim().slice(0, 40);
-      if (!term) continue;
-      const i = out.findIndex((x) => key(x.term) === key(term));
-      if (i >= 0) out.splice(i, 1);
-      out.push({ term, use, ...when ? { when } : {} });
-    }
-  }
-  return out.slice(-MAX_FORMS);
-}
-
-// src/core/domain/aspects.ts
-var ASPECTS = {
-  nature: { name: "\u5E38\u6001", for: ["person"], check: (vs, at, c) => {
-    versions(vs, at, c);
-    vs.forEach((v, j) => {
-      for (const k of v.perceives?.kinds || []) if (!PERCEIVE_KINDS.includes(k)) c.err(`${at}/${j}/perceives`, `unknown kind "${k}"`);
-    });
-  } },
-  mind: { name: "\u601D\u8003\u65B9\u5F0F", for: ["person"], check: () => {
-  } },
-  combat_style: { name: "\u5BF9\u6297\u503E\u5411", for: ["person"], check: (vs, at, c) => versions(vs, at, c) },
-  abilities: { name: "\u80FD\u529B", for: ["person", "object", "organization", "other"], check: (as, at, c) => {
-    as.forEach((a, j) => checkAbility(a, `${at}/${j}`, c));
-    checkUses(as, at, c);
-  } },
-  setting: { name: "\u8BBE\u5B9A\u5F52\u5C5E", for: ["person", "object", "organization", "place", "world", "other"], check: (ls, at, c) => ls.forEach((l, j) => timed(l, `${at}/${j}`, c)) },
-  fighting: { name: "\u6218\u6597\u4E2D", for: ["object", "organization", "place", "world", "other"], check: (f, at, c) => {
-    if (!f.gist.trim() || !f.text.trim()) c.err(at, "fighting gives a gist and a text");
-    visibility(f.visibility, at, c);
-  } }
-};
-var ASPECT_KEYS = Object.keys(ASPECTS);
-function timed(v, at, c) {
-  for (const k of ["from_event", "until_event"]) if (v[k] && !c.events.has(v[k])) c.err(`${at}/${k}`, `unknown event "${v[k]}"`);
-}
-function versions(vs, at, c) {
-  vs.forEach((v, j) => {
-    if (j === 0 && v.from_event !== null) c.err(`${at}/${j}/from_event`, "the first version holds at the story start: from_event must be null");
-    if (j > 0 && v.from_event === null) c.err(`${at}/${j}/from_event`, "a later version starts at an event: from_event is missing");
-    timed(v, `${at}/${j}`, c);
-  });
-}
-function visibility(v, at, c) {
-  for (const k of v?.knower_ids || []) if (!c.entities.has(k)) c.err(at, `visibility names an unknown entity "${k}"`);
-}
-function checkUses(as, at, c) {
-  const byId = new Map(as.map((a) => [a.id, a]));
-  as.forEach((a, j) => {
-    if (a.of === void 0) return;
-    const p = byId.get(a.of);
-    if (a.of === a.id) c.err(`${at}/${j}/of`, "an ability is no use of itself");
-    else if (!p) c.err(`${at}/${j}/of`, `"${a.of}" is no ability of this entity: a use belongs to one of its own abilities`);
-    else if (p.of !== void 0) c.err(`${at}/${j}/of`, `"${a.of}" is itself a use (of "${p.of}"): a use belongs to the power, one level only`);
-  });
-}
-function checkAbility(a, at, c) {
-  const parts = a.parts.map((p) => p.part);
-  if (!parts.includes("effect")) c.err(`${at}/parts`, 'an ability says what it does (a part "effect")');
-  if (new Set(parts).size < parts.length) c.err(`${at}/parts`, "the same part twice");
-  for (const p of parts) if (!ABILITY_PARTS.includes(p)) c.err(`${at}/parts`, `unknown part "${p}"`);
-  visibility(a.visibility, at, c);
-  for (const p of a.parts) visibility(p.visibility, `${at}/parts`, c);
-  timed(a, at, c);
-  for (const s of a.source_refs) if (!c.sources.has(s)) c.err(`${at}/source_refs`, `unknown source "${s}"`);
-  if (!a.source_refs.length && !a.generated) c.err(`${at}/source_refs`, "an ability says where it comes from (source_refs), or that a model wrote it (generated: true)");
-}
-function lintAspects(pack2, err, warn) {
-  const c = { events: new Set(pack2.events.map((e) => e.id)), entities: new Map(pack2.entities.map((e) => [e.id, e])), sources: new Set(pack2.sources.map((s) => s.id)), err, warn };
-  const abilityIds = /* @__PURE__ */ new Set();
-  pack2.entities.forEach((e, i) => {
-    const as = e.aspects;
-    if (!as) return;
-    for (const k of Object.keys(as)) {
-      const at = `/entities/${i}/aspects/${k}`;
-      const def = ASPECTS[k];
-      if (!def) {
-        err(at, `unknown aspect "${k}"`);
-        continue;
-      }
-      if (as[k] === void 0) continue;
-      if (!def.for.includes(e.kind)) err(at, `${def.name} (${k}) is not for a ${e.kind}`);
-      def.check(as[k], at, c);
-    }
-    (as.abilities || []).forEach((a, j) => {
-      if (abilityIds.has(a.id)) err(`/entities/${i}/aspects/abilities/${j}/id`, `duplicate ability id "${a.id}"`);
-      if (c.entities.has(a.id)) err(`/entities/${i}/aspects/abilities/${j}/id`, `"${a.id}" is also an entity id: abilities need their own ids`);
-      abilityIds.add(a.id);
-    });
-  });
-}
-function packAbilities(pack2) {
-  return pack2.entities.flatMap((e) => (e.aspects?.abilities || []).map((ability) => ({ owner: e.id, ability })));
-}
-function packSetting(pack2) {
-  return pack2.entities.filter((e) => e.aspects?.setting?.length || e.aspects?.fighting).map((e) => ({ owner: e.id, setting: e.aspects.setting || [], fighting: e.aspects.fighting || null }));
-}
-
-// src/core/combat/graph.ts
-function indexCombat(pack2) {
-  const c = pack2.combat || { none: "" };
-  const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
-  const linksFrom = /* @__PURE__ */ new Map();
-  const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
-  for (const l of c.links || []) link(l);
-  if (c.none === void 0) {
-    for (const { owner, ability: a } of packAbilities(pack2)) {
-      nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
-      for (const l of a.links || []) link({ from: a.id, to: l.to, label: l.label });
-    }
-    const ents = new Map(pack2.entities.map((e) => [e.id, e]));
-    for (const { owner, fighting } of packSetting(pack2)) {
-      if (!fighting) continue;
-      const e = ents.get(owner);
-      nodes.set(owner, { id: owner, kind: "concept", name: e.name, gist: fighting.gist, text: fighting.text, ...fighting.visibility ? { visibility: fighting.visibility } : {}, source_refs: e.source_refs, owner });
-    }
-  }
-  const precedentsOf = /* @__PURE__ */ new Map();
-  for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
-  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, precedentsOf };
-}
-function lintCombat(pack2, err, warn) {
-  const c = pack2.combat;
-  if (!c) {
-    err("/combat", "the pack says what confrontations are judged by: combat.none with the reason it has none, or combat.basis with nodes and links");
-    return;
-  }
-  const ents = new Map(pack2.entities.map((e) => [e.id, e]));
-  const evs = new Set(pack2.events.map((e) => e.id));
-  const sources = new Set(pack2.sources.map((s) => s.id));
-  const people = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.kind === "person");
-  const withCombat = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.aspects && (x.e.aspects.combat_style || x.e.aspects.abilities || x.e.aspects.setting || x.e.aspects.fighting));
-  if (c.none !== void 0) {
-    if (!c.none.trim()) err("/combat/none", "none gives the reason the story has no fighting worth judging");
-    if (c.basis !== void 0 || c.nodes?.length || c.links?.length) err("/combat", "a pack with combat.none gives no basis, nodes or links");
-    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, "combat aspects (\u5BF9\u6297\u503E\u5411, \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D) in a pack without combat (combat.none)");
-    return;
-  }
-  if (!c.basis?.trim()) err("/combat/basis", "basis says what the world runs on by default (e.g. real-world physics)");
-  const nodes = c.nodes || [];
-  if (!nodes.length) err("/combat/nodes", "a pack with combat has nodes (or says combat.none)");
-  const ids = /* @__PURE__ */ new Set();
-  nodes.forEach((n, i) => {
-    const at = `/combat/nodes/${i}`;
-    if (ids.has(n.id)) err(`${at}/id`, `duplicate node id "${n.id}"`);
-    if (ents.has(n.id)) err(`${at}/id`, `"${n.id}" is also an entity id: what belongs to one entity is written on it (aspects), and nodes need their own ids`);
-    ids.add(n.id);
-    if (n.parts && n.kind !== "ability") err(`${at}/parts`, `parts are for abilities, not a ${n.kind}`);
-    if (n.kind === "ability") {
-      const parts = (n.parts || []).map((p) => p.part);
-      if (!parts.includes("effect")) err(`${at}/parts`, 'an ability says what it does (a part "effect")');
-      if (new Set(parts).size < parts.length) err(`${at}/parts`, "the same part twice");
-      for (const p of parts) if (!ABILITY_PARTS.includes(p)) err(`${at}/parts`, `unknown part "${p}"`);
-    }
-    if ((n.who || n.event_id) && n.kind !== "precedent") err(`${at}`, `who and event_id are for precedents, not a ${n.kind}`);
-    if (n.kind === "precedent" && !n.who?.length) err(`${at}/who`, "a precedent names who was in it");
-    if ((n.hours || n.frequency) && n.kind !== "danger") err(`${at}`, `hours and frequency are for dangers, not a ${n.kind}`);
-    if (n.kind === "danger" && !n.frequency) err(`${at}/frequency`, "a danger says how often someone there meets it (common, occasional, rare)");
-    if (n.hours && n.hours.from === n.hours.to) err(`${at}/hours`, "hours from and to are the same: leave hours out for any time of day");
-    for (const w of n.who || []) if (!ents.has(w)) err(`${at}/who`, `unknown entity "${w}"`);
-    if (n.event_id && !evs.has(n.event_id)) err(`${at}/event_id`, `unknown event "${n.event_id}"`);
-    const vis = [n.visibility, ...(n.parts || []).map((p) => p.visibility)].filter(Boolean);
-    for (const v of vis) for (const k of v.knower_ids) if (!ents.has(k)) err(`${at}`, `visibility names an unknown entity "${k}"`);
-    for (const s of n.source_refs) if (!sources.has(s)) err(`${at}/source_refs`, `unknown source "${s}"`);
-    if (!n.source_refs.length && !n.generated) err(`${at}/source_refs`, "a node says where it comes from (source_refs), or that a model wrote it (generated: true)");
-  });
-  const abilities = packAbilities(pack2);
-  const abilityIds = new Set(abilities.map((x) => x.ability.id));
-  for (const id of abilityIds) if (ids.has(id)) err("/combat/nodes", `"${id}" is both a node of the setting and an entity's ability`);
-  const fighting = new Set(pack2.entities.filter((e) => e.aspects?.fighting).map((e) => e.id));
-  const isNode = (id) => ids.has(id) || abilityIds.has(id) || fighting.has(id);
-  const reached = /* @__PURE__ */ new Set();
-  const out = /* @__PURE__ */ new Map();
-  const seen = /* @__PURE__ */ new Set();
-  (c.links || []).forEach((l, i) => {
-    const at = `/combat/links/${i}`;
-    if (!isNode(l.from) || fighting.has(l.from)) err(`${at}/from`, ents.has(l.from) ? `"${l.from}" is an entity: what it is linked to is written on it (aspects.setting)` : `unknown node "${l.from}"`);
-    if (!isNode(l.to)) err(`${at}/to`, ents.has(l.to) ? `"${l.to}" is an entity that says nothing of what it is in a fight (aspects.fighting): a link goes to a node` : `unknown node "${l.to}"`);
-    if (l.from === l.to) err(`${at}`, "a link to itself");
-    const key2 = `${l.from}>${l.to}`;
-    if (seen.has(key2)) warn(`${at}`, `a second link ${l.from} \u2192 ${l.to}`);
-    seen.add(key2);
-    out.set(l.from, [...out.get(l.from) || [], l.to]);
-  });
-  const fromEntities = /* @__PURE__ */ new Set();
-  pack2.entities.forEach((e, i) => {
-    (e.aspects?.setting || []).forEach((l, j) => {
-      if (!isNode(l.node)) err(`/entities/${i}/aspects/setting/${j}/node`, ents.has(l.node) ? `"${l.node}" is an entity that says nothing of what it is in a fight (aspects.fighting); what someone holds or belongs to is a fact of the world (holder, members)` : `unknown node "${l.node}"`);
-      if (l.node === e.id) err(`/entities/${i}/aspects/setting/${j}/node`, "a link to itself");
-      reached.add(l.node);
-      fromEntities.add(l.node);
-    });
-    (e.aspects?.abilities || []).forEach((a, j) => {
-      reached.add(a.id);
-      (a.links || []).forEach((l, k) => {
-        if (!isNode(l.to)) err(`/entities/${i}/aspects/abilities/${j}/links/${k}/to`, `unknown node "${l.to}"`);
-        out.set(a.id, [...out.get(a.id) || [], l.to]);
-      });
-    });
-  });
-  for (const n of nodes) if (n.kind === "precedent" && n.who?.some((w) => ents.has(w))) reached.add(n.id);
-  const queue = [...reached];
-  while (queue.length) for (const t of out.get(queue.shift()) || []) if (!reached.has(t)) {
-    reached.add(t);
-    queue.push(t);
-  }
-  nodes.forEach((n, i) => {
-    if (n.kind === "danger" && !fromEntities.has(n.id)) err(`/combat/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`);
-  });
-  nodes.forEach((n, i) => {
-    if (!reached.has(n.id)) warn(`/combat/nodes/${i}`, `no entity reaches "${n.id}" through links: a fight never gets it`);
-  });
-  for (const { e, i } of people) {
-    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has \u5BF9\u6297\u503E\u5411 in a pack with combat (start, force, response, limit, stop; "\u7167\u5E38\u4EBA" when nothing sets them apart)');
-    if (!e.aspects?.setting?.length && !e.aspects?.abilities?.length) warn(`/entities/${i}`, `"${e.id}" has no abilities and links to nothing of the setting: a fight knows nothing of what they are (link at least what kind of person they are)`);
-  }
-}
-
-// src/core/domain/world.ts
+// src/core/kernel/world.ts
 function indexWorld(pack2) {
   const aliasIndex = /* @__PURE__ */ new Map();
   for (const e of pack2.entities) {
@@ -29441,7 +29362,1455 @@ function indexWorld(pack2) {
   };
 }
 
-// src/core/domain/pack.ts
+// src/core/kernel/delta.ts
+var items = (v) => Array.isArray(v) ? v : [v];
+function applyChange(cur, d) {
+  if (d.op === "set") return { value: d.value };
+  if (d.op === "unset") return { value: void 0 };
+  if (d.op === "remove" && cur === void 0) return "same";
+  if (Array.isArray(cur) || cur === void 0 && Array.isArray(d.value)) {
+    const list = Array.isArray(cur) ? cur : [];
+    const moved = items(d.value).map(String);
+    const next = d.op === "add" ? [...list, ...moved.filter((x) => !list.includes(x))] : list.filter((c) => !moved.includes(c));
+    return valuesEqual(next, list) && cur !== void 0 ? "same" : { value: normalizeValue(next) };
+  }
+  if (d.op === "add") return cur === void 0 ? { value: d.value } : "same";
+  return cur !== void 0 && valuesEqual(cur, d.value) ? { value: void 0 } : "same";
+}
+
+// src/core/kernel/address.ts
+var ADDRESS_USES = ["always", "usually", "sometimes"];
+var ADDRESS_CHANGES = [...ADDRESS_USES, "dropped"];
+var MAX_FORMS = 8;
+var key = (term) => normalizeName(term);
+function cleanAddress(list, uses) {
+  const out = [];
+  for (const f of Array.isArray(list) ? list : []) {
+    if (!f || typeof f !== "object") continue;
+    const use = String(f.use || "").trim();
+    if (!uses.includes(use)) continue;
+    const when = String(f.when || "").trim().slice(0, 160);
+    for (const piece of String(f.term || "").split(/[、，,／/]|(?<=[」』”"'’）)])\s*或\s*(?=[「『“"'‘（(])/)) {
+      const term = piece.trim().replace(/^[「『“"'‘（(]+|[」』”"'’）)]+$/g, "").trim().slice(0, 40);
+      if (!term) continue;
+      const i = out.findIndex((x) => key(x.term) === key(term));
+      if (i >= 0) out.splice(i, 1);
+      out.push({ term, use, ...when ? { when } : {} });
+    }
+  }
+  return out.slice(-MAX_FORMS);
+}
+
+// src/core/generated/kernel-validators.js
+var schema312 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "type": ["string", "integer", "null"] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } }, "settled": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "event": { "type": ["string", "null"] }, "quote": { "type": "string" } } } }, "mentions": { "type": "array", "items": { "type": "object", "required": ["entity", "words"], "properties": { "entity": { "type": "string" }, "words": { "type": "string" } } } }, "knows": { "type": "array", "items": { "type": "object", "required": ["knower", "subject"], "properties": { "knower": { "type": "string" }, "subject": { "type": "string" }, "about": { "type": "string" }, "events": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" } } } } } };
+function validate202(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  ;
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate202.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (data && typeof data == "object" && !Array.isArray(data)) {
+    if (data.events === void 0) {
+      const err0 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "events" }, message: "must have required property 'events'" };
+      if (vErrors === null) {
+        vErrors = [err0];
+      } else {
+        vErrors.push(err0);
+      }
+      errors++;
+    }
+    if (data.now !== void 0) {
+      let data0 = data.now;
+      if (!(typeof data0 == "number" && (!(data0 % 1) && !isNaN(data0))) && data0 !== null) {
+        const err1 = { instancePath: instancePath + "/now", schemaPath: "#/properties/now/type", keyword: "type", params: { type: schema312.properties.now.type }, message: "must be integer,null" };
+        if (vErrors === null) {
+          vErrors = [err1];
+        } else {
+          vErrors.push(err1);
+        }
+        errors++;
+      }
+    }
+    if (data.new_entities !== void 0) {
+      let data1 = data.new_entities;
+      if (Array.isArray(data1)) {
+        const len0 = data1.length;
+        for (let i0 = 0; i0 < len0; i0++) {
+          let data2 = data1[i0];
+          if (data2 && typeof data2 == "object" && !Array.isArray(data2)) {
+            if (data2.ref === void 0) {
+              const err2 = { instancePath: instancePath + "/new_entities/" + i0, schemaPath: "#/properties/new_entities/items/required", keyword: "required", params: { missingProperty: "ref" }, message: "must have required property 'ref'" };
+              if (vErrors === null) {
+                vErrors = [err2];
+              } else {
+                vErrors.push(err2);
+              }
+              errors++;
+            }
+            if (data2.name === void 0) {
+              const err3 = { instancePath: instancePath + "/new_entities/" + i0, schemaPath: "#/properties/new_entities/items/required", keyword: "required", params: { missingProperty: "name" }, message: "must have required property 'name'" };
+              if (vErrors === null) {
+                vErrors = [err3];
+              } else {
+                vErrors.push(err3);
+              }
+              errors++;
+            }
+            if (data2.ref !== void 0) {
+              if (typeof data2.ref !== "string") {
+                const err4 = { instancePath: instancePath + "/new_entities/" + i0 + "/ref", schemaPath: "#/properties/new_entities/items/properties/ref/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err4];
+                } else {
+                  vErrors.push(err4);
+                }
+                errors++;
+              }
+            }
+            if (data2.name !== void 0) {
+              if (typeof data2.name !== "string") {
+                const err5 = { instancePath: instancePath + "/new_entities/" + i0 + "/name", schemaPath: "#/properties/new_entities/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err5];
+                } else {
+                  vErrors.push(err5);
+                }
+                errors++;
+              }
+            }
+            if (data2.kind !== void 0) {
+              if (typeof data2.kind !== "string") {
+                const err6 = { instancePath: instancePath + "/new_entities/" + i0 + "/kind", schemaPath: "#/properties/new_entities/items/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err6];
+                } else {
+                  vErrors.push(err6);
+                }
+                errors++;
+              }
+            }
+            if (data2.description !== void 0) {
+              if (typeof data2.description !== "string") {
+                const err7 = { instancePath: instancePath + "/new_entities/" + i0 + "/description", schemaPath: "#/properties/new_entities/items/properties/description/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err7];
+                } else {
+                  vErrors.push(err7);
+                }
+                errors++;
+              }
+            }
+            if (data2.quote !== void 0) {
+              if (typeof data2.quote !== "string") {
+                const err8 = { instancePath: instancePath + "/new_entities/" + i0 + "/quote", schemaPath: "#/properties/new_entities/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err8];
+                } else {
+                  vErrors.push(err8);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err9 = { instancePath: instancePath + "/new_entities/" + i0, schemaPath: "#/properties/new_entities/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err9];
+            } else {
+              vErrors.push(err9);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err10 = { instancePath: instancePath + "/new_entities", schemaPath: "#/properties/new_entities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err10];
+        } else {
+          vErrors.push(err10);
+        }
+        errors++;
+      }
+    }
+    if (data.events !== void 0) {
+      let data8 = data.events;
+      if (Array.isArray(data8)) {
+        const len1 = data8.length;
+        for (let i1 = 0; i1 < len1; i1++) {
+          let data9 = data8[i1];
+          if (data9 && typeof data9 == "object" && !Array.isArray(data9)) {
+            if (data9.title === void 0) {
+              const err11 = { instancePath: instancePath + "/events/" + i1, schemaPath: "#/properties/events/items/required", keyword: "required", params: { missingProperty: "title" }, message: "must have required property 'title'" };
+              if (vErrors === null) {
+                vErrors = [err11];
+              } else {
+                vErrors.push(err11);
+              }
+              errors++;
+            }
+            if (data9.ref !== void 0) {
+              if (typeof data9.ref !== "string") {
+                const err12 = { instancePath: instancePath + "/events/" + i1 + "/ref", schemaPath: "#/properties/events/items/properties/ref/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err12];
+                } else {
+                  vErrors.push(err12);
+                }
+                errors++;
+              }
+            }
+            if (data9.title !== void 0) {
+              if (typeof data9.title !== "string") {
+                const err13 = { instancePath: instancePath + "/events/" + i1 + "/title", schemaPath: "#/properties/events/items/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err13];
+                } else {
+                  vErrors.push(err13);
+                }
+                errors++;
+              }
+            }
+            if (data9.account !== void 0) {
+              if (typeof data9.account !== "string") {
+                const err14 = { instancePath: instancePath + "/events/" + i1 + "/account", schemaPath: "#/properties/events/items/properties/account/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err14];
+                } else {
+                  vErrors.push(err14);
+                }
+                errors++;
+              }
+            }
+            if (data9.actors !== void 0) {
+              let data13 = data9.actors;
+              if (Array.isArray(data13)) {
+                const len2 = data13.length;
+                for (let i2 = 0; i2 < len2; i2++) {
+                  if (typeof data13[i2] !== "string") {
+                    const err15 = { instancePath: instancePath + "/events/" + i1 + "/actors/" + i2, schemaPath: "#/properties/events/items/properties/actors/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err15];
+                    } else {
+                      vErrors.push(err15);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err16 = { instancePath: instancePath + "/events/" + i1 + "/actors", schemaPath: "#/properties/events/items/properties/actors/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err16];
+                } else {
+                  vErrors.push(err16);
+                }
+                errors++;
+              }
+            }
+            if (data9.affected !== void 0) {
+              let data15 = data9.affected;
+              if (Array.isArray(data15)) {
+                const len3 = data15.length;
+                for (let i3 = 0; i3 < len3; i3++) {
+                  if (typeof data15[i3] !== "string") {
+                    const err17 = { instancePath: instancePath + "/events/" + i1 + "/affected/" + i3, schemaPath: "#/properties/events/items/properties/affected/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err17];
+                    } else {
+                      vErrors.push(err17);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err18 = { instancePath: instancePath + "/events/" + i1 + "/affected", schemaPath: "#/properties/events/items/properties/affected/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err18];
+                } else {
+                  vErrors.push(err18);
+                }
+                errors++;
+              }
+            }
+            if (data9.places !== void 0) {
+              let data17 = data9.places;
+              if (Array.isArray(data17)) {
+                const len4 = data17.length;
+                for (let i4 = 0; i4 < len4; i4++) {
+                  if (typeof data17[i4] !== "string") {
+                    const err19 = { instancePath: instancePath + "/events/" + i1 + "/places/" + i4, schemaPath: "#/properties/events/items/properties/places/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err19];
+                    } else {
+                      vErrors.push(err19);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err20 = { instancePath: instancePath + "/events/" + i1 + "/places", schemaPath: "#/properties/events/items/properties/places/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err20];
+                } else {
+                  vErrors.push(err20);
+                }
+                errors++;
+              }
+            }
+            if (data9.caused_by !== void 0) {
+              let data19 = data9.caused_by;
+              if (Array.isArray(data19)) {
+                const len5 = data19.length;
+                for (let i5 = 0; i5 < len5; i5++) {
+                  if (typeof data19[i5] !== "string") {
+                    const err21 = { instancePath: instancePath + "/events/" + i1 + "/caused_by/" + i5, schemaPath: "#/properties/events/items/properties/caused_by/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err21];
+                    } else {
+                      vErrors.push(err21);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err22 = { instancePath: instancePath + "/events/" + i1 + "/caused_by", schemaPath: "#/properties/events/items/properties/caused_by/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err22];
+                } else {
+                  vErrors.push(err22);
+                }
+                errors++;
+              }
+            }
+            if (data9.quote !== void 0) {
+              if (typeof data9.quote !== "string") {
+                const err23 = { instancePath: instancePath + "/events/" + i1 + "/quote", schemaPath: "#/properties/events/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err23];
+                } else {
+                  vErrors.push(err23);
+                }
+                errors++;
+              }
+            }
+            if (data9.known_to !== void 0) {
+              let data22 = data9.known_to;
+              if (!Array.isArray(data22) && data22 !== null) {
+                const err24 = { instancePath: instancePath + "/events/" + i1 + "/known_to", schemaPath: "#/properties/events/items/properties/known_to/type", keyword: "type", params: { type: schema312.properties.events.items.properties.known_to.type }, message: "must be array,null" };
+                if (vErrors === null) {
+                  vErrors = [err24];
+                } else {
+                  vErrors.push(err24);
+                }
+                errors++;
+              }
+              if (Array.isArray(data22)) {
+                const len6 = data22.length;
+                for (let i6 = 0; i6 < len6; i6++) {
+                  if (typeof data22[i6] !== "string") {
+                    const err25 = { instancePath: instancePath + "/events/" + i1 + "/known_to/" + i6, schemaPath: "#/properties/events/items/properties/known_to/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err25];
+                    } else {
+                      vErrors.push(err25);
+                    }
+                    errors++;
+                  }
+                }
+              }
+            }
+            if (data9.changes !== void 0) {
+              let data24 = data9.changes;
+              if (Array.isArray(data24)) {
+                const len7 = data24.length;
+                for (let i7 = 0; i7 < len7; i7++) {
+                  let data25 = data24[i7];
+                  if (data25 && typeof data25 == "object" && !Array.isArray(data25)) {
+                    if (data25.entity === void 0) {
+                      const err26 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
+                      if (vErrors === null) {
+                        vErrors = [err26];
+                      } else {
+                        vErrors.push(err26);
+                      }
+                      errors++;
+                    }
+                    if (data25.predicate === void 0) {
+                      const err27 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/required", keyword: "required", params: { missingProperty: "predicate" }, message: "must have required property 'predicate'" };
+                      if (vErrors === null) {
+                        vErrors = [err27];
+                      } else {
+                        vErrors.push(err27);
+                      }
+                      errors++;
+                    }
+                    if (data25.entity !== void 0) {
+                      if (typeof data25.entity !== "string") {
+                        const err28 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/entity", schemaPath: "#/properties/events/items/properties/changes/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err28];
+                        } else {
+                          vErrors.push(err28);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data25.predicate !== void 0) {
+                      if (typeof data25.predicate !== "string") {
+                        const err29 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/predicate", schemaPath: "#/properties/events/items/properties/changes/items/properties/predicate/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err29];
+                        } else {
+                          vErrors.push(err29);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data25.op !== void 0) {
+                      let data28 = data25.op;
+                      if (!(data28 === "set" || data28 === "clear" || data28 === "add" || data28 === "drop")) {
+                        const err30 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/op", schemaPath: "#/properties/events/items/properties/changes/items/properties/op/enum", keyword: "enum", params: { allowedValues: schema312.properties.events.items.properties.changes.items.properties.op.enum }, message: "must be equal to one of the allowed values" };
+                        if (vErrors === null) {
+                          vErrors = [err30];
+                        } else {
+                          vErrors.push(err30);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data25.lasts !== void 0) {
+                      let data29 = data25.lasts;
+                      if (typeof data29 !== "string" && !(typeof data29 == "number" && (!(data29 % 1) && !isNaN(data29))) && data29 !== null) {
+                        const err31 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/type", keyword: "type", params: { type: schema312.properties.events.items.properties.changes.items.properties.lasts.type }, message: "must be string,integer,null" };
+                        if (vErrors === null) {
+                          vErrors = [err31];
+                        } else {
+                          vErrors.push(err31);
+                        }
+                        errors++;
+                      }
+                    }
+                  } else {
+                    const err32 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    if (vErrors === null) {
+                      vErrors = [err32];
+                    } else {
+                      vErrors.push(err32);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err33 = { instancePath: instancePath + "/events/" + i1 + "/changes", schemaPath: "#/properties/events/items/properties/changes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err33];
+                } else {
+                  vErrors.push(err33);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err34 = { instancePath: instancePath + "/events/" + i1, schemaPath: "#/properties/events/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err34];
+            } else {
+              vErrors.push(err34);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err35 = { instancePath: instancePath + "/events", schemaPath: "#/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err35];
+        } else {
+          vErrors.push(err35);
+        }
+        errors++;
+      }
+    }
+    if (data.names !== void 0) {
+      let data30 = data.names;
+      if (Array.isArray(data30)) {
+        const len8 = data30.length;
+        for (let i8 = 0; i8 < len8; i8++) {
+          let data31 = data30[i8];
+          if (data31 && typeof data31 == "object" && !Array.isArray(data31)) {
+            if (data31.words === void 0) {
+              const err36 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/required", keyword: "required", params: { missingProperty: "words" }, message: "must have required property 'words'" };
+              if (vErrors === null) {
+                vErrors = [err36];
+              } else {
+                vErrors.push(err36);
+              }
+              errors++;
+            }
+            if (data31.entity === void 0) {
+              const err37 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
+              if (vErrors === null) {
+                vErrors = [err37];
+              } else {
+                vErrors.push(err37);
+              }
+              errors++;
+            }
+            if (data31.words !== void 0) {
+              if (typeof data31.words !== "string") {
+                const err38 = { instancePath: instancePath + "/names/" + i8 + "/words", schemaPath: "#/properties/names/items/properties/words/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err38];
+                } else {
+                  vErrors.push(err38);
+                }
+                errors++;
+              }
+            }
+            if (data31.entity !== void 0) {
+              if (typeof data31.entity !== "string") {
+                const err39 = { instancePath: instancePath + "/names/" + i8 + "/entity", schemaPath: "#/properties/names/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err39];
+                } else {
+                  vErrors.push(err39);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err40 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err40];
+            } else {
+              vErrors.push(err40);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err41 = { instancePath: instancePath + "/names", schemaPath: "#/properties/names/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err41];
+        } else {
+          vErrors.push(err41);
+        }
+        errors++;
+      }
+    }
+    if (data.grudges !== void 0) {
+      let data34 = data.grudges;
+      if (Array.isArray(data34)) {
+        const len9 = data34.length;
+        for (let i9 = 0; i9 < len9; i9++) {
+          let data35 = data34[i9];
+          if (data35 && typeof data35 == "object" && !Array.isArray(data35)) {
+            if (data35.holder === void 0) {
+              const err42 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/required", keyword: "required", params: { missingProperty: "holder" }, message: "must have required property 'holder'" };
+              if (vErrors === null) {
+                vErrors = [err42];
+              } else {
+                vErrors.push(err42);
+              }
+              errors++;
+            }
+            if (data35.target === void 0) {
+              const err43 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/required", keyword: "required", params: { missingProperty: "target" }, message: "must have required property 'target'" };
+              if (vErrors === null) {
+                vErrors = [err43];
+              } else {
+                vErrors.push(err43);
+              }
+              errors++;
+            }
+            if (data35.holder !== void 0) {
+              if (typeof data35.holder !== "string") {
+                const err44 = { instancePath: instancePath + "/grudges/" + i9 + "/holder", schemaPath: "#/properties/grudges/items/properties/holder/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err44];
+                } else {
+                  vErrors.push(err44);
+                }
+                errors++;
+              }
+            }
+            if (data35.target !== void 0) {
+              if (typeof data35.target !== "string") {
+                const err45 = { instancePath: instancePath + "/grudges/" + i9 + "/target", schemaPath: "#/properties/grudges/items/properties/target/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err45];
+                } else {
+                  vErrors.push(err45);
+                }
+                errors++;
+              }
+            }
+            if (data35.why !== void 0) {
+              if (typeof data35.why !== "string") {
+                const err46 = { instancePath: instancePath + "/grudges/" + i9 + "/why", schemaPath: "#/properties/grudges/items/properties/why/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err46];
+                } else {
+                  vErrors.push(err46);
+                }
+                errors++;
+              }
+            }
+            if (data35.comes_in !== void 0) {
+              let data39 = data35.comes_in;
+              if (!(typeof data39 == "number" && (!(data39 % 1) && !isNaN(data39))) && data39 !== null) {
+                const err47 = { instancePath: instancePath + "/grudges/" + i9 + "/comes_in", schemaPath: "#/properties/grudges/items/properties/comes_in/type", keyword: "type", params: { type: schema312.properties.grudges.items.properties.comes_in.type }, message: "must be integer,null" };
+                if (vErrors === null) {
+                  vErrors = [err47];
+                } else {
+                  vErrors.push(err47);
+                }
+                errors++;
+              }
+            }
+            if (data35.over !== void 0) {
+              if (typeof data35.over !== "boolean") {
+                const err48 = { instancePath: instancePath + "/grudges/" + i9 + "/over", schemaPath: "#/properties/grudges/items/properties/over/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                if (vErrors === null) {
+                  vErrors = [err48];
+                } else {
+                  vErrors.push(err48);
+                }
+                errors++;
+              }
+            }
+            if (data35.quote !== void 0) {
+              if (typeof data35.quote !== "string") {
+                const err49 = { instancePath: instancePath + "/grudges/" + i9 + "/quote", schemaPath: "#/properties/grudges/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err49];
+                } else {
+                  vErrors.push(err49);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err50 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err50];
+            } else {
+              vErrors.push(err50);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err51 = { instancePath: instancePath + "/grudges", schemaPath: "#/properties/grudges/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err51];
+        } else {
+          vErrors.push(err51);
+        }
+        errors++;
+      }
+    }
+    if (data.learned !== void 0) {
+      let data42 = data.learned;
+      if (Array.isArray(data42)) {
+        const len10 = data42.length;
+        for (let i10 = 0; i10 < len10; i10++) {
+          let data43 = data42[i10];
+          if (data43 && typeof data43 == "object" && !Array.isArray(data43)) {
+            if (data43.who === void 0) {
+              const err52 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/required", keyword: "required", params: { missingProperty: "who" }, message: "must have required property 'who'" };
+              if (vErrors === null) {
+                vErrors = [err52];
+              } else {
+                vErrors.push(err52);
+              }
+              errors++;
+            }
+            if (data43.event === void 0) {
+              const err53 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/required", keyword: "required", params: { missingProperty: "event" }, message: "must have required property 'event'" };
+              if (vErrors === null) {
+                vErrors = [err53];
+              } else {
+                vErrors.push(err53);
+              }
+              errors++;
+            }
+            if (data43.who !== void 0) {
+              let data44 = data43.who;
+              if (Array.isArray(data44)) {
+                const len11 = data44.length;
+                for (let i11 = 0; i11 < len11; i11++) {
+                  if (typeof data44[i11] !== "string") {
+                    const err54 = { instancePath: instancePath + "/learned/" + i10 + "/who/" + i11, schemaPath: "#/properties/learned/items/properties/who/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err54];
+                    } else {
+                      vErrors.push(err54);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err55 = { instancePath: instancePath + "/learned/" + i10 + "/who", schemaPath: "#/properties/learned/items/properties/who/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err55];
+                } else {
+                  vErrors.push(err55);
+                }
+                errors++;
+              }
+            }
+            if (data43.event !== void 0) {
+              if (typeof data43.event !== "string") {
+                const err56 = { instancePath: instancePath + "/learned/" + i10 + "/event", schemaPath: "#/properties/learned/items/properties/event/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err56];
+                } else {
+                  vErrors.push(err56);
+                }
+                errors++;
+              }
+            }
+            if (data43.quote !== void 0) {
+              if (typeof data43.quote !== "string") {
+                const err57 = { instancePath: instancePath + "/learned/" + i10 + "/quote", schemaPath: "#/properties/learned/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err57];
+                } else {
+                  vErrors.push(err57);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err58 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err58];
+            } else {
+              vErrors.push(err58);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err59 = { instancePath: instancePath + "/learned", schemaPath: "#/properties/learned/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err59];
+        } else {
+          vErrors.push(err59);
+        }
+        errors++;
+      }
+    }
+    if (data.claims !== void 0) {
+      let data48 = data.claims;
+      if (Array.isArray(data48)) {
+        const len12 = data48.length;
+        for (let i12 = 0; i12 < len12; i12++) {
+          let data49 = data48[i12];
+          if (data49 && typeof data49 == "object" && !Array.isArray(data49)) {
+            if (data49.entity === void 0) {
+              const err60 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
+              if (vErrors === null) {
+                vErrors = [err60];
+              } else {
+                vErrors.push(err60);
+              }
+              errors++;
+            }
+            if (data49.predicate === void 0) {
+              const err61 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/required", keyword: "required", params: { missingProperty: "predicate" }, message: "must have required property 'predicate'" };
+              if (vErrors === null) {
+                vErrors = [err61];
+              } else {
+                vErrors.push(err61);
+              }
+              errors++;
+            }
+            if (data49.entity !== void 0) {
+              if (typeof data49.entity !== "string") {
+                const err62 = { instancePath: instancePath + "/claims/" + i12 + "/entity", schemaPath: "#/properties/claims/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err62];
+                } else {
+                  vErrors.push(err62);
+                }
+                errors++;
+              }
+            }
+            if (data49.predicate !== void 0) {
+              if (typeof data49.predicate !== "string") {
+                const err63 = { instancePath: instancePath + "/claims/" + i12 + "/predicate", schemaPath: "#/properties/claims/items/properties/predicate/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err63];
+                } else {
+                  vErrors.push(err63);
+                }
+                errors++;
+              }
+            }
+            if (data49.quote !== void 0) {
+              if (typeof data49.quote !== "string") {
+                const err64 = { instancePath: instancePath + "/claims/" + i12 + "/quote", schemaPath: "#/properties/claims/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err64];
+                } else {
+                  vErrors.push(err64);
+                }
+                errors++;
+              }
+            }
+            if (data49.conflicts !== void 0) {
+              if (typeof data49.conflicts !== "boolean") {
+                const err65 = { instancePath: instancePath + "/claims/" + i12 + "/conflicts", schemaPath: "#/properties/claims/items/properties/conflicts/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                if (vErrors === null) {
+                  vErrors = [err65];
+                } else {
+                  vErrors.push(err65);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err66 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err66];
+            } else {
+              vErrors.push(err66);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err67 = { instancePath: instancePath + "/claims", schemaPath: "#/properties/claims/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err67];
+        } else {
+          vErrors.push(err67);
+        }
+        errors++;
+      }
+    }
+    if (data.settled !== void 0) {
+      let data54 = data.settled;
+      if (Array.isArray(data54)) {
+        const len13 = data54.length;
+        for (let i13 = 0; i13 < len13; i13++) {
+          let data55 = data54[i13];
+          if (data55 && typeof data55 == "object" && !Array.isArray(data55)) {
+            if (data55.id === void 0) {
+              const err68 = { instancePath: instancePath + "/settled/" + i13, schemaPath: "#/properties/settled/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              if (vErrors === null) {
+                vErrors = [err68];
+              } else {
+                vErrors.push(err68);
+              }
+              errors++;
+            }
+            if (data55.id !== void 0) {
+              if (typeof data55.id !== "string") {
+                const err69 = { instancePath: instancePath + "/settled/" + i13 + "/id", schemaPath: "#/properties/settled/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err69];
+                } else {
+                  vErrors.push(err69);
+                }
+                errors++;
+              }
+            }
+            if (data55.event !== void 0) {
+              let data57 = data55.event;
+              if (typeof data57 !== "string" && data57 !== null) {
+                const err70 = { instancePath: instancePath + "/settled/" + i13 + "/event", schemaPath: "#/properties/settled/items/properties/event/type", keyword: "type", params: { type: schema312.properties.settled.items.properties.event.type }, message: "must be string,null" };
+                if (vErrors === null) {
+                  vErrors = [err70];
+                } else {
+                  vErrors.push(err70);
+                }
+                errors++;
+              }
+            }
+            if (data55.quote !== void 0) {
+              if (typeof data55.quote !== "string") {
+                const err71 = { instancePath: instancePath + "/settled/" + i13 + "/quote", schemaPath: "#/properties/settled/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err71];
+                } else {
+                  vErrors.push(err71);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err72 = { instancePath: instancePath + "/settled/" + i13, schemaPath: "#/properties/settled/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err72];
+            } else {
+              vErrors.push(err72);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err73 = { instancePath: instancePath + "/settled", schemaPath: "#/properties/settled/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err73];
+        } else {
+          vErrors.push(err73);
+        }
+        errors++;
+      }
+    }
+    if (data.mentions !== void 0) {
+      let data59 = data.mentions;
+      if (Array.isArray(data59)) {
+        const len14 = data59.length;
+        for (let i14 = 0; i14 < len14; i14++) {
+          let data60 = data59[i14];
+          if (data60 && typeof data60 == "object" && !Array.isArray(data60)) {
+            if (data60.entity === void 0) {
+              const err74 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
+              if (vErrors === null) {
+                vErrors = [err74];
+              } else {
+                vErrors.push(err74);
+              }
+              errors++;
+            }
+            if (data60.words === void 0) {
+              const err75 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "words" }, message: "must have required property 'words'" };
+              if (vErrors === null) {
+                vErrors = [err75];
+              } else {
+                vErrors.push(err75);
+              }
+              errors++;
+            }
+            if (data60.entity !== void 0) {
+              if (typeof data60.entity !== "string") {
+                const err76 = { instancePath: instancePath + "/mentions/" + i14 + "/entity", schemaPath: "#/properties/mentions/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err76];
+                } else {
+                  vErrors.push(err76);
+                }
+                errors++;
+              }
+            }
+            if (data60.words !== void 0) {
+              if (typeof data60.words !== "string") {
+                const err77 = { instancePath: instancePath + "/mentions/" + i14 + "/words", schemaPath: "#/properties/mentions/items/properties/words/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err77];
+                } else {
+                  vErrors.push(err77);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err78 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err78];
+            } else {
+              vErrors.push(err78);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err79 = { instancePath: instancePath + "/mentions", schemaPath: "#/properties/mentions/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err79];
+        } else {
+          vErrors.push(err79);
+        }
+        errors++;
+      }
+    }
+    if (data.knows !== void 0) {
+      let data63 = data.knows;
+      if (Array.isArray(data63)) {
+        const len15 = data63.length;
+        for (let i15 = 0; i15 < len15; i15++) {
+          let data64 = data63[i15];
+          if (data64 && typeof data64 == "object" && !Array.isArray(data64)) {
+            if (data64.knower === void 0) {
+              const err80 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "knower" }, message: "must have required property 'knower'" };
+              if (vErrors === null) {
+                vErrors = [err80];
+              } else {
+                vErrors.push(err80);
+              }
+              errors++;
+            }
+            if (data64.subject === void 0) {
+              const err81 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "subject" }, message: "must have required property 'subject'" };
+              if (vErrors === null) {
+                vErrors = [err81];
+              } else {
+                vErrors.push(err81);
+              }
+              errors++;
+            }
+            if (data64.knower !== void 0) {
+              if (typeof data64.knower !== "string") {
+                const err82 = { instancePath: instancePath + "/knows/" + i15 + "/knower", schemaPath: "#/properties/knows/items/properties/knower/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err82];
+                } else {
+                  vErrors.push(err82);
+                }
+                errors++;
+              }
+            }
+            if (data64.subject !== void 0) {
+              if (typeof data64.subject !== "string") {
+                const err83 = { instancePath: instancePath + "/knows/" + i15 + "/subject", schemaPath: "#/properties/knows/items/properties/subject/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err83];
+                } else {
+                  vErrors.push(err83);
+                }
+                errors++;
+              }
+            }
+            if (data64.about !== void 0) {
+              if (typeof data64.about !== "string") {
+                const err84 = { instancePath: instancePath + "/knows/" + i15 + "/about", schemaPath: "#/properties/knows/items/properties/about/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err84];
+                } else {
+                  vErrors.push(err84);
+                }
+                errors++;
+              }
+            }
+            if (data64.events !== void 0) {
+              let data68 = data64.events;
+              if (Array.isArray(data68)) {
+                const len16 = data68.length;
+                for (let i16 = 0; i16 < len16; i16++) {
+                  if (typeof data68[i16] !== "string") {
+                    const err85 = { instancePath: instancePath + "/knows/" + i15 + "/events/" + i16, schemaPath: "#/properties/knows/items/properties/events/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err85];
+                    } else {
+                      vErrors.push(err85);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err86 = { instancePath: instancePath + "/knows/" + i15 + "/events", schemaPath: "#/properties/knows/items/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err86];
+                } else {
+                  vErrors.push(err86);
+                }
+                errors++;
+              }
+            }
+            if (data64.quote !== void 0) {
+              if (typeof data64.quote !== "string") {
+                const err87 = { instancePath: instancePath + "/knows/" + i15 + "/quote", schemaPath: "#/properties/knows/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err87];
+                } else {
+                  vErrors.push(err87);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err88 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err88];
+            } else {
+              vErrors.push(err88);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err89 = { instancePath: instancePath + "/knows", schemaPath: "#/properties/knows/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err89];
+        } else {
+          vErrors.push(err89);
+        }
+        errors++;
+      }
+    }
+  } else {
+    const err90 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    if (vErrors === null) {
+      vErrors = [err90];
+    } else {
+      vErrors.push(err90);
+    }
+    errors++;
+  }
+  validate202.errors = vErrors;
+  return errors === 0;
+}
+validate202.evaluated = { "props": { "now": true, "new_entities": true, "events": true, "names": true, "grudges": true, "learned": true, "claims": true, "settled": true, "mentions": true, "knows": true }, "dynamicProps": false, "dynamicItems": false };
+var schema32 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:foresee", "title": "foresee (kernel reasoning): what will come of events", "type": "object", "required": ["consequences"], "properties": { "consequences": { "type": "array", "items": { "type": "object", "required": ["what"], "properties": { "what": { "type": "string" }, "because": { "type": "array", "items": { "type": "string" } }, "by": { "type": "array", "items": { "type": "string" } }, "to": { "type": "array", "items": { "type": "string" } }, "comes_in": { "type": ["number", "null"] }, "lapses_in": { "type": ["number", "null"] }, "hostile": { "type": "boolean" }, "informs": { "type": "array", "items": { "type": "string" } } } } }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" } } } } } };
+function validate212(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  ;
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate212.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (data && typeof data == "object" && !Array.isArray(data)) {
+    if (data.consequences === void 0) {
+      const err0 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "consequences" }, message: "must have required property 'consequences'" };
+      if (vErrors === null) {
+        vErrors = [err0];
+      } else {
+        vErrors.push(err0);
+      }
+      errors++;
+    }
+    if (data.consequences !== void 0) {
+      let data0 = data.consequences;
+      if (Array.isArray(data0)) {
+        const len0 = data0.length;
+        for (let i0 = 0; i0 < len0; i0++) {
+          let data1 = data0[i0];
+          if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
+            if (data1.what === void 0) {
+              const err1 = { instancePath: instancePath + "/consequences/" + i0, schemaPath: "#/properties/consequences/items/required", keyword: "required", params: { missingProperty: "what" }, message: "must have required property 'what'" };
+              if (vErrors === null) {
+                vErrors = [err1];
+              } else {
+                vErrors.push(err1);
+              }
+              errors++;
+            }
+            if (data1.what !== void 0) {
+              if (typeof data1.what !== "string") {
+                const err2 = { instancePath: instancePath + "/consequences/" + i0 + "/what", schemaPath: "#/properties/consequences/items/properties/what/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err2];
+                } else {
+                  vErrors.push(err2);
+                }
+                errors++;
+              }
+            }
+            if (data1.because !== void 0) {
+              let data3 = data1.because;
+              if (Array.isArray(data3)) {
+                const len1 = data3.length;
+                for (let i1 = 0; i1 < len1; i1++) {
+                  if (typeof data3[i1] !== "string") {
+                    const err3 = { instancePath: instancePath + "/consequences/" + i0 + "/because/" + i1, schemaPath: "#/properties/consequences/items/properties/because/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err3];
+                    } else {
+                      vErrors.push(err3);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err4 = { instancePath: instancePath + "/consequences/" + i0 + "/because", schemaPath: "#/properties/consequences/items/properties/because/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err4];
+                } else {
+                  vErrors.push(err4);
+                }
+                errors++;
+              }
+            }
+            if (data1.by !== void 0) {
+              let data5 = data1.by;
+              if (Array.isArray(data5)) {
+                const len2 = data5.length;
+                for (let i2 = 0; i2 < len2; i2++) {
+                  if (typeof data5[i2] !== "string") {
+                    const err5 = { instancePath: instancePath + "/consequences/" + i0 + "/by/" + i2, schemaPath: "#/properties/consequences/items/properties/by/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err5];
+                    } else {
+                      vErrors.push(err5);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err6 = { instancePath: instancePath + "/consequences/" + i0 + "/by", schemaPath: "#/properties/consequences/items/properties/by/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err6];
+                } else {
+                  vErrors.push(err6);
+                }
+                errors++;
+              }
+            }
+            if (data1.to !== void 0) {
+              let data7 = data1.to;
+              if (Array.isArray(data7)) {
+                const len3 = data7.length;
+                for (let i3 = 0; i3 < len3; i3++) {
+                  if (typeof data7[i3] !== "string") {
+                    const err7 = { instancePath: instancePath + "/consequences/" + i0 + "/to/" + i3, schemaPath: "#/properties/consequences/items/properties/to/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err7];
+                    } else {
+                      vErrors.push(err7);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err8 = { instancePath: instancePath + "/consequences/" + i0 + "/to", schemaPath: "#/properties/consequences/items/properties/to/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err8];
+                } else {
+                  vErrors.push(err8);
+                }
+                errors++;
+              }
+            }
+            if (data1.comes_in !== void 0) {
+              let data9 = data1.comes_in;
+              if (!(typeof data9 == "number") && data9 !== null) {
+                const err9 = { instancePath: instancePath + "/consequences/" + i0 + "/comes_in", schemaPath: "#/properties/consequences/items/properties/comes_in/type", keyword: "type", params: { type: schema32.properties.consequences.items.properties.comes_in.type }, message: "must be number,null" };
+                if (vErrors === null) {
+                  vErrors = [err9];
+                } else {
+                  vErrors.push(err9);
+                }
+                errors++;
+              }
+            }
+            if (data1.lapses_in !== void 0) {
+              let data10 = data1.lapses_in;
+              if (!(typeof data10 == "number") && data10 !== null) {
+                const err10 = { instancePath: instancePath + "/consequences/" + i0 + "/lapses_in", schemaPath: "#/properties/consequences/items/properties/lapses_in/type", keyword: "type", params: { type: schema32.properties.consequences.items.properties.lapses_in.type }, message: "must be number,null" };
+                if (vErrors === null) {
+                  vErrors = [err10];
+                } else {
+                  vErrors.push(err10);
+                }
+                errors++;
+              }
+            }
+            if (data1.hostile !== void 0) {
+              if (typeof data1.hostile !== "boolean") {
+                const err11 = { instancePath: instancePath + "/consequences/" + i0 + "/hostile", schemaPath: "#/properties/consequences/items/properties/hostile/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                if (vErrors === null) {
+                  vErrors = [err11];
+                } else {
+                  vErrors.push(err11);
+                }
+                errors++;
+              }
+            }
+            if (data1.informs !== void 0) {
+              let data12 = data1.informs;
+              if (Array.isArray(data12)) {
+                const len4 = data12.length;
+                for (let i4 = 0; i4 < len4; i4++) {
+                  if (typeof data12[i4] !== "string") {
+                    const err12 = { instancePath: instancePath + "/consequences/" + i0 + "/informs/" + i4, schemaPath: "#/properties/consequences/items/properties/informs/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err12];
+                    } else {
+                      vErrors.push(err12);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err13 = { instancePath: instancePath + "/consequences/" + i0 + "/informs", schemaPath: "#/properties/consequences/items/properties/informs/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err13];
+                } else {
+                  vErrors.push(err13);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err14 = { instancePath: instancePath + "/consequences/" + i0, schemaPath: "#/properties/consequences/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err14];
+            } else {
+              vErrors.push(err14);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err15 = { instancePath: instancePath + "/consequences", schemaPath: "#/properties/consequences/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err15];
+        } else {
+          vErrors.push(err15);
+        }
+        errors++;
+      }
+    }
+    if (data.new_entities !== void 0) {
+      let data14 = data.new_entities;
+      if (Array.isArray(data14)) {
+        const len5 = data14.length;
+        for (let i5 = 0; i5 < len5; i5++) {
+          let data15 = data14[i5];
+          if (data15 && typeof data15 == "object" && !Array.isArray(data15)) {
+            if (data15.ref === void 0) {
+              const err16 = { instancePath: instancePath + "/new_entities/" + i5, schemaPath: "#/properties/new_entities/items/required", keyword: "required", params: { missingProperty: "ref" }, message: "must have required property 'ref'" };
+              if (vErrors === null) {
+                vErrors = [err16];
+              } else {
+                vErrors.push(err16);
+              }
+              errors++;
+            }
+            if (data15.name === void 0) {
+              const err17 = { instancePath: instancePath + "/new_entities/" + i5, schemaPath: "#/properties/new_entities/items/required", keyword: "required", params: { missingProperty: "name" }, message: "must have required property 'name'" };
+              if (vErrors === null) {
+                vErrors = [err17];
+              } else {
+                vErrors.push(err17);
+              }
+              errors++;
+            }
+            if (data15.ref !== void 0) {
+              if (typeof data15.ref !== "string") {
+                const err18 = { instancePath: instancePath + "/new_entities/" + i5 + "/ref", schemaPath: "#/properties/new_entities/items/properties/ref/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err18];
+                } else {
+                  vErrors.push(err18);
+                }
+                errors++;
+              }
+            }
+            if (data15.name !== void 0) {
+              if (typeof data15.name !== "string") {
+                const err19 = { instancePath: instancePath + "/new_entities/" + i5 + "/name", schemaPath: "#/properties/new_entities/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err19];
+                } else {
+                  vErrors.push(err19);
+                }
+                errors++;
+              }
+            }
+            if (data15.kind !== void 0) {
+              if (typeof data15.kind !== "string") {
+                const err20 = { instancePath: instancePath + "/new_entities/" + i5 + "/kind", schemaPath: "#/properties/new_entities/items/properties/kind/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err20];
+                } else {
+                  vErrors.push(err20);
+                }
+                errors++;
+              }
+            }
+            if (data15.description !== void 0) {
+              if (typeof data15.description !== "string") {
+                const err21 = { instancePath: instancePath + "/new_entities/" + i5 + "/description", schemaPath: "#/properties/new_entities/items/properties/description/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err21];
+                } else {
+                  vErrors.push(err21);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err22 = { instancePath: instancePath + "/new_entities/" + i5, schemaPath: "#/properties/new_entities/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err22];
+            } else {
+              vErrors.push(err22);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err23 = { instancePath: instancePath + "/new_entities", schemaPath: "#/properties/new_entities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err23];
+        } else {
+          vErrors.push(err23);
+        }
+        errors++;
+      }
+    }
+  } else {
+    const err24 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    if (vErrors === null) {
+      vErrors = [err24];
+    } else {
+      vErrors.push(err24);
+    }
+    errors++;
+  }
+  validate212.errors = vErrors;
+  return errors === 0;
+}
+validate212.evaluated = { "props": { "consequences": true, "new_entities": true }, "dynamicProps": false, "dynamicItems": false };
+
+// src/core/game/types.ts
+var EXACT_PRECISIONS = ["minute", "range"];
+
+// src/core/game/when.ts
+function whenToStoryTime(w) {
+  if (!w.earliest || !w.latest) return null;
+  const lo = toTick(w.earliest);
+  const hi = toTick(w.latest);
+  return { lo, hi, precision: w.precision === "minute" ? "minute" : w.precision === "day" ? "day" : "range" };
+}
+
+// src/core/game/effects.ts
+var effectTarget = (ef) => ef.op === "set" ? { entity_id: ef.fact.entity_id, predicate: ef.fact.predicate } : { entity_id: ef.entity_id, predicate: ef.predicate };
+function effectToDelta(e) {
+  const until = e.op !== "unset" && e.until && e.until !== "lasting" ? { until: e.until } : {};
+  if (e.op === "set") return { op: "set", entity_id: e.fact.entity_id, predicate: e.fact.predicate, value: e.fact.value, ...until };
+  if (e.op === "unset") return { op: "unset", entity_id: e.entity_id, predicate: e.predicate };
+  return { op: e.op, entity_id: e.entity_id, predicate: e.predicate, value: e.value, ...until };
+}
+
+// src/core/game/summary.ts
+var SUMMARY_SECTIONS = [
+  ["background", "\u80CC\u666F", "Background"],
+  ["trigger", "\u8D77\u56E0", "Cause"],
+  ["motives", "\u52A8\u673A", "Motives"],
+  ["course", "\u7ECF\u8FC7", "Course"],
+  ["result", "\u7ED3\u679C", "Result"],
+  ["aftermath", "\u540E\u7EED", "Afterwards"],
+  ["impact", "\u5F71\u54CD", "Impact"],
+  ["note", "\u5907\u6CE8", "Note"]
+];
+var SUMMARY_LABELS = SUMMARY_SECTIONS.map((s) => s[1]);
+var trimEnd = (s) => s.trim().replace(/[。；;.]+$/, "");
+var motiveText = (m, zh) => `${m.who}${zh ? "\u2014\u2014" : " \u2014 "}${trimEnd(m.motive)}`;
+function renderSummary(s, zh) {
+  return SUMMARY_SECTIONS.map(([key2, z, en]) => {
+    const v = s[key2];
+    if (!v || Array.isArray(v) && !v.length) return "";
+    const label = zh ? `${z}\uFF1A` : `${en}: `;
+    if (key2 === "motives") return `${label}${v.map((m) => motiveText(m, zh)).join(zh ? "\uFF1B" : "; ")}${zh ? "\u3002" : ". "}`;
+    const t = v.trim();
+    return zh ? `${label}${t}` : `${label}${t}${/[.!?]$/.test(t) ? "" : "."} `;
+  }).join("").trim();
+}
+var LABEL_RE = new RegExp(`(${SUMMARY_LABELS.join("|")})\uFF1A`, "g");
+
+// src/core/game/pack.ts
 function looksLikeWorldInfo(raw) {
   if (!raw || typeof raw !== "object") return false;
   const o = raw;

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { searchTerms, worldItems, SEARCH_WORLD_MIN, type WorldSearch } from '../../src/core/runtime/worldset';
-import { validatePackText } from '../../src/core/domain/pack';
+import { validatePackText } from '../../src/core/game/pack';
 import { ROOT } from './helpers';
 import type { LoreEntry } from '../../src/core/runtime/lore';
 

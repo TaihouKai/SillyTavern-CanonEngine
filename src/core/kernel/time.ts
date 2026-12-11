@@ -1,6 +1,6 @@
 // Story time: signed relative day + minute of day, normalized to an integer tick.
 // Never uses Date.now(), the host timezone or the real calendar for story arithmetic.
-import type { PackTime, PackWhen, StoryTime } from './types';
+import type { PackTime, StoryTime } from './types';
 
 export const DAY = 1440;
 
@@ -15,13 +15,6 @@ export function fromTick(tick: number): PackTime {
 
 export function pointTime(tick: number): StoryTime {
   return { lo: tick, hi: tick, precision: 'minute' };
-}
-
-export function whenToStoryTime(w: PackWhen): StoryTime | null {
-  if (!w.earliest || !w.latest) return null;
-  const lo = toTick(w.earliest);
-  const hi = toTick(w.latest);
-  return { lo, hi, precision: w.precision === 'minute' ? 'minute' : w.precision === 'day' ? 'day' : 'range' };
 }
 
 export function pad2(n: number): string {
@@ -53,18 +46,6 @@ export function agoLabel(then: number, now: number): string {
   if (d < 365) return `about ${Math.round(d / 30)} months ago`;
   const y = Math.round(d / 365);
   return y === 1 ? 'about a year ago' : `about ${y} years ago`;
-}
-
-/** When an event happens, for a model or a reader: the time the pack gives, or — when it gives only when the event
- *  falls (a day, a part of it) — that span, never its start as if that were the time. */
-export function eventTimeText(t: { lo: number; hi: number; exact: boolean }, origin?: { y: number; m: number; d: number } | null): string {
-  if (!t.exact) return `some time between ${formatTick(t.lo, origin)} and ${formatTick(t.hi, origin)} (its exact time is not known)`;
-  return t.lo === t.hi ? formatTick(t.lo, origin) : `${formatTick(t.lo, origin)} – ${formatTick(t.hi, origin)}`;
-}
-
-/** "starts <time>" for an event with a known time, else when it falls. */
-export function startsText(t: { lo: number; hi: number; exact: boolean }, origin?: { y: number; m: number; d: number } | null): string {
-  return t.exact ? `starts ${formatTick(t.lo, origin)}` : eventTimeText(t, origin);
 }
 
 export function formatStoryTime(st: StoryTime | null | undefined, origin?: { y: number; m: number; d: number } | null): string {

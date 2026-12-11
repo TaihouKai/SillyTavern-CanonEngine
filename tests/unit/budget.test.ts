@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { validatePack } from '../../src/core/domain/pack';
-import { buildBootstrap } from '../../src/core/domain/schedule';
+import { validatePack } from '../../src/core/game/pack';
+import { buildBootstrap } from '../../src/core/game/schedule';
 import { replay } from '../../src/core/runtime/replay';
-import { GameIndex } from '../../src/core/domain/game-index';
+import { GameIndex } from '../../src/core/game/game-index';
 import { retrieve, buildPacket } from '../../src/core/runtime/context';
 
 function setup() {

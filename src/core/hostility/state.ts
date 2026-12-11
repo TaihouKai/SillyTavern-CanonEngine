@@ -2,12 +2,9 @@
 // ledger, kind grudge) and the dangers of
 // the setting that came to the player, replayed in record order; and the dangers that belong where the player is.
 // Pure: pack + replayed state in, answers out.
-import type { CombatNode, ConsequenceChange, Id, LedgerRecord } from '../domain/types';
-import { grudgeId } from '../domain/consequences';
-import type { LoadedPack } from '../domain/pack';
-import { factAt } from '../domain/reducer';
-import { type WorldState } from '../domain/ledger';
-import { aspectReader, aspectWritten } from '../domain/aspects';
+import { type CombatNode, type ConsequenceChange, type Id, type LedgerRecord, grudgeId, factAt, aspectReader, aspectWritten } from '../kernel';
+import type { LoadedPack } from '../game/pack';
+import { type WorldState } from '../game/ledger';
 
 // what 主动敌对 reads of a place or organization: its links into the setting (the dangers met there)
 const READ = aspectReader(['setting'] as const);
@@ -26,7 +23,7 @@ export function applyHostility(hs: HostilityState, rec: LedgerRecord, tick: numb
   if (rec.danger) hs.dangers.push({ ...rec.danger, ...at });
 }
 
-export { grudgesNow, type Grudge } from '../domain/consequences';
+export { grudgesNow, type Grudge } from '../kernel';
 
 /** A grudge against a player character as this module changes it: taken up, given a new time, or over. */
 export interface GrudgeChange { holder: Id; /** with several player characters, the one it is held against */ target?: Id; why: string; quote: string; comes: number; ended?: 'avenged' | 'reconciled' | 'ui'; source: 'play' | 'ui' }

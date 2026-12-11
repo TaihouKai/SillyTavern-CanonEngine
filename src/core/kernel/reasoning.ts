@@ -5,14 +5,14 @@
 //
 // A public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md), versioned with the kernel's API_VERSION.
 import { query, type Change, type Entry, type Source, type State } from './kernel';
-import type { FactValue, Id } from './domain/types';
-import { claimMatches, coerceClaimValue, normalizeName } from './domain/values';
-import { factAt } from './domain/reducer';
-import { grudgesNow } from './domain/consequences';
-import { EngineError, extractJson, quoteInText, sha256 } from './domain/util';
-import * as V from './generated/kernel-validators.js';
-import readSchema from '../../schemas/runtime/read.schema.json';
-import foreseeSchema from '../../schemas/runtime/foresee.schema.json';
+import type { FactValue, Id } from './types';
+import { claimMatches, coerceClaimValue, normalizeName } from './values';
+import { factAt } from './reducer';
+import { grudgesNow } from './consequences';
+import { EngineError, extractJson, quoteInText, sha256 } from './util';
+import * as V from '../generated/kernel-validators.js';
+import readSchema from '../../../schemas/runtime/read.schema.json';
+import foreseeSchema from '../../../schemas/runtime/foresee.schema.json';
 
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
 /** One request for a model: send `messages`, get text back, hand it to the step's accept. schema: the JSON Schema

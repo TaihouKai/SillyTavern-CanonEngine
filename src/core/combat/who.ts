@@ -6,17 +6,13 @@
 //   espers' powers): it is part of the fight from then on, and the walk starts from it too.
 // The code picks the people and the things of the setting whose texts share the most with the message's words, and
 // a focused call says which of them are meant (combat_who). A stranger the player made up stays a stranger.
-import type { Id, NameBinding } from '../domain/types';
-import { bindingFrom, describes } from '../domain/names';
-import { normalizeName } from '../domain/values';
-import type { GameIndex } from '../domain/game-index';
-import { quoteInText, uniq } from '../domain/util';
+import { type Id, type NameBinding, bindingFrom, describes, normalizeName, quoteInText, uniq, aspectReader } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import type { LoreEntry } from '../runtime/lore';
 import { callStructured, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';
 import { loreAbout } from './judge';
 import type { FightOut } from './message';
-import { aspectReader } from '../domain/aspects';
 import { combatNodes, fightNow, heldBy, holderOf, linksOf } from './state';
 
 // what telling people apart reads of them besides what they have (linksOf): 常态

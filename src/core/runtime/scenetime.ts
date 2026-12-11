@@ -5,9 +5,7 @@
 // checks each item against the text (the quote is there, its clock or duration is the one the item gives) and works
 // out from the checked items how late the reply can end. An estimate past that is taken back: an overestimate is
 // permanent (the clock never goes back), an underestimate is corrected by Horae's time next turn.
-import type { PackTime, StoryTime } from '../domain/types';
-import { DAY, formatTick, toTick } from '../domain/time';
-import { normalizeText } from '../domain/util';
+import { type PackTime, type StoryTime, DAY, formatTick, toTick, normalizeText } from '../kernel';
 
 /** Most a reply may advance the clock beyond what its checked evidence states (live finding: 12:10 -> 14:43 over 11
  *  short continuous replies, +20–40 min each). */

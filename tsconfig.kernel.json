@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2022"], "types": [] },
+  "include": ["src/core/kernel/**/*", "src/core/generated/kernel-validators.d.ts"]
+}

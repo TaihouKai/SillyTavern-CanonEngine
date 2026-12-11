@@ -1,70 +1,18 @@
-// Authored pack types (schema 2.0.0) and runtime record types.
-// Runtime schemas are documented in docs/RUNTIME_SCHEMAS.md.
+// The general engine's types: a world as written (entities, predicates, frames, relations, the setting graph) and the
+// records of what happened in it. What a history pack and a game add (a timeline of events, a game's record fields)
+// is declared in ../game/types.ts.
 
 export type Id = string;
 export type FactValue = boolean | number | string | string[];
-
 export interface PackTime { day: number; minute: number }
 export interface Fact { entity_id: Id; predicate: Id; value: FactValue }
-/** add/remove change a fact by what joins or leaves it, as it stands when the change applies: an entity set gains or
- *  loses those ids (an organization's members); a single value is filled when vacant (add) or emptied when it is that
- *  value (remove) — so a canon change keeps whatever play made of the fact (the player in a canon organization, a
- *  member who left in play, a leader the Persona made). */
-export type Effect = { op: 'set'; fact: Fact; until?: Until } | { op: 'unset'; entity_id: Id; predicate: Id } | { op: 'add' | 'remove'; entity_id: Id; predicate: Id; value: FactValue; until?: Until };
 /** How long what an effect writes holds. Every effect of a pack says it (the pack lint refuses one that does not):
  *  "lasting" — until a later change of the same fact (a death, joining, a post, knowing something, a lasting injury);
  *  {minutes} — for that long after it happens (being knocked out, a fight's transformation, a short stay somewhere);
  *  {event} — until that event is settled, or its window is over (in hospital until the event that discharges them,
  *  inside a place until the story there ends). When it is over, the fact is what it was before (what lasts). */
 export type Until = 'lasting' | { minutes: number } | { event: Id };
-/** An outcome is a fact the event results in; op add/remove: those ids join or leave an entity set. */
-export interface Outcome extends Fact { op?: 'add' | 'remove' }
-export type Condition =
-  | { all: Condition[] }
-  | { any: Condition[] }
-  | { not: Condition }
-  | { fact: Fact }
-  | { occurred: Id };
-
-/** How well the time of an event is known; the window [earliest, latest] covers exactly that much. "minute": at a
- *  known moment; "range": during a known span; "part_of_day": some time in that part of one day (morning, night);
- *  "day": some time that day; "days": some time within those days; "month", "year": some time within it; "unknown":
- *  no time. Only "minute" and "range" give a time: the others never stand for a moment in the window (the engine
- *  treats them as "some time then"). */
-export type WhenPrecision = 'minute' | 'range' | 'part_of_day' | 'day' | 'days' | 'month' | 'year' | 'unknown';
-export const EXACT_PRECISIONS: readonly WhenPrecision[] = ['minute', 'range'];
-export interface PackWhen {
-  earliest: PackTime | null;
-  latest: PackTime | null;
-  precision: WhenPrecision;
-  label: string;
-  basis: 'documented' | 'editorial' | 'unknown';
-  notes: string;
-}
 export interface Visibility { mode: 'public' | 'restricted' | 'secret'; knower_ids: Id[] }
-export interface PackEvent {
-  /** summary: the event as text (a structured summary is rendered into it at import); sections: the structured
-   *  summary itself (null for an older pack that gives plain text). */
-  id: Id; title: string; summary: string; sections?: import('./summary').EventSummary | null;
-  classification: 'HARD' | 'SOFT' | 'FREE';
-  required_description: string | null;
-  when: PackWhen;
-  entity_ids: Id[]; location_ids: Id[]; arc_id: Id | null;
-  canonical_preconditions: Condition;
-  outcomes: Outcome[];
-  canonical_effects: Effect[];
-  visibility: Visibility;
-  participation: { offer: 'when_relevant' | 'never'; hook: string };
-  source_refs: Id[]; author_note: string;
-  /** Who is at the event and from when (fixed story times inside its window): the GM brings each one in at that time. */
-  cast?: CastMember[];
-  /** The time frame it happens in (default: the frame of its places, else the main frame). */
-  frame_id?: Id;
-  /** Set by a builder when something about the event needs a person's decision (its time, an effect's end, an
-   *  impact it could not express): the pack lint refuses a pack while any event carries one. */
-  review?: string;
-}
-export interface CastMember { entity_id: Id; at: PackTime; role: string }
 export interface PackEntity {
   id: Id; name: string; aliases: string[];
   kind: 'person' | 'organization' | 'place' | 'object' | 'world' | 'other';
@@ -118,7 +66,6 @@ export interface PackPredicate {
   value_type: 'boolean' | 'number' | 'string' | 'entity_ref' | 'entity_set';
   allowed_values?: FactValue[];
 }
-export interface PackEdge { id: Id; from: Id; to: Id; relation: 'enables' | 'motivates' | 'precedes' | 'related'; basis: string; source_refs: Id[]; note: string }
 /** A part of the world that keeps its own local time. The story clock is always the main clock; a frame says how
  *  local time reads there: linked (local = `local` at main time `at`, running `rate` local minutes per main minute)
  *  or unlinked (no conversion; `label` says how local time reads). */
@@ -126,27 +73,6 @@ export interface PackFrame {
   id: Id; name: string; description: string;
   clock: { kind: 'linked'; at: PackTime; local: string; rate?: number } | { kind: 'unlinked'; label: string };
   notes?: string;
-}
-export interface PackArc { id: Id; title: string; summary: string; event_ids: Id[] }
-export interface CanonPack {
-  $schema?: string;
-  schema_version: '2.0.0';
-  pack_id: Id; pack_version: string; title: string; language: string; description: string;
-  calendar: { system: 'relative_day'; origin_label: string; day_length_minutes: 1440; time_zone_label: string; notes: string; main_frame_name?: string };
-  /** Time frames (optional): places that keep their own local time. */
-  frames?: PackFrame[];
-  coverage: { start: PackTime; end: PackTime; notes: string };
-  sources: { id: Id; title: string; locator: string; kind: string; notes: string }[];
-  predicates: PackPredicate[];
-  entities: PackEntity[];
-  initial_state: { at: PackTime; facts: { fact: Fact; source_refs: Id[]; note: string }[] };
-  arcs: PackArc[];
-  events: PackEvent[];
-  edges: PackEdge[];
-  /** How two people stand with each other, in stages (see PackRelation). */
-  relations?: PackRelation[];
-  /** 战斗: what a confrontation is judged by (see PackCombat). Every pack says it, if only that it has none. */
-  combat: PackCombat;
 }
 /** What confrontations in this world are judged by. Either `none` (the story has no fighting worth judging: the
  *  reason) or the rest: `basis`, what the world runs on by default ("real-world physics"), and the setting: nodes
@@ -217,10 +143,8 @@ export interface RelationViewChange { who: Id; address?: AddressChange[]; sees: 
 
 // ---------------------------------------------------------------------------------------------
 // Runtime
-
 /** Story time as integer tick bounds with a precision label. lo==hi means a point. */
 export interface StoryTime { lo: number; hi: number; precision: 'minute' | 'day' | 'range' | 'approx' }
-
 export interface SourceSpan { quote: string }
 export interface SourceRef {
   messageId: string;
@@ -228,14 +152,11 @@ export interface SourceRef {
   contentHash: string;
   spans: SourceSpan[];
 }
-
 export type EvidenceKind = 'direct' | 'attempt' | 'quote' | 'hypothetical' | 'dream' | 'belief' | 'outcome' | 'adjudication' | 'bootstrap';
-
 export type FactDelta =
   | { op: 'set'; entity_id: Id; predicate: Id; value: FactValue; until?: Until }
   | { op: 'unset'; entity_id: Id; predicate: Id }
   | { op: 'add' | 'remove'; entity_id: Id; predicate: Id; value: FactValue; until?: Until };
-
 export type RecordKind =
   | 'initial_bootstrap'
   | 'user_assertion'
@@ -258,47 +179,6 @@ export type RecordKind =
   | 'hostility'
   | 'consequence'
   | 'naming';
-
-/** What a player decision or a contact is about. event/arc: pack ids; faction: an organization entity id;
- *  contact: a world_contact record id; storyline: a free label (out-of-character "stop this line"). */
-export type ScopeKind = 'event' | 'arc' | 'faction' | 'contact' | 'storyline';
-
-/** The player's stance on being drawn into something (narrative integration). Recorded from the player's own
- *  words or clear voluntary actions, or from an explicit UI action. */
-export interface EngagementInfo {
-  scopeKind: ScopeKind;
-  scopeRef: string;
-  scopeLabel: string;
-  /** declined: stop pulling me in; deferred: not now (until, when the player named a time); accepted: agreed;
-   *  joined: clearly took part in the thing itself by their own action; limited: one act within it (rescued one
-   *  person and left) — no acceptance of the rest; ooc_suppress: out of character, stop building this line;
-   *  reopened: explicitly allows contact again (player's words or UI); done: the player finished the matter (UI). */
-  stance: 'declined' | 'deferred' | 'accepted' | 'joined' | 'limited' | 'ooc_suppress' | 'reopened' | 'answered' | 'refused' | 'done';
-  quote: string;
-  until?: number | null;
-  source: 'player_message' | 'ui';
-  /** 强烈拒绝: the player made this refusal binding (UI). Without it a declined/deferred stance is a wish the GM
-   *  should respect, not something the reviewer sends replies back for; an out-of-character stop is always binding. */
-  strong?: boolean;
-}
-
-/** A contact from the world that actually reached the player in an accepted reply. */
-export interface ContactInfo {
-  scopeKind: ScopeKind;
-  scopeRef: string;
-  scopeLabel: string;
-  /** The suggestion this carried out, when it came from one (cache id; may no longer exist). */
-  opportunityId: string | null;
-  contactKind: 'invitation' | 'request' | 'information' | 'probe' | 'hostile' | 'consequence' | 'encounter';
-  actors: Id[];
-  quote: string;
-  /** A small job for a quiet day: it lapses at `expires` (the start of the next day) unless the player took it. */
-  sideJob?: boolean;
-  expires?: number | null;
-  /** What the small matter asked (from the suggestion the GM carried out). */
-  job?: string;
-}
-
 /** What someone knows about the player, changed in play (or by the user in the panel). The Persona gives the start;
  *  these change it from there. */
 export interface TieInfo {
@@ -318,7 +198,6 @@ export interface TieInfo {
   /** ui: the knower is taken out altogether. */
   removed?: boolean;
 }
-
 /** A change of a relation between two people: from the Persona (the player's start), from play (the analysis of an
  *  accepted reply), from a settled event of the pack the game worked out (event) or from the user in the panel. The
  *  Persona and the panel give the whole relation; play and events are merged into the relation as it stands, part by
@@ -340,7 +219,6 @@ export interface RelationChange {
   event?: Id;
   eventRecord?: string;
 }
-
 /** An actual occurrence (something that happened in this branch). */
 export interface Occurrence {
   occurrenceId: string;
@@ -357,13 +235,6 @@ export interface Occurrence {
   causes: string[];
   /** Reference phrases/aliases by which the occurrence may be mentioned later. */
   refPhrases: string[];
-  packEventId?: Id;
-  /** A canonical event this beat shows under way whose result is not settled yet (it keeps no disposition). */
-  inProgressOf?: Id;
-  /** After story: a later development of a canonical event that already has its result (merged by 重新分析). */
-  afterOf?: Id;
-  /** A canonical event the player linked by hand to these story beats (关联本局事件). */
-  linkedFrom?: string[];
   /** Scene grouping: the earlier occurrence (same ongoing scene) this one continues; shown and summarized as one box. */
   continues?: string;
   /** Small past a reply invents (backstory) whose time it does not give: some time before `time.hi`, not an event lasting
@@ -372,7 +243,6 @@ export interface Occurrence {
   origin: 'player' | 'gm' | 'canon' | 'offscreen' | 'bootstrap' | 'intervention';
   visibility: Visibility;
 }
-
 export interface LedgerRecord {
   recordId: string;
   commitId: string;
@@ -387,68 +257,33 @@ export interface LedgerRecord {
   visibility: Visibility;
   summary: string;
   evidenceKind: EvidenceKind;
-  /** canon records */
-  packEventId?: Id;
-  disposition?: 'occurred' | 'diverged' | 'omitted';
-  dispositionReason?: string;
-  /** Replaces an existing disposition (the player forced the event to complete). */
-  override?: boolean;
-  adjudicationId?: string;
-  triggerCommitId?: string;
-  /** For participation declines. */
-  declinedEventId?: Id;
-  /** A correction of the records the player asked for (copilot): its id (one correction is undone whole), the wish
-   *  and the statement of what is true. */
-  correction?: { id: string; wish: string; statement: string };
-  /** kind persona_seed: the key of the player character it seeds, when that is not the lead. */
-  protagonist?: string;
   /** Runtime entity definitions created by this record. */
   runtimeEntities?: RuntimeEntity[];
-  /** Plan step ids enacted by this record. */
-  enactedStepIds?: string[];
-  /** kind engagement: the player's decision. */
-  engagement?: EngagementInfo;
-  /** kind world_contact: a contact that reached the player. */
-  contact?: ContactInfo;
   /** kind player_tie: what someone knows about the player, changed. */
   tie?: TieInfo;
   /** Relations as they stand from this record on (kind relation from play or the panel; persona_seed: the player's
    *  relations the Persona gives). */
   relations?: RelationChange[];
-  /** kind scene_frame: the time frame the scene is in from now on (MAIN_FRAME for the main frame). */
-  frameId?: Id;
-  /** 战斗 (any record that changes them; kind combat: the panel): what someone is linked to in the combat graph,
-   *  their states, their 对抗倾向, whether a fight is under way, who saw which ability. */
-  combatLinks?: CombatLinkChange[];
-  statuses?: StatusChange[];
-  styles?: StyleChange[];
-  fight?: FightChange;
-  witnessed?: Witnessed[];
-  /** 主动敌对 (any record that changes them; kind hostility: the panel): who holds a grudge against the player, and a
-   *  danger of the setting that came to the player at this record's time. */
   /** What is to come of what happened, as it changes (consequences.ts): taken up, changed, settled. */
   consequences?: ConsequenceChange[];
   /** Someone the game knew under another name or a description, now named (runtime entities only): the new name
    *  becomes their name, the old one an alias. */
   renames?: { id: Id; name: string }[];
-  danger?: { node: Id; place: Id | null };
   /** 称呼: whom words of the story mean, as a step that read them found (names.ts); kind naming: the panel. */
   names?: NameBinding[];
   /** People who came to know of something that happened earlier (told of it, found it out): from this record on
    *  they are among those the occurrence is known to. */
   learned?: { occurrenceId: string; who: Id[] }[];
 }
-
 /** 称呼: whom some words of the story mean — a description (「金发混混」, "the woman with the hook") or another name —
  *  as the step that read them found it. source: player (the reading of the player's message), fight (who the fight's
  *  newcomer is), reply (the reading of the GM's reply), ui (the player in the panel: these words mean them from now on,
  *  in any scene). removed (ui only): these words are not them. */
 export interface NameBinding { words: string; id: Id; quote: string; source: 'player' | 'fight' | 'reply' | 'ui'; why?: string; removed?: boolean }
-
 /** Someone who holds a grudge against the player character and means to come for them. comes: the earliest story
  *  time they come (tick). ended: why it is over — avenged (they came: a fight with the player began), reconciled (the
  *  story made peace), ui (the player took it away in the panel). The latest change per holder holds. */
-/** A change of something that is to come of what happened (domain/consequences.ts): the whole of it as it stands from
+/** A change of something that is to come of what happened (consequences.ts): the whole of it as it stands from
  *  this record on (a record with the id of an earlier one changes that one). what: what will happen; because: the
  *  events it comes of; by: who does it (nobody: it happens by itself); to: whom or what it reaches; informs: who comes
  *  to know of its causes when it happens; comes: the earliest story time; lapses: from then on it no longer comes;
@@ -457,33 +292,6 @@ export interface NameBinding { words: string; id: Id; quote: string; source: 'pl
  *  several of the pair). quote: the words it was read from; source: play, or the panel / the caller (ui). */
 export interface ConsequenceChange { id: string; kind?: 'grudge'; key?: string; what: string; because?: string[]; by: Id[]; to: Id[]; informs?: Id[]; comes: number; lapses?: number; hostile?: boolean;
   over?: boolean; ended?: 'avenged' | 'reconciled' | 'ui'; quote?: string; source?: 'play' | 'ui' }
-
-/** Where a combat change comes from, highest first: the player's own word or the panel (ui), the Persona, play (an
- *  accepted reply, a combat ruling), and last what the combat analysis filled in where nothing said anything (fill),
- *  which never stands against anything above it. */
-export type CombatSource = 'ui' | 'persona' | 'play' | 'fill';
-/** A link of someone to a combat node as this game changed it (removed: no longer). Over the pack's links. */
-export interface CombatLinkChange { entity: Id; node: Id; label: string; removed?: boolean; source: CombatSource; quote?: string }
-/** 状态: a state someone is in — hurt, bleeding, elated, carrying something (equipment is a state too) — with a count
- *  where it is counted (令咒 2) and how long it holds (Until; lasting: until it is changed or the player takes it
- *  away). The same text again replaces it; removed takes it away. node: the combat node it brings (holding a sword
- *  brings the sword's abilities). */
-export interface StatusChange { entity: Id; text: string; count?: number | null; until?: Until; node?: Id | null; removed?: boolean; source: CombatSource; quote?: string;
-  /** A thing at work in the fight the state lasts as long as (a headache from a jamming noise): it ends when that
-   *  thing stops or the fight is over. */
-  while?: Id }
-/** 对抗倾向 as this game set it: the panel, the Persona (the player character), or filled in for someone without one. */
-export interface StyleChange { entity: Id; style: Pick<CombatStyleVersion, 'start' | 'force' | 'response' | 'limit' | 'stop'>; source: CombatSource }
-/** A fight under way or over, with who is in it. player: the player's message started it; engine: a reply or ruling
- *  found it so; ui: the player's correction in the panel (just the state from then on, no lock). */
-export interface FightChange { ongoing: boolean; participants: Id[]; source: 'player' | 'engine' | 'ui'; why?: string;
-  /** Things of the setting at work in the fight (a device, an object used, a field on the place): the walk starts from them too. */
-  things?: { node: Id; why: string }[];
-  /** Things at work in the fight that stopped (destroyed, switched off, carried off): no longer in it. */
-  ended?: Id[] }
-/** Who saw an ability (or a part of it) used: they know it from then on. */
-export interface Witnessed { node: Id; part?: AbilityPart | null; who: Id[] }
-
 export interface RuntimeEntity {
   id: Id; // rt.<...>
   name: string;
@@ -494,6 +302,19 @@ export interface RuntimeEntity {
    *  entity's, by the same readers. */
   aspects?: import('./aspects').Aspects;
 }
-
 export const UNKNOWN = Symbol('UNKNOWN');
 export type Tri = true | false | typeof UNKNOWN;
+/** A world as written down, as a history pack writes its world part (createWorld's definition becomes one): what the
+ *  kernel indexes. events / sources: ids a written world may refer to (a pack's timeline and sources), for its lint. */
+export interface WorldSource {
+  language: string;
+  coverage: { start: PackTime };
+  calendar: { main_frame_name?: string };
+  frames?: PackFrame[];
+  predicates: PackPredicate[];
+  entities: PackEntity[];
+  relations?: PackRelation[];
+  combat: PackCombat;
+  events?: { id: Id; frame_id?: Id; location_ids: Id[] }[];
+  sources?: { id: Id }[];
+}

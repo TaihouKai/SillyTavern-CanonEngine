@@ -2,9 +2,8 @@
 // come), or the setting's own danger where the player is reaches them (decided by code, replayably: how common it is
 // and the danger level), and what the game master is told. The GM writes up to where the attack begins and stops:
 // the fight is then judged like any other (战斗分析).
-import type { CombatNode, DangerFrequency, Id } from '../domain/types';
-import type { GameIndex } from '../domain/game-index';
-import { sha256 } from '../domain/util';
+import { type CombatNode, type DangerFrequency, type Id, sha256 } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import { fightNow } from '../combat';
 import { dangersAt, grudgesNow, type Grudge } from './state';
 

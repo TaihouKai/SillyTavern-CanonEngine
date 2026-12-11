@@ -1,10 +1,11 @@
-// NM: 称呼 — whom the words of the story mean (domain/names.ts, GameIndex.whoIs). Each step that reads the story writes
+// NM: 称呼 — whom the words of the story mean (kernel/names.ts, GameIndex.whoIs). Each step that reads the story writes
 // down whom it found words to mean; every step looks words up through the same table.
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/ledger';
-import { GameIndex } from '../../src/core/domain/game-index';
-import { SCENE_GAP, bindingFrom, describes } from '../../src/core/domain/names';
-import type { CanonPack, LedgerRecord, NameBinding } from '../../src/core/domain/types';
+import { reduce } from '../../src/core/game/ledger';
+import { GameIndex } from '../../src/core/game/game-index';
+import { SCENE_GAP, bindingFrom, describes } from '../../src/core/kernel/names';
+import type { LedgerRecord, NameBinding } from '../../src/core/kernel/types';
+import type { CanonPack } from '../../src/core/game/types';
 import { makeEngine, tick, at } from './fake';
 import { demoRaw, load, ordinary, T } from './helpers';
 

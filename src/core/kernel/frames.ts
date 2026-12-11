@@ -20,7 +20,7 @@ interface FramedPack {
   frames?: PackFrame[];
   calendar: { main_frame_name?: string };
   entities: { id: Id; frame_id?: Id }[];
-  events: { id: Id; frame_id?: Id; location_ids: Id[] }[];
+  events?: { id: Id; frame_id?: Id; location_ids: Id[] }[];
 }
 
 /** An event's frame: its own frame_id, else the frame of its first place that has one, else the main frame. */
@@ -29,7 +29,7 @@ export function indexFrames(pack: FramedPack): FrameIndex {
   const placeFrame = new Map<Id, Id>();
   for (const e of pack.entities) if (e.frame_id && frames.has(e.frame_id)) placeFrame.set(e.id, e.frame_id);
   const eventFrame = new Map<Id, Id>();
-  for (const ev of pack.events) {
+  for (const ev of pack.events || []) {
     const f = ev.frame_id && (ev.frame_id === MAIN_FRAME || frames.has(ev.frame_id)) ? ev.frame_id : ev.location_ids.map((l) => placeFrame.get(l)).find(Boolean);
     if (f && f !== MAIN_FRAME) eventFrame.set(ev.id, f);
   }

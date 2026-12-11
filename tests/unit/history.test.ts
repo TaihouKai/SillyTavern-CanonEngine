@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
 import { ROOT, ordinary } from './helpers';
 import { checkOpportunities, integrationCandidates } from '../../src/core/runtime/integration';
-import { agoLabel } from '../../src/core/domain/time';
+import { agoLabel } from '../../src/core/kernel/time';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 

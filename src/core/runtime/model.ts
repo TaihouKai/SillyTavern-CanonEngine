@@ -29,7 +29,7 @@ import copilotSchema from '../../../schemas/runtime/copilot.schema.json';
 const TASK_SCHEMAS: Record<string, Record<string, any>> = {
   extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, ends: endsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema, copilot: copilotSchema,
 };
-import { EngineError, extractJson } from '../domain/util';
+import { EngineError, extractJson } from '../kernel';
 
 export type TaskName = 'extract_user' | 'discover' | 'evaluate' | 'adjudicate' | 'impact' | 'plan' | 'digest' | 'profile' | 'integrate' | 'foreknow' | 'leap' | 'world_check' | 'mind' | 'affiliations' | 'ends' | 'relate' | 'combat' | 'combat_fill' | 'combat_who' | 'persona_abilities' | 'world_changes' | 'world_confirm' | 'copilot';
 

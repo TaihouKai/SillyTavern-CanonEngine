@@ -4,21 +4,13 @@
 // - Engagement policy: the player's decisions (declined, deferred, joined, ...) and the contacts that reached them,
 //   both replayable records; one filter for every way the world may pull the player in.
 // - Candidate retrieval and the checked, disposable suggestions of the integrate task (never history).
-import type { ContactInfo, EngagementInfo, FactDelta, Id, PackEvent, RelationChange, RelationView, RuntimeEntity, ScopeKind } from '../domain/types';
-import { PERCEIVE_KINDS } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import type { RelationEntry, TieEntry } from '../domain/reducer';
-import type { ContactEntry, EngagementEntry, WorldState } from '../domain/ledger';
-import { pairKey } from '../domain/values';
-import { cleanViews } from '../domain/address';
-import { factAt } from '../domain/reducer';
-import { evalCondition, triLabel } from '../domain/ledger';
-import { agoLabel, formatTick, toTick } from '../domain/time';
-import { hashObject, newId, sha256, uniq } from '../domain/util';
-import { PLAYER_PREFIX } from '../domain/world-query';
-import { GameIndex } from '../domain/game-index';
-import { WorldIndex } from '../domain/world-query';
-import { aspectReader, type Ability, type Aspects, type SettingLink } from '../domain/aspects';
+import { type FactDelta, type Id, type RelationChange, type RelationView, type RuntimeEntity, PERCEIVE_KINDS, type RelationEntry, type TieEntry, pairKey, cleanViews, factAt, agoLabel, formatTick, toTick, hashObject, newId, sha256, uniq, WorldIndex, aspectReader, type Ability, type Aspects, type SettingLink } from '../kernel';
+import { PLAYER_PREFIX } from '../game/game-index';
+import type { ContactInfo, EngagementInfo, PackEvent, ScopeKind } from '../game/types';
+import type { LoadedPack } from '../game/pack';
+import type { ContactEntry, EngagementEntry, WorldState } from '../game/ledger';
+import { evalCondition, triLabel } from '../game/ledger';
+import { GameIndex } from '../game/game-index';
 import { ENGINE_RELEASE } from './types';
 import type { AffiliationStatus, TieChange, IntegrationCache, Opportunity, PlayerNature, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { markedLines } from './worldset';

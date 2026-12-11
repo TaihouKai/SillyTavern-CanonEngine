@@ -1,9 +1,7 @@
 // 战斗: the player's message starts, goes on with or ends a fight (extract_user `fight`); someone new in it gets an
 // identity there and then.
-import type { Id, NameBinding, RuntimeEntity, SourceRef, StoryTime } from '../domain/types';
-import { normalizeName } from '../domain/values';
-import type { GameIndex } from '../domain/game-index';
-import { newId, quoteInText, uniq } from '../domain/util';
+import { type Id, type NameBinding, type RuntimeEntity, type SourceRef, type StoryTime, normalizeName, newId, quoteInText, uniq } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
 import { fightNow } from './state';
 import { combatRecord } from './record';

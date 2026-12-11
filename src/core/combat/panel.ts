@@ -1,11 +1,8 @@
 // 战斗 in the inspector: what its page shows (the fight now, the last rulings, each person's states, 对抗倾向 and links,
 // and the pack's setting: its basis and nodes) and the records its buttons make (the fight on or off, a state, a 对抗倾向).
-import type { Id, StoryTime } from '../domain/types';
-import type { GameIndex } from '../domain/game-index';
-import { formatTick } from '../domain/time';
-import { uniq } from '../domain/util';
+import { type Id, type StoryTime, formatTick, uniq, aspectWritten, holdsNow } from '../kernel';
+import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
-import { aspectWritten, holdsNow } from '../domain/aspects';
 import { combatNodes, fightNow, linksOf, statusesOf, styleOf } from './state';
 import type { Ruling } from './judge';
 import { combatRecord } from './record';

@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers';
-import { validatePackText } from '../../src/core/domain/pack';
-import { emptyState } from '../../src/core/domain/ledger';
+import { validatePackText } from '../../src/core/game/pack';
+import { emptyState } from '../../src/core/game/ledger';
 import { afterNote } from '../../src/core/runtime/context';
 import { layout, packGraph } from '../../src/core/ui/graph';
 

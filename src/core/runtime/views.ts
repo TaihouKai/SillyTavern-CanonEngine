@@ -1,14 +1,9 @@
 // What the timeline window's 组织成员 and 常态 views show, worked out from a world index and the story time. The engine
 // calls these for the game in play; anything else holding a world (a pack's canon replayed to a time) calls them too.
-import type { AddressForm, Id, MindProfile, NatureVersion, RelationView } from '../domain/types';
-import type { GameIndex } from '../domain/game-index';
-import { aspectReader, aspectWritten } from '../domain/aspects';
-import { factAt } from '../domain/reducer';
-import { effectTarget, effectToDelta } from '../domain/delta';
-import { agoLabel, formatTick } from '../domain/time';
+import { type AddressForm, type Id, type MindProfile, type NatureVersion, type RelationView, aspectReader, aspectWritten, factAt, agoLabel, formatTick, pairKey, SCENE_GAP } from '../kernel';
+import { effectTarget, effectToDelta } from '../game/effects';
+import type { GameIndex } from '../game/game-index';
 import { memberships } from './integration';
-import { pairKey } from '../domain/values';
-import { SCENE_GAP } from '../domain/names';
 
 type Origin = { y: number; m: number; d: number } | null;
 export interface MembershipView {

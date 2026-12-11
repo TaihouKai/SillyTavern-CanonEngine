@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
-import { claimMatches } from '../../src/core/domain/values';
-import { factAt } from '../../src/core/domain/reducer';
+import { claimMatches } from '../../src/core/kernel/values';
+import { factAt } from '../../src/core/kernel/reducer';
 import { baseKey, interpretationsFor } from '../../src/core/runtime/replay';
 import { ROOT } from './helpers';
 

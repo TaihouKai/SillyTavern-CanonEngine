@@ -1,28 +1,22 @@
 // Deterministic gate over evaluator output: evidence, references, time, Hard invariants,
 // player agency, plan transitions, state contradictions, containment and coverage.
 // The evaluator's own verdicts never bypass these checks.
-import type { ContactInfo, FactDelta, FactValue, Id, NameBinding, Occurrence, RuntimeEntity, ScopeKind, SourceRef, StoryTime, Until } from '../domain/types';
-import { NAMED_KINDS, bindingFrom, describes } from '../domain/names';
-import type { LoadedPack } from '../domain/pack';
-import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/values';
-import { cleanForms, cleanViews } from '../domain/address';
-import { HOLDER, factAt } from '../domain/reducer';
+import { type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
+import { deltaMeets, outcomeDelta, withPackEnd } from '../game/effects';
+import { breaksSceneBox, sceneRoot } from './scenes';
+import type { ContactInfo, ScopeKind } from '../game/types';
+import type { LoadedPack } from '../game/pack';
 /** A holder recorded longer ago than this (story minutes) yields to what a reply takes for granted. */
 const STALE_HOLDER_MINUTES = 1440;
-import { applyChange, deltaMeets, deltaText, outcomeDelta, withPackEnd } from '../domain/delta';
-import type { GameIndex } from '../domain/game-index';
-import { toTick, formatTick } from '../domain/time';
+import type { GameIndex } from '../game/game-index';
 import type { TimeEvidence } from './scenetime';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
-import { isDue, nearHard, pendingHard } from '../domain/schedule';
-import { breaksSceneBox, newId, quoteInText, sceneRoot, uniq } from '../domain/util';
+import { isDue, nearHard, pendingHard } from '../game/schedule';
 import type { ClaimInput, Retrieval } from './context';
 import { withUntil } from './ends';
 import { opportunityBy, reached } from './integration';
 import { voiceAllows, type PlayerVoice } from './voice';
-import { MAIN_FRAME } from '../domain/frames';
-import { normalizeName } from '../domain/values';
 import type { CoverageEntry, Opportunity, PlanRevision, PlayerAction, RecordDraft, StateClaim } from './types';
 
 export interface EvalOutput extends CombatEvalOut, HostilityEvalOut {

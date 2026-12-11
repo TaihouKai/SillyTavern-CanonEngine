@@ -3,7 +3,7 @@ import type { HostPort, SceneTrackerPort, PublishRequest } from '../../src/core/
 import type { CampaignData, Interpretation, OpType, SourceEntry } from '../../src/core/runtime/types';
 import type { ChatMsg, DraftRequest, ModelPort, TaskName } from '../../src/core/runtime/model';
 import { CanonEngine, type EngineSettings } from '../../src/core/runtime/engine';
-import { newId, sha256, deepClone } from '../../src/core/domain/util';
+import { newId, sha256, deepClone } from '../../src/core/kernel/util';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { expect } from 'vitest';

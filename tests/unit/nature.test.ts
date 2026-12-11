@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
-import { lintPack, validatePackText } from '../../src/core/domain/pack';
-import { aspectReader } from '../../src/core/domain/aspects';
+import { lintPack, validatePackText } from '../../src/core/game/pack';
+import { aspectReader } from '../../src/core/kernel/aspects';
 
 const NATURE = aspectReader(['nature'] as const);
 

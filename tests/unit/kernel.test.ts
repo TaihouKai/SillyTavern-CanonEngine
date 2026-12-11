@@ -1,7 +1,7 @@
-// K1–K8: the kernel by its public entry alone (src/core/kernel.ts): a world without a history pack, entries in,
+// K1–K8: the kernel by its public entry alone (src/core/kernel/kernel.ts): a world without a history pack, entries in,
 // state and answers out.
 import { describe, expect, it } from 'vitest';
-import { createWorld, reduce, query, type Entry } from '../../src/core/kernel';
+import { createWorld, reduce, query, type Entry } from '../../src/core/kernel/kernel';
 
 const world = () => createWorld({
   language: 'en',

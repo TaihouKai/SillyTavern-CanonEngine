@@ -1,13 +1,11 @@
 // 战斗 as this game has it: the pack's combat graph with this game's changes over it (links, states, 对抗倾向, the
 // fight, who saw what), and the walk that takes what a fight needs. Pure: pack + replayed state in, answers out.
-import type { AbilityPart, CombatLinkChange, CombatNode, CombatSource, CombatStyleVersion, FightChange, Id, LedgerRecord, StatusChange, StyleChange, Witnessed } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import type { WorldState } from '../domain/ledger';
-import { factAt } from '../domain/reducer';
-import { eventsOfNow } from '../domain/schedule';
-import { eventTime } from '../domain/pack';
-import { normalizeName } from '../domain/values';
-import { aspectReader, runtimeAbilities } from '../domain/aspects';
+import { type AbilityPart, type CombatNode, type CombatStyleVersion, type Id, type LedgerRecord, factAt, normalizeName, aspectReader, runtimeAbilities } from '../kernel';
+import type { CombatLinkChange, CombatSource, FightChange, StatusChange, StyleChange, Witnessed } from '../game/types';
+import type { LoadedPack } from '../game/pack';
+import type { WorldState } from '../game/ledger';
+import { eventsOfNow } from '../game/schedule';
+import { eventTime } from '../game/pack';
 
 // what 战斗 reads of an entity: its abilities, its links into the setting, its 对抗倾向 (what an organization or
 // object is in a fight is in the combat index, from 战斗中); what it holds and belongs to are facts (holder, members)

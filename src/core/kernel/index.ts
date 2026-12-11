@@ -1,0 +1,28 @@
+// The general engine as the rest of this repository uses it: its public interface (api.ts, what dist/canon-kernel is
+// built from) and the building blocks a module built on the engine needs (the game layer extends the kernel's state
+// and index; the session formats times and values the kernel's way). Nothing outside src/core/kernel imports a file
+// of it other than this one (scripts/check-boundary.mjs), so this list is what the kernel owes the code above it:
+// a name is added here on purpose, and one nothing uses any more is taken out.
+export * from './api';
+export { ABILITY_PARTS, PERCEIVE_KINDS, UNKNOWN } from './types';
+export type * from './types';
+export { EngineError, deepClone, extractJson, hashObject, newId, normalizeText, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';
+export { claimComparable, claimMatches, coerceClaimValue, normalizeName, normalizeValue, pairKey, valuesEqual } from './values';
+export { DAY, agoLabel, formatStoryTime, formatTick, fromTick, occurrenceTime, parseDateLabel, parseOriginLabel, parseTickLabel, toTick } from './time';
+export { MAIN_FRAME, conversionText, frameName, indexFrames, localTime, parseLocal } from './frames';
+export type { FrameIndex } from './frames';
+export { ASPECTS, aspectReader, aspectWritten, holdsNow, lintAspects, runtimeAbilities } from './aspects';
+export type { Ability, AspectKey, Aspects, Fighting, SettingLink } from './aspects';
+export { indexCombat, lintCombat } from './setting-graph';
+export type { CombatIndex } from './setting-graph';
+export { indexWorld } from './world';
+export type { World } from './world';
+export { applyChange, deltaText } from './delta';
+export { NAMED_KINDS, SCENE_GAP, bindingFrom, describes } from './names';
+export { ADDRESS_USES, addressLine, cleanAddress, cleanForms, cleanViews } from './address';
+export { HOLDER, applyKernel, emptyKernelState, factAt } from './reducer';
+export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from './reducer';
+export { grudgeId, grudgesNow } from './consequences';
+export type { Grudge } from './consequences';
+export { WorldIndex } from './world-query';
+export type { EntityStateView, HistoryRecordView, RelationBody, RelationNow } from './world-query';

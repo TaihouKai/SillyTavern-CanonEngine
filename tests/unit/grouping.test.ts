@@ -6,7 +6,7 @@ import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
 import { currentGraph } from '../../src/core/ui/graph';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
-import { GameIndex } from '../../src/core/domain/game-index';
+import { GameIndex } from '../../src/core/game/game-index';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 

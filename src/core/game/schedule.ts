@@ -1,15 +1,13 @@
 // Due-event ordering, crossed-interval collection and deterministic default adjudication.
 import { SUMMARY_LABELS, summarySection } from './summary';
 export { SUMMARY_LABELS, summarySection };
-import type { Effect, FactDelta, Id, LedgerRecord, Occurrence, PackEvent, StoryTime } from './types';
+import { type FactDelta, type Id, type LedgerRecord, type Occurrence, type StoryTime, factAt, formatTick, newId } from '../kernel';
+import { type Effect } from './types';
+import { effectToDelta, withOutcomes } from './effects';
+import type { PackEvent, Condition } from './types';
 import type { LoadedPack } from './pack';
 import type { WorldState } from './ledger';
-import { factAt } from './reducer';
 import { applyRecord, evalCondition, reduce, triLabel } from './ledger';
-import { formatTick } from './time';
-import { newId } from './util';
-import { effectToDelta, withOutcomes } from './delta';
-import type { Condition } from './types';
 
 export interface Candidate { event: PackEvent; lo: number; hi: number }
 

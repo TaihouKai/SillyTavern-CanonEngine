@@ -1,15 +1,12 @@
 // History graph views: the pack's canonical graph and the current playthrough's actual history.
 // Pure SVG (no external libraries). Layout: a real time axis left→right (each box spans its event's
 // start to end), swim lanes by classification (HARD / SOFT / FREE / 本局事件), greedy row packing inside lanes.
-import type { LoadedPack } from '../domain/pack';
-import type { WorldState } from '../domain/ledger';
-import { formatTick, formatStoryTime, occurrenceTime } from '../domain/time';
-import { localTime } from '../domain/frames';
-import { summaryLines } from '../domain/summary';
-import { sceneRoot, segmentSceneChain, uniq } from '../domain/util';
+import type { LoadedPack } from '../game/pack';
+import type { WorldState } from '../game/ledger';
+import { formatTick, formatStoryTime, occurrenceTime, localTime, uniq, deltaText, type FactDelta } from '../kernel';
+import { sceneRoot, segmentSceneChain } from '../runtime/scenes';
+import { summaryLines } from '../game/summary';
 import { getLang, t } from './i18n';
-import { deltaText } from '../domain/delta';
-import type { FactDelta } from '../domain/types';
 
 export type GStatus = 'occurred' | 'diverged' | 'omitted' | 'pending' | 'future' | 'unresolved' | 'unscheduled' | 'runtime';
 export interface GNode {

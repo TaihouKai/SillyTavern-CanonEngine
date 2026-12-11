@@ -6,9 +6,9 @@
 // overlaid in this chat's pack.
 // User design (2026-11-08): no special markup the GM could stumble over, no total size cap (every hit is checked, in
 // batches), the check runs with the Persona read.
-import type { LoadedPack } from '../domain/pack';
-import type { Id, PackEntity, PackEvent } from '../domain/types';
-import { hashObject } from '../domain/util';
+import type { LoadedPack } from '../game/pack';
+import { type Id, type PackEntity, hashObject } from '../kernel';
+import type { PackEvent } from '../game/types';
 import { keyMatches, type LoreEntry } from './lore';
 
 /** A line of the Persona that marks a change of the world: `身份: 第8位Level 5 (本局设定)`. */

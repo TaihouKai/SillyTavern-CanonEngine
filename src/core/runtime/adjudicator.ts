@@ -1,17 +1,13 @@
 // Interval adjudication for story-time advances: every crossed finite-time canonical event is
 // adjudicated against actual state in chronological order (deterministic default, model when the
 // actual state requires it). Results stay staged until the triggering reply is accepted.
-import type { FactDelta, FactValue, Id, Occurrence, StoryTime } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import { coerceClaimValue, valuesEqual } from '../domain/values';
-import { GameIndex } from '../domain/game-index';
-import type { WorldState } from '../domain/ledger';
-import { factAt } from '../domain/reducer';
-import { applyRecord, reduce } from '../domain/ledger';
-import { deltaMeets } from '../domain/delta';
-import { adjudicateDefault, crossedCandidates, occurrenceWindow, type Candidate } from '../domain/schedule';
-import { formatTick, toTick } from '../domain/time';
-import { EngineError, newId } from '../domain/util';
+import { type FactDelta, type FactValue, type Id, type Occurrence, type StoryTime, coerceClaimValue, valuesEqual, factAt, formatTick, toTick, EngineError, newId } from '../kernel';
+import { deltaMeets } from '../game/effects';
+import type { LoadedPack } from '../game/pack';
+import { GameIndex } from '../game/game-index';
+import type { WorldState } from '../game/ledger';
+import { applyRecord, reduce } from '../game/ledger';
+import { adjudicateDefault, crossedCandidates, occurrenceWindow, type Candidate } from '../game/schedule';
 import { callStructured, taskMessages, type ModelPort } from './model';
 import { askEnds, needsUntil, readUntil, withUntil } from './ends';
 import { PROMPTS } from './prompts';
@@ -240,7 +236,7 @@ export async function concludeFromPlay(args: Parameters<typeof adjudicateInterva
   return r;
 }
 
-function occurredIds(c: import('../domain/types').Condition): string[] {
+function occurredIds(c: import('../game/types').Condition): string[] {
   if ('all' in c) return c.all.flatMap(occurredIds);
   if ('any' in c) return c.any.flatMap(occurredIds);
   if ('not' in c) return [];

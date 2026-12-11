@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers';
-import * as api from '../../src/core/api';
+import * as api from '../../src/core/kernel/api';
 
 const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.4.json'), 'utf8'));
 
@@ -38,7 +38,7 @@ describe('the public interface holds', () => {
 
 // CT4–CT5: the kernel asks nothing of where it runs but the language itself
 import { createContext, runInContext } from 'node:vm';
-import { utf8 } from '../../src/core/domain/util';
+import { utf8 } from '../../src/core/kernel/util';
 describe('the kernel runs in a bare engine', () => {
   it('CT4 the plain script, in a context with no host objects at all, gives the golden answers', () => {
     execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });

@@ -1,6 +1,6 @@
 // Event summaries (history packs). A summary is structured: one field per section, motives one entry per character
 // with the entities it names. Older packs may still give a plain (labelled) text; it is read as it is.
-import type { Id } from './types';
+import type { Id } from '../kernel';
 
 /** One key character's (or group's) goal: why they act and what they know or do not know. `who` as written,
  *  `entity_ids` the registry entities it names (empty for a group the registry does not hold). */

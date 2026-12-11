@@ -9,7 +9,7 @@
 //   reply   — what the game master gets (the ruling, the states)
 //   review  — the reply held to the ruling; states and GM-started fights recorded
 //   panel   — the timeline window's view and its edits
-export { indexCombat, lintCombat, type CombatIndex } from './graph';
+export { indexCombat, lintCombat, type CombatIndex } from '../kernel';
 export { applyCombat, emptyCombatState, fightNow, holderOf, knowsNode, linksOf, statusesOf, styleOf, walkCombat, type CombatState, type Replayed } from './state';
 export { fightFromMessage, fightNowInput, type FightOut } from './message';
 export { identifyInFight } from './who';

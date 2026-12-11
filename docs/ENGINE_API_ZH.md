@@ -257,7 +257,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 
 ## 稳定性
 
-- 公开接口就是 [`src/core/api.ts`](../src/core/api.ts) 导出的那些，仓库里其他任何东西都不算。`State` 是不透明的，只能通过 `query` 读。
+- 公开接口就是 [`src/core/kernel/api.ts`](../src/core/kernel/api.ts) 导出的那些，仓库里其他任何东西都不算。`State` 是不透明的，只能通过 `query` 读。
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
 - 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quoteInText } from '../../src/core/domain/util';
+import { quoteInText } from '../../src/core/kernel/util';
 
 describe('evidence quotes', () => {
   const msg = '（夜里我抄近路穿过第七学区的背街小巷，两个染着黄毛的混混堵在巷口，伸手要钱。我没理他们，直接一拳打在领头那个的脸上。）';

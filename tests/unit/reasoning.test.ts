@@ -1,8 +1,8 @@
-// RD1–RD6: reading a text into ledger entries (src/core/reasoning.ts): the request and the answer are handled by
+// RD1–RD6: reading a text into ledger entries (src/core/kernel/reasoning.ts): the request and the answer are handled by
 // pure functions; the model call is the caller's (here: a written answer).
 import { describe, expect, it } from 'vitest';
-import { createWorld, reduce, query, type Entry } from '../../src/core/kernel';
-import { read, foresee } from '../../src/core/reasoning';
+import { createWorld, reduce, query, type Entry } from '../../src/core/kernel/kernel';
+import { read, foresee } from '../../src/core/kernel/reasoning';
 
 const world = () => createWorld({
   predicates: [{ id: 'condition', value_type: 'string' }, { id: 'holder', value_type: 'entity_ref' }, { id: 'alive', value_type: 'boolean' }],

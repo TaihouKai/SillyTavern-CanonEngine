@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
 import { CanonEngine } from '../../src/core/runtime/engine';
-import { validatePackText } from '../../src/core/domain/pack';
+import { validatePackText } from '../../src/core/game/pack';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 const other = readFileSync(join(ROOT, 'examples', 'demo', 'frames-demo.canon.json'), 'utf8');

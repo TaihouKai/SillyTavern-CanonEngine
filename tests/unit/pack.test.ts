@@ -1,14 +1,15 @@
 // P01-P18: deterministic pack, clock and reducer behaviour.
 import { describe, expect, it } from 'vitest';
-import { validatePack, validatePackText, WORLD_INFO_ERROR } from '../../src/core/domain/pack';
-import { valuesEqual, normalizeValue } from '../../src/core/domain/values';
-import { factAt } from '../../src/core/domain/reducer';
-import { reduce, evalCondition, triLabel, applyRecord } from '../../src/core/domain/ledger';
-import { buildBootstrap, crossedCandidates, adjudicateDefault, occurrenceWindow, hardDeadlinesReached } from '../../src/core/domain/schedule';
-import { formatTick, toTick, parseDateLabel, parseOriginLabel, whenToStoryTime } from '../../src/core/domain/time';
-import { effectToDelta } from '../../src/core/domain/delta';
-import { hashObject } from '../../src/core/domain/util';
-import type { LedgerRecord } from '../../src/core/domain/types';
+import { validatePack, validatePackText, WORLD_INFO_ERROR } from '../../src/core/game/pack';
+import { valuesEqual, normalizeValue } from '../../src/core/kernel/values';
+import { factAt } from '../../src/core/kernel/reducer';
+import { reduce, evalCondition, triLabel, applyRecord } from '../../src/core/game/ledger';
+import { buildBootstrap, crossedCandidates, adjudicateDefault, occurrenceWindow, hardDeadlinesReached } from '../../src/core/game/schedule';
+import { formatTick, toTick, parseDateLabel, parseOriginLabel } from '../../src/core/kernel/time';
+import { whenToStoryTime } from '../../src/core/game/when';
+import { effectToDelta } from '../../src/core/game/effects';
+import { hashObject } from '../../src/core/kernel/util';
+import type { LedgerRecord } from '../../src/core/kernel/types';
 import { demoRaw, unrelatedRaw, load, T } from './helpers';
 
 const errs = (raw: unknown) => validatePack(raw).errors.map((e) => `${e.path} ${e.message}`).join('\n');

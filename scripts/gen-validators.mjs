@@ -12,7 +12,7 @@ for (const f of readdirSync('schemas/runtime')) {
   schemas[name] = JSON.parse(readFileSync(join('schemas/runtime', f), 'utf8'));
 }
 
-// The general engine's own steps (src/core/reasoning.ts) are compiled apart: the kernel build carries no other task.
+// The general engine's own steps (src/core/kernel/reasoning.ts) are compiled apart: the kernel build carries no other task.
 const KERNEL = ['read', 'foresee'];
 function emit(file, names) {
   const ajv = new Ajv2020({ allErrors: true, strict: false, code: { source: true, esm: true } });

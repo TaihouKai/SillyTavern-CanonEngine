@@ -4,12 +4,12 @@
 //
 // This file is a public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md): what it exports is the kernel's interface,
 // versioned by API_VERSION. Everything it imports is internal and may change.
-import { createWorld, type World, type WorldDef, type WorldEntityDef } from './domain/world';
-import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './domain/reducer';
-import { WorldIndex } from './domain/world-query';
-import { comingAt, grudgeId, grudgesNow } from './domain/consequences';
-import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Until } from './domain/types';
-import { EngineError } from './domain/util';
+import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
+import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
+import { WorldIndex } from './world-query';
+import { comingAt, grudgeId, grudgesNow } from './consequences';
+import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Until } from './types';
+import { EngineError } from './util';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
 export const API_VERSION = '0.4.1';

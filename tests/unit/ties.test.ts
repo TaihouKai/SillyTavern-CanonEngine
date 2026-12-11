@@ -11,8 +11,8 @@ import { makeEngine, tick, at, occ } from './fake';
 import { ROOT, ordinary } from './helpers';
 import { playedProfile, recognitionGroups } from '../../src/core/runtime/integration';
 import { PROMPTS } from '../../src/core/runtime/prompts';
-import { lintPack, validatePackText } from '../../src/core/domain/pack';
-import { ADDRESS_USES, cleanAddress, mergeAddress, settleAddress } from '../../src/core/domain/address';
+import { lintPack, validatePackText } from '../../src/core/game/pack';
+import { ADDRESS_USES, cleanAddress, mergeAddress, settleAddress } from '../../src/core/kernel/address';
 
 const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
 // a second person of the pack, and how she and Mira stand: neighbours from the start, close after the ambush

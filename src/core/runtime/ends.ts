@@ -4,9 +4,8 @@
 // the rest of the game. The analysis gives each one with the fact; code reads it, and a missing or unreadable one is
 // asked again of the same model in its own conversation (it knows the scene and what it recorded), only those, as
 // often as it takes within a few rounds. Only a model that keeps failing to answer fails the turn.
-import type { FactDelta, Id, Until } from '../domain/types';
-import type { LoadedPack } from '../domain/pack';
-import { EngineError } from '../domain/util';
+import { type FactDelta, type Id, type Until, EngineError } from '../kernel';
+import type { LoadedPack } from '../game/pack';
 import { callFollowUp, TASK_TAG, type ChatMsg, type ModelPort, type StructuredOpts } from './model';
 import { UNTIL_RULE } from './prompts';
 

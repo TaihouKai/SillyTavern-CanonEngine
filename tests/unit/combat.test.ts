@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validatePack } from '../../src/core/domain/pack';
+import { validatePack } from '../../src/core/game/pack';
 import { demoRaw, unrelatedRaw } from './helpers';
 
 const msgs = (raw: unknown) => { const r = validatePack(raw); return { ok: r.ok, errors: r.errors.map((e) => `${e.path} ${e.message}`), warnings: r.warnings.map((e) => `${e.path} ${e.message}`) }; };
@@ -87,9 +87,9 @@ describe('combat section of a pack', () => {
   });
 });
 
-import { reduce } from '../../src/core/domain/ledger';
+import { reduce } from '../../src/core/game/ledger';
 import { fightNow, knowsNode, linksOf, statusesOf, styleOf, walkCombat } from '../../src/core/combat';
-import type { LedgerRecord } from '../../src/core/domain/types';
+import type { LedgerRecord } from '../../src/core/kernel/types';
 import { load, T } from './helpers';
 
 let seq = 0;

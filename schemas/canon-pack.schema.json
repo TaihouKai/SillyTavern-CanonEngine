@@ -1476,7 +1476,7 @@
       "description": "A link between two nodes of the setting (an entity's ability among them): always in force."
     },
     "aspects": {
-      "description": "What the world knows of the entity, in fixed kinds (src/core/domain/aspects.ts): 常态, 思考方式, 对抗倾向 (people), 能力, 设定归属, 战斗中. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.",
+      "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): 常态, 思考方式, 对抗倾向 (people), 能力, 设定归属, 战斗中. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.",
       "type": "object",
       "properties": {
         "nature": {

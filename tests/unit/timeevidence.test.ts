@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
 import { checkTimeEvidence, dialClocks, settleSceneEnd, writtenMinutes, UNTIMED_ADVANCE_MAX, CLOCK_READING_SLACK } from '../../src/core/runtime/scenetime';
-import { fromTick } from '../../src/core/domain/time';
+import { fromTick } from '../../src/core/kernel/time';
 import { PROMPTS } from '../../src/core/runtime/prompts';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
