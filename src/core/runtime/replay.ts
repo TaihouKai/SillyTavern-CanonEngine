@@ -3,8 +3,9 @@
 import type { LoadedPack } from '../domain/pack';
 import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/values';
 import type { LedgerRecord } from '../domain/types';
-import type { WorldState } from '../domain/reducer';
-import { applyRecord, emptyState, evalCondition, factAt, triLabel } from '../domain/reducer';
+import type { WorldState } from '../domain/ledger';
+import { factAt } from '../domain/reducer';
+import { applyRecord, emptyState, evalCondition, triLabel } from '../domain/ledger';
 import { hashObject, quickHash, quoteInText, sha256, stableStringify } from '../domain/util';
 import type { Interpretation, ManualRecord, RecordDraft, SourceEntry } from './types';
 import { grudgeChange, type GrudgeChange } from '../hostility';

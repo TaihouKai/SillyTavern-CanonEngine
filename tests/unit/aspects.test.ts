@@ -3,9 +3,9 @@
 // fact of the world, and what comes with it reaches whoever holds or belongs. The player character has the same
 // aspects (read from the Persona) and is read the same way (user: "我的Persona应当一样对待").
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/reducer';
+import { reduce } from '../../src/core/domain/ledger';
 import { aspectReader, aspectWritten, ASPECTS, ASPECT_KEYS } from '../../src/core/domain/aspects';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { combatNodes, fightNow, knowsNode, linksOf, tiesOf, walkCombat } from '../../src/core/combat/state';
 import type { CanonPack, LedgerRecord } from '../../src/core/domain/types';
 import { makeEngine, tick, at } from './fake';
@@ -44,14 +44,14 @@ describe('条目的属性', () => {
     mira.aspects!.nature = [{ from_event: null, habits: 'hums', uses: 'x', others: 'x', limits: 'x' }, { from_event: 'conflict-begins', habits: 'trembles', uses: 'x', others: 'x', limits: 'x' }];
     const L = load(raw);
     const READ = aspectReader(['abilities', 'nature'] as const);
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const now = READ(idx, 'mira');
     expect(Object.keys(now)).toEqual(['abilities', 'nature']);   // nothing it did not name
     expect(now.abilities.map((a) => a.id)).toEqual(['cb-emergency-care']);   // the later one not yet
     expect(now.nature!.version.habits).toBe('hums');
     // once its event occurred: the later ability and version hold
     const st = reduce(L, [rec(T(0, 9), { kind: 'canon_occurrence', packEventId: 'conflict-begins', disposition: 'occurred' })]);
-    const later = READ(new WorldIndex(L, st), 'mira');
+    const later = READ(new GameIndex(L, st), 'mira');
     expect(later.abilities.map((a) => a.id)).toEqual(['cb-emergency-care', 'cb-later']);
     expect(later.nature!.version.habits).toBe('trembles');
     // a display gets every version as written
@@ -210,9 +210,9 @@ describe('uses in a pack', () => {
     mira.aspects!.abilities = [ab('cb-power', { from_event: 'conflict-begins' }), ab('cb-move', { of: 'cb-power' }), mira.aspects!.abilities![0]];
     const L = load(raw);
     const READ2 = aspectReader(['abilities'] as const);
-    expect(READ2(new WorldIndex(L, reduce(L, [])), 'mira').abilities.map((a) => a.id)).toEqual(['cb-emergency-care']);
+    expect(READ2(new GameIndex(L, reduce(L, [])), 'mira').abilities.map((a) => a.id)).toEqual(['cb-emergency-care']);
     const st = reduce(L, [rec(T(0, 9), { kind: 'canon_occurrence', packEventId: 'conflict-begins', disposition: 'occurred' })]);
-    expect(READ2(new WorldIndex(L, st), 'mira').abilities.map((a) => a.id)).toEqual(['cb-power', 'cb-move', 'cb-emergency-care']);
+    expect(READ2(new GameIndex(L, st), 'mira').abilities.map((a) => a.id)).toEqual(['cb-power', 'cb-move', 'cb-emergency-care']);
     expect(L.combat.nodes.get('cb-move')).toMatchObject({ of: 'cb-power', owner: 'mira' });
   });
 });

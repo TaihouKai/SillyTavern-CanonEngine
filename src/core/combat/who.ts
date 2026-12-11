@@ -9,7 +9,7 @@
 import type { Id, NameBinding } from '../domain/types';
 import { bindingFrom, describes } from '../domain/names';
 import { normalizeName } from '../domain/values';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { quoteInText, uniq } from '../domain/util';
 import type { LoreEntry } from '../runtime/lore';
 import { callStructured, type ModelPort } from '../runtime/model';
@@ -58,7 +58,7 @@ function ranked(texts: Map<Id, Set<string>>, words: string, n: number, things = 
 }
 
 /** What the setting and the lorebook say about a person, as one text. */
-function personText(index: WorldIndex, id: Id, lore: LoreEntry[]): string {
+function personText(index: GameIndex, id: Id, lore: LoreEntry[]): string {
   const L = index.pack;
   const e = L.entities.get(id)!;
   const n = READ(index, id).nature?.version;
@@ -74,7 +74,7 @@ function personText(index: WorldIndex, id: Id, lore: LoreEntry[]): string {
  *  (`near`) always in. Each newcomer gets their best in turn: the first's best, the second's best, the first's
  *  second… (live: a thief and a twin-tailed girl of 风纪委员 who appeared out of thin air; the thief's eight filled the
  *  list, 白井黑子 — the girl's best — was never offered, and the girl was taken for someone else). */
-export function whoCandidates(index: WorldIndex, words: string[], lore: LoreEntry[], near: Id[] = []): Id[] {
+export function whoCandidates(index: GameIndex, words: string[], lore: LoreEntry[], near: Id[] = []): Id[] {
   const L = index.pack;
   const texts = new Map([...L.entities.values()].filter((e) => e.kind === 'person').map((e) => [e.id, grams(personText(index, e.id, lore))]));
   const lists = words.map((w) => ranked(texts, w, PER_PERSON));
@@ -90,7 +90,7 @@ export function whoCandidates(index: WorldIndex, words: string[], lore: LoreEntr
 
 /** The setting's abilities and dangers most like each thing the message shows (its words and what it is), that none
  *  of the fighters has (what they have comes with them), nor the fight already. */
-export function thingCandidates(index: WorldIndex, things: string[], fighters: Id[], inFight: Id[] = []): Id[] {
+export function thingCandidates(index: GameIndex, things: string[], fighters: Id[], inFight: Id[] = []): Id[] {
   const L = index.pack;
   if (!things.length) return [];
   const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
@@ -99,7 +99,7 @@ export function thingCandidates(index: WorldIndex, things: string[], fighters: I
 }
 
 /** The names of what someone has now: their abilities, and what they hold or belong to. */
-function ownNames(index: WorldIndex, id: Id): string[] {
+function ownNames(index: GameIndex, id: Id): string[] {
   const L = index.pack, N = combatNodes(L, index.state);
   return uniq(linksOf(L, index.state, id).map((l) => (l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === 'ability' ? N.get(l.node)!.name : ''))).filter(Boolean).slice(0, 10);
 }
@@ -109,7 +109,7 @@ function ownNames(index: WorldIndex, id: Id): string[] {
  *  id). Returns notes for the turn's warnings and the 称呼 it found: the words the message calls them by (names.ts). A
  *  failed call leaves the fight as it was. */
 export async function identifyInFight(a: {
-  port: ModelPort; index: WorldIndex; fight: FightOut | null | undefined; text: string; timeLabel: string;
+  port: ModelPort; index: GameIndex; fight: FightOut | null | undefined; text: string; timeLabel: string;
   lore: LoreEntry[]; near: Id[]; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void;
   /** The player character: a fighter whatever the message says (what they have is theirs, read from the Persona like
    *  anyone's: live, a light shield and a light blade of the player's own were matched to other people's). */

@@ -1,0 +1,80 @@
+{
+ "at": "2026-12-11T18:19:27.456Z",
+ "results": [
+  {
+   "name": "Setup: every draft was sent back; the turn failed",
+   "pass": true,
+   "detail": "{\"phase\":\"error\",\"message\":\"The reply could not be validated within 2 repairs. Last problems: Narration \\\"早已不在人世\\\" presupposes Mira.alive=false, but the actual state is true (established by: Pack baseline at coverage start (demo-harbor@1.0.0)). No supported change is recorded through this scene.\",\"c"
+  },
+  {
+   "name": "CP-UI1 the status bar offers 许愿 when the game is stuck",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "CP-UI2 the dialog says where it is stuck and takes a wish",
+   "pass": true,
+   "detail": "Copilot（许愿）\n关闭\n卡在哪里\nNarration \"早已不在人世\" presupposes Mira.alive=false, but the actual state is true (established by: Pack baseline at coverage start (demo-harbor@1.0.0)). No supported change is recorded through this scene.\n你的愿望\nCopilot 的每份提议都先由引擎真实试跑；跑不通的不会给你看，会带着引擎的报错让它重提。都不通时改为「按原样接受」。\n许愿\n按原样接受"
+  },
+  {
+   "name": "CP-UI3 a proposal is shown only after the engine ran the turn with it: the reply that passed waits with it",
+   "pass": true,
+   "detail": "{\"id\":\"fix_8573a48572ec27f665b074d6\",\"diagnosis\":\"账上把 Mira 记成活着，故事里她已经去世。\",\"statement\":\"Mira 已经去世。\",\"lines\":[{\"entityId\":\"mira\",\"name\":\"Mira\",\"predicate\":\"alive\",\"from\":\"true\",\"to\":\"false\",\"why\":\"故事里这么写\"}],\"accept\":false,\"waived\":[],\"round\":2,\"kind\":\"turn\",\"reply\":\"Mira 早已不在人世，诊所的门锁着。DEAD_G\"}"
+  },
+  {
+   "name": "CP-UI4 nothing is published while it waits",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "CP-UI5 the refused proposal went back to the copilot with the reason",
+   "pass": true,
+   "detail": "2"
+  },
+  {
+   "name": "CP-UI6 approved: the reply is out, the correction is recorded, the game is no longer stuck",
+   "pass": true,
+   "detail": "{\"n\":3,\"f\":false,\"s\":\"idle\"}"
+  },
+  {
+   "name": "CP-UI7 the correction is listed with 撤销",
+   "pass": true,
+   "detail": "Copilot（许愿）\n关闭\n已批准：更正已记入，回复已发出。\n现在没有卡住的地方。游戏卡住时，状态栏会出现「许愿」。\n已做的更正\nMira 已经去世。 Mira.alive = false\n撤销"
+  },
+  {
+   "name": "CP-UI8 play goes on after the correction",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "CP-UI9 after a reload the correction is still in force and nothing is stuck",
+   "pass": true,
+   "detail": "{\"phase\":\"idle\",\"message\":\"\",\"canRetry\":false,\"canCancel\":false}"
+  },
+  {
+   "name": "CP-UI10 refused: no reply, no correction, the books as before",
+   "pass": true,
+   "detail": "{\"n\":6,\"n1\":6}"
+  },
+  {
+   "name": "CP-UI11 按原样接受: the reply is out as written and its version is recorded",
+   "pass": true,
+   "detail": "{\"a\":true,\"f\":true,\"s\":\"idle\"}"
+  },
+  {
+   "name": "CP-UI12 当前事实: a fact corrected by hand is recorded at once, without the model, and listed",
+   "pass": true,
+   "detail": "{\"f\":false}"
+  },
+  {
+   "name": "CP-UI13 撤销 in the inspector takes the correction out again",
+   "pass": true,
+   "detail": "{\"f\":true,\"s\":\"idle\"}"
+  },
+  {
+   "name": "No script errors in the page console (other extensions aside)",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

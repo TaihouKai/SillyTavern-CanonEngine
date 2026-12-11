@@ -70,5 +70,26 @@ for (const f of walk('src/core')) {
     }
   }
 }
+// The general engine (src/core/api.ts: the kernel and its reasoning steps) knows no original story, no player, no
+// chat and no host: the code it is built from (what its entry imports, and what those import; type-only imports
+// carry no code) is the files below and nothing else. A history pack and its timeline, the session, the combat,
+// hostility and other modules are built on it, never the other way. (combat/graph.ts: a world's setting graph is
+// part of its definition.)
+const KERNEL = new Set(['api', 'kernel', 'reasoning', 'generated/kernel-validators.js', 'combat/graph',
+  ...['types', 'util', 'values', 'time', 'frames', 'aspects', 'world', 'delta', 'names', 'address', 'reducer', 'consequences', 'world-query'].map((f) => `domain/${f}`)].map((f) => `src/core/${f}`));
+const seen = new Set();
+const queue = ['src/core/api'];
+while (queue.length) {
+  const f = queue.pop();
+  if (seen.has(f)) continue;
+  seen.add(f);
+  if (!KERNEL.has(f)) { if (!f.startsWith('schemas/')) problems.push(`${f}: is built into the general engine (reached from src/core/api.ts); the kernel imports no pack, session or module code`); continue; }
+  if (f.endsWith('.js')) continue;
+  const src = readFileSync(`${f}.ts`, 'utf8');
+  for (const m of src.matchAll(/^\s*(?:import|export)\b([^;'"`]*?)\bfrom\s*['"]([^'"]+)['"]/gm)) {
+    if (/^\s*type\b/.test(m[1]) || !m[2].startsWith('.')) continue;
+    queue.push(rel(resolve(dirname(`${f}.ts`), m[2])));
+  }
+}
 if (problems.length) { console.error('Boundary problems:\n  ' + problems.join('\n  ')); process.exit(1); }
-console.log(`boundary ok: src/core stands alone; hosts use src/core/index.ts; ${Object.keys(MODULES).join(', ')} are used through their index.ts`);
+console.log(`boundary ok: src/core stands alone; hosts use src/core/index.ts; ${Object.keys(MODULES).join(', ')} are used through their index.ts; the general engine is built from ${seen.size} files of its own`);

@@ -11,12 +11,14 @@ import { cleanViews } from '../domain/address';
 import { buildBootstrap, causeOf, eventsOfNow, isDue, pendingHard, forcedCompletion, linkedCompletion, focusedLive } from '../domain/schedule';
 import { loreOverrideMap, overlayPack, searchTerms, termsFor, textHash, worldBatches, worldItems, worldResults, type WorldAddition, type WorldChange, type WorldCheckOut, type WorldOverride, type WorldSettings } from './worldset';
 import { effectTarget, effectToDelta } from '../domain/delta';
+import { GameIndex } from '../domain/game-index';
 import { WorldIndex } from '../domain/world-query';
 import { aspectReader } from '../domain/aspects';
 import { agoLabel, eventTimeText, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick } from '../domain/time';
 import { EngineError, hashObject, newId, quoteInText, sceneRoot, sha256, uniq, deepClone } from '../domain/util';
-import type { WorldState } from '../domain/reducer';
-import { factAt, reduce as reduceRecords } from '../domain/reducer';
+import type { WorldState } from '../domain/ledger';
+import { factAt } from '../domain/reducer';
+import { reduce as reduceRecords } from '../domain/ledger';
 import type { HostPort } from './host';
 import { checkProposal, copilotSystem, correctionRecord, COPILOT_GUIDE_EN, COPILOT_GUIDE_ZH, type CopilotOut, type CorrectionLine } from '../copilot';
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
@@ -102,7 +104,7 @@ const outputBudget = (text: string) => Math.min(16384, Math.max(4096, 2048 + Str
 /** The people of the story's events under way now or starting within three hours (not yet over), nearest first: who
  *  may be about here (live: the silver-haired nun on the rooftops an hour before 「茵蒂克丝坠落阳台」 was nobody, as
  *  茵蒂克丝 was in nothing the message or the story so far had named). */
-export function peopleOfNow(index: WorldIndex, tick = index.state.clock.lo): Id[] {
+export function peopleOfNow(index: GameIndex, tick = index.state.clock.lo): Id[] {
   const L = index.pack;
   return uniq(eventsOfNow(L, index.state, tick).flatMap((id) => L.events.get(id)!.entity_ids.filter((x) => L.entities.get(x)?.kind === 'person')));
 }
@@ -111,7 +113,7 @@ export function peopleOfNow(index: WorldIndex, tick = index.state.clock.lo): Id[
  *  another name of theirs (mode indirect or alias) — not a pronoun, and not words the reading called "direct" that are
  *  no name of theirs (live: 「公园的自动贩卖机」, the machine in the park, was the park "directly", and the next message's
  *  「机器」 the park too) — of the kind the reading says they are (a person, a place, an object, an organization). */
-export function bindable(index: WorldIndex, mode: string | undefined, kind: string | undefined, words: string, id: Id): boolean {
+export function bindable(index: GameIndex, mode: string | undefined, kind: string | undefined, words: string, id: Id): boolean {
   if (mode !== 'indirect' && mode !== 'alias') return false;
   if (index.isNameOf(words, id) || (mode === 'indirect' && !describes(words))) return false;
   // (words that are something else — an ability, "光之实体" — are not a person, place, object or organization: live, the
@@ -122,7 +124,7 @@ export function bindable(index: WorldIndex, mode: string | undefined, kind: stri
 
 /** An id the model gave: as it is when it is one; else, read as a name ("index-librorum-prohibitorum"), the one entity
  *  it names; else none. */
-export function candidateId(index: WorldIndex, x: string): Id | null {
+export function candidateId(index: GameIndex, x: string): Id | null {
   if (index.entityExists(x) || index.pack.events.has(x) || index.state.occurrences.has(x)) return x;
   return index.whoOne(x.replace(/[-_.]+/g, ' ').trim());
 }
@@ -291,7 +293,7 @@ export class CanonEngine {
   }
   /** Entities whose lore the story model needs this turn: the scene, what the player and the last reply
    *  referred to, and the planner's actors. A bounded list, never the whole registry. */
-  private loreNames(index: WorldIndex, retrieval: Retrieval, plan: { steps: { status: string; actors: Id[] }[] } | null): string[] {
+  private loreNames(index: GameIndex, retrieval: Retrieval, plan: { steps: { status: string; actors: Id[] }[] } | null): string[] {
     const ids: Id[] = [];
     for (const [id, tags] of retrieval.entities) if (tags.has('scene') || tags.has('mentioned')) ids.push(id);
     for (const s of (plan?.steps || []).filter((s) => s.status === 'ready' || s.status === 'proposed').slice(0, 6)) ids.push(...s.actors);
@@ -317,7 +319,7 @@ export class CanonEngine {
   }
   /** Lets the user cancel a reconcile that runs outside an operation (chat load, edits). */
   private reconcileAbort: AbortController | null = null;
-  current: { replay: ReplayResult; index: WorldIndex } | null = null;
+  current: { replay: ReplayResult; index: GameIndex } | null = null;
   private opActive: { operationId: string; abort: AbortController; fences: Fences | null; op: OpType } | null = null;
   private mutex: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
@@ -477,7 +479,7 @@ export class CanonEngine {
    *  gave is read by code; what is missing or unreadable is asked again of the same model in that task's conversation,
    *  only those facts. A model that cannot answer after a few rounds fails the turn (EngineError). */
   private async settleEnds(task: TaskName, system: string, input: unknown, answer: unknown, items: { get: () => unknown; set: (u: Until) => void; text: string }[],
-    pack: LoadedPack, index: WorldIndex, signal: AbortSignal | undefined, operationId: string | undefined, what: string): Promise<void> {
+    pack: LoadedPack, index: GameIndex, signal: AbortSignal | undefined, operationId: string | undefined, what: string): Promise<void> {
     if (!items.length) return;
     const now = index.state.clock.lo;
     const isOpen = (id: Id) => !index.state.dispositions.has(id) && (pack.timeIndex.find((t) => t.id === id)?.hi ?? -Infinity) >= now;
@@ -749,7 +751,7 @@ export class CanonEngine {
     }
     const issue = r!.issue;
     const result = r!;
-    this.current = { replay: result, index: new WorldIndex(pack, result.state) };
+    this.current = { replay: result, index: new GameIndex(pack, result.state) };
     if (!issue) { this.pruneFocus(c, pack, result.state); this.prunePreferred(c, pack, result.state); }
     const fingerprintChanged = result.fingerprint !== c.transcriptFingerprint;
     c.ledgerRecords = result.ledger;
@@ -810,7 +812,7 @@ export class CanonEngine {
   // ---------------------------------------------------------------------------------------------
   // Message interpretation (extraction for user messages; review/extraction for GM messages)
 
-  private stateFacts(index: WorldIndex, ents: Id[], tick: number): string {
+  private stateFacts(index: GameIndex, ents: Id[], tick: number): string {
     const lines: string[] = [];
     for (const id of uniq(ents)) {
       if (!index.entityExists(id)) continue;
@@ -826,7 +828,7 @@ export class CanonEngine {
    *  resolves names to ids, and a "new" entity with a known name maps to the existing one. */
   /** The entities relevant to a text, for an analysis step. With notes (the steps that judge plausibility: the
    *  world's reaction and the review), each line also carries the entity's short description from the pack. */
-  private registry(index: WorldIndex, text: string, extra: Iterable<Id> = [], opts: { notes?: boolean } = {}) {
+  private registry(index: GameIndex, text: string, extra: Iterable<Id> = [], opts: { notes?: boolean } = {}) {
     const pack = index.pack;
     const ids = new Set<Id>(extra);
     for (const m of index.scanEntities(text)) ids.add(m.id);
@@ -854,7 +856,7 @@ export class CanonEngine {
   }
 
   /** Candidate occurrences offered to discovery/extraction models (they map indirect references to ids). */
-  private occurrenceCatalogue(index: WorldIndex, text: string, limit = 40) {
+  private occurrenceCatalogue(index: GameIndex, text: string, limit = 40) {
     const hits = new Set(index.semanticSearch(text, limit, 0.8).map((h) => h.occurrenceId));
     for (const m of index.scanEntities(text)) for (const o of index.occurrencesForEntity(m.id)) hits.add(o);
     // recent actual occurrences (indirect references usually point at recent history)
@@ -863,7 +865,7 @@ export class CanonEngine {
     return [...hits].slice(0, limit).map((id) => { const o = index.state.occurrences.get(id)!; return { id, title: o.title, time: occurrenceTime(o), refPhrases: o.refPhrases }; });
   }
 
-  async extractUser(entry: SourceEntry, index: WorldIndex, signal?: AbortSignal, operationId = 'reconcile'): Promise<Interpretation> {
+  async extractUser(entry: SourceEntry, index: GameIndex, signal?: AbortSignal, operationId = 'reconcile'): Promise<Interpretation> {
     const pack = index.pack;
     const tick = index.state.clock.lo;
     const opportunities = this.opportunities(index, tick).map((o) => ({ event_id: o.id, title: o.title, hook: o.hook }));
@@ -1014,7 +1016,7 @@ export class CanonEngine {
   }
 
   /** The people with the player character where the reply before a message ended (its review's present). */
-  private presentBefore(entry: SourceEntry, index: WorldIndex): Id[] {
+  private presentBefore(entry: SourceEntry, index: GameIndex): Id[] {
     const c = this.campaign();
     if (!c) return [];
     const tr = this.host.readTranscript().filter((e) => e.role !== 'system');
@@ -1025,7 +1027,7 @@ export class CanonEngine {
 
   /** What an interpretation was validated against: the state before its message, and what the earlier messages had
    *  told about the entities it is about (replay.ts: the fast path and scopeHolds). */
-  private stampBasis(interp: Interpretation, index: WorldIndex, text: string) {
+  private stampBasis(interp: Interpretation, index: GameIndex, text: string) {
     const named = uniq(index.scanEntities(text).map((m) => m.id)).filter((x) => !interp.sceneEntities.includes(x));
     if (named.length) interp.named = named;
     interp.basisStateHash = stateHash(index.state);
@@ -1034,7 +1036,7 @@ export class CanonEngine {
 
   private async interpretMessage(entry: SourceEntry, idx: number, entries: SourceEntry[], r: ReplayResult, signal: AbortSignal | undefined, reevalReasons: string[] | null, accept = false): Promise<Interpretation> {
     const pack = this.pack();
-    const index = new WorldIndex(pack, r.state);
+    const index = new GameIndex(pack, r.state);
     if (entry.role === 'user') {
       const i = await this.extractUser(entry, index, signal);
       this.stampBasis(i, index, entry.text);
@@ -1103,7 +1105,7 @@ export class CanonEngine {
     const settled = records.filter((r) => r.packEventId && r.disposition).map((r) => r.packEventId!);
     if (!settled.length) return [];
     const pack = this.pack();
-    return settleRelations(this.host.model, pack, new WorldIndex(pack, this.overlay(state, records)), settled, { signal, operationId, log: (l) => this.debugLog('task', l) });
+    return settleRelations(this.host.model, pack, new GameIndex(pack, this.overlay(state, records)), settled, { signal, operationId, log: (l) => this.debugLog('task', l) });
   }
 
   /** A result recorded by hand (强制完成, 结束事件, 关联本局事件, 重新分析 with an after story) carries what it does to the
@@ -1188,7 +1190,7 @@ export class CanonEngine {
    *  for or the call failed (the reply goes ahead without it). Who is decided here: the pack's people with a 思考方式
    *  other than "rarely" who are in the scene or whom the player's message involves (named, referred to, or in the scene
    *  it sets), those it involves first. */
-  private fighterName(index: WorldIndex, profile: PlayerProfile | null, id: Id): string {
+  private fighterName(index: GameIndex, profile: PlayerProfile | null, id: Id): string {
     return profile && id === profile.playerId ? profile.personaName : index.entityName(id);
   }
 
@@ -1207,11 +1209,11 @@ export class CanonEngine {
   }
 
   /** 战斗分析 of this turn: what only the engine knows (the lorebook as this game has it, the Persona, the scene) for combat/judge.ts. */
-  private async judge(index: WorldIndex, profile: PlayerProfile | null, userEntry: SourceEntry | null, userInterp: Interpretation | null, prevGm: SourceEntry | null, prevGmInterp: Interpretation | null, tick: number, signal: AbortSignal, operationId: string): Promise<Ruling | null> {
+  private async judge(index: GameIndex, profile: PlayerProfile | null, userEntry: SourceEntry | null, userInterp: Interpretation | null, prevGm: SourceEntry | null, prevGmInterp: Interpretation | null, tick: number, signal: AbortSignal, operationId: string): Promise<Ruling | null> {
     const places = uniq([...(userInterp?.sceneEntities || []), ...(prevGmInterp?.sceneEntities || [])]).filter((id) => index.entityKind(id) === 'place');
     const told = (userInterp?.records || []).filter((r) => r.kind === 'user_assertion').map((r) => `established: ${r.summary.replace(/^User asserted: /, '')}`);
     return judgeFight({
-      port: this.host.model, index, overlay: (records) => new WorldIndex(index.pack, this.overlay(index.state, records)),
+      port: this.host.model, index, overlay: (records) => new GameIndex(index.pack, this.overlay(index.state, records)),
       playerId: profile?.playerId ?? null, personaName: profile?.personaName || '', personaText: profile?.personaText || '',
       playerPublic: profile?.publicIdentity || '',
       otherPlayers: this.pcProfiles(index).slice(1).map((p) => ({ id: p.playerId, name: p.personaName, text: p.personaText, public: p.publicIdentity || '' })),
@@ -1227,7 +1229,7 @@ export class CanonEngine {
     });
   }
 
-  private async planMinds(index: WorldIndex, retrieval: Retrieval, context: string, userEntry: SourceEntry, prevGm: SourceEntry | null, playerName: string, involved: Id[], signal: AbortSignal, operationId: string): Promise<string> {
+  private async planMinds(index: GameIndex, retrieval: Retrieval, context: string, userEntry: SourceEntry, prevGm: SourceEntry | null, playerName: string, involved: Id[], signal: AbortSignal, operationId: string): Promise<string> {
     const userText = this.ooc(userEntry.text).story;
     const named = new Set([...index.scanEntities(userText).map((m) => m.id), ...involved]);
     const people = mindPeople(index, retrieval)
@@ -1296,8 +1298,8 @@ export class CanonEngine {
   /** Time leap: the leap plan (what the player's description changes; one model call), then every crossed canon event
    *  settled in time order — the planned ones as planned, the rest by the ordinary offscreen adjudication. The result
    *  is staged for the reply (committed with it). A HARD event the description rules out sends the message back. */
-  private async stageLeap(index: WorldIndex, userEntry: SourceEntry, leapTo: number, leapFinal: number | null, signal: AbortSignal | undefined, operationId: string): Promise<{
-    records: RecordDraft[]; stagedHard: Map<Id, import('../domain/types').Occurrence>; notes: string[]; section: string; index: WorldIndex; plan: CheckedLeapPlan;
+  private async stageLeap(index: GameIndex, userEntry: SourceEntry, leapTo: number, leapFinal: number | null, signal: AbortSignal | undefined, operationId: string): Promise<{
+    records: RecordDraft[]; stagedHard: Map<Id, import('../domain/types').Occurrence>; notes: string[]; section: string; index: GameIndex; plan: CheckedLeapPlan;
   }> {
     const pack = index.pack;
     const clock = index.state.clock.lo;
@@ -1339,7 +1341,7 @@ export class CanonEngine {
       pack, state: index.state, fromExclusive: clock, toInclusive: leapTo, exclude: new Set(), port: this.host.model, plan: this.activePlan(), forcedAllowed: true,
       signal, operationId, facts: this.recentSituation(index), log: (l) => this.debugLog('task', l), leap: { decided },
     });
-    const leapIndex = new WorldIndex(pack, this.overlay(index.state, adj.records));
+    const leapIndex = new GameIndex(pack, this.overlay(index.state, adj.records));
     const settled = adj.records.filter((r) => r.packEventId && !plan.decisions.has(r.packEventId)).length;
     return {
       records: adj.records, stagedHard: adj.stagedHard, index: leapIndex, plan,
@@ -1372,13 +1374,13 @@ export class CanonEngine {
   }
 
   /** The recognition groups the reviewer saw at the end of a reply (stored by name for the next turn). */
-  private sceneGroupsOf(index: WorldIndex, userEntry: SourceEntry | null, ids: string[]): { sceneGroups?: string[] } {
+  private sceneGroupsOf(index: GameIndex, userEntry: SourceEntry | null, ids: string[]): { sceneGroups?: string[] } {
     const prof = this.campaign()?.integration ? this.profileFor(userEntry) : null;
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
     return groups.length ? { sceneGroups: groupNames(groups, ids) || [] } : {};
   }
 
-  private interpretationFromGate(messageId: string, variantId: string, contentHash: string, gate: GateResult, review: ReviewResult, index: WorldIndex, userEntry: SourceEntry | null, clock: number, origin: Interpretation['origin'], commitId: string): Interpretation {
+  private interpretationFromGate(messageId: string, variantId: string, contentHash: string, gate: GateResult, review: ReviewResult, index: GameIndex, userEntry: SourceEntry | null, clock: number, origin: Interpretation['origin'], commitId: string): Interpretation {
     const src = { messageId, variantId, contentHash };
     const records = gate.records.map((r) => ({ ...r, sourceRefs: [{ ...src, spans: (r.occurrences || []).map(() => ({ quote: '' })).slice(0, 0) }] }));
     // attach evidence spans from evaluator occurrences/transitions
@@ -1408,7 +1410,7 @@ export class CanonEngine {
   // Candidate review: whole-draft discovery -> fresh retrieval -> evaluator -> deterministic gate
 
   async reviewCandidate(a: {
-    text: string; index: WorldIndex; userEntry: SourceEntry | null; operationId: string; signal?: AbortSignal; mode: 'draft' | 'retained';
+    text: string; index: GameIndex; userEntry: SourceEntry | null; operationId: string; signal?: AbortSignal; mode: 'draft' | 'retained';
     plan: PlanRevision | null; forced: boolean; sceneSeeds: Id[]; reevalReasons: string[] | null; stagedNotes: string[]; stagedHard?: Map<Id, import('../domain/types').Occurrence>;
     fences?: Fences; attempt?: number; expectedEnd?: number;
     /** The story time the player's message jumps to (this turn), when known. */
@@ -1594,7 +1596,7 @@ export class CanonEngine {
   }
 
   /** Recent actual events for the planner: untyped history (e.g. someone detained) that the fact list does not show. */
-  private recentSituation(index: WorldIndex): string {
+  private recentSituation(index: GameIndex): string {
     const tick = index.state.clock.lo;
     const recent = [...index.state.occurrences.values()].filter((o) => o.time.lo >= tick - 2 * 1440).sort((a, b) => a.time.lo - b.time.lo || a.seq - b.seq).slice(-10);
     return recent.length ? 'Recent actual events:\n' + recent.map((o) => `- ${formatTick(o.time.lo)} ${o.title}: ${o.account.slice(0, 300)}`).join('\n') : 'No recent recorded events.';
@@ -1615,7 +1617,7 @@ export class CanonEngine {
    *  because the list stopped 12 hours after 10/10). The ones open where the scene is come first. */
   /** Time frames for the reviewer (only for a pack that has them): the scene's frame now, the frames in play (the
    *  scene's, those of nearby canon events and of places the text names) and how to report a change of frame. */
-  private framesInput(index: WorldIndex, tick: number, text: string, eventIds: Id[]): { time_frames?: object } {
+  private framesInput(index: GameIndex, tick: number, text: string, eventIds: Id[]): { time_frames?: object } {
     const fx = index.pack.frames;
     if (!fx.frames.size) return {};
     const origin = this.campaign()?.binding.originDate || null;
@@ -1634,7 +1636,7 @@ export class CanonEngine {
   }
 
   /** The scene's frame for reading the player's message (only when the scene is in a frame other than the main one). */
-  private currentFrameInput(index: WorldIndex, tick: number): { current_frame?: object } {
+  private currentFrameInput(index: GameIndex, tick: number): { current_frame?: object } {
     const id = sceneFrameOf(index.state);
     const f = index.pack.frames.frames.get(id);
     if (!f) return {};
@@ -1657,7 +1659,7 @@ export class CanonEngine {
     return { id, name: frameName(pack.frames, id, this.tr('主时间线', 'Main timeline')), local: f ? localTime(f, this.storyNow() ?? st.clock.lo) : null, main: !f };
   }
 
-  private canonNow(index: WorldIndex, tick: number, jumpTo: number | null = null): { id: string; title: string; window: string; original: string; in_progress?: string[] }[] {
+  private canonNow(index: GameIndex, tick: number, jumpTo: number | null = null): { id: string; title: string; window: string; original: string; in_progress?: string[] }[] {
     const pack = index.pack;
     const out: { id: string; title: string; window: string; original: string; in_progress?: string[] }[] = [];
     const at = jumpTo ?? tick;
@@ -1675,7 +1677,7 @@ export class CanonEngine {
     return out;
   }
 
-  private sceneBoxes(index: WorldIndex): { occurrence_id: string; title: string; beats: string[]; places: string[]; time: string }[] {
+  private sceneBoxes(index: GameIndex): { occurrence_id: string; title: string; beats: string[]; places: string[]; time: string }[] {
     const tick = index.state.clock.lo;
     const occs = index.state.occurrences;
     const recent = [...occs.values()].filter((o) => !o.packEventId && o.time.hi >= tick - 360).sort((a, b) => b.time.lo - a.time.lo || b.seq - a.seq);
@@ -1704,7 +1706,7 @@ export class CanonEngine {
     return c.planRevisions.find((p) => p.planId === c.activePlanId) || null;
   }
 
-  opportunities(index: WorldIndex, tick: number): { id: string; title: string; hook: string; when: string }[] {
+  opportunities(index: GameIndex, tick: number): { id: string; title: string; hook: string; when: string }[] {
     const pack = index.pack;
     const out: { id: string; title: string; hook: string; when: string }[] = [];
     for (const t of pack.timeIndex) {
@@ -1835,15 +1837,15 @@ export class CanonEngine {
         // of the joined reply; only the time after the first part is adjudicated now.)
         let carried: RecordDraft[] = [];
         let continuedInterp: Interpretation | null = null;
-        let carriedIndex: WorldIndex | null = null;
+        let carriedIndex: GameIndex | null = null;
         if (continuing) {
           const prefixEntries = entries.slice(0, -1);
           const rr = replay({ pack, branchId: c.branchId, bootstrap: c.bootstrapRecords, manual: c.manualRecords, entries: prefixEntries, store: c.interpretations });
           if (rr.issue) throw new EngineError('conflicting_transcript', 'cannot rebuild the prefix of the continued reply');
-          index = new WorldIndex(pack, rr.state);
+          index = new GameIndex(pack, rr.state);
           continuedInterp = this.current!.replay.applied.find((a) => a.index === entries.length - 1)?.interp || null;
           carried = deepClone((continuedInterp?.records || []).filter((r) => r.triggerCommitId || r.kind === 'time_advance'));
-          if (carried.length) carriedIndex = new WorldIndex(pack, this.overlay(rr.state, carried));
+          if (carried.length) carriedIndex = new GameIndex(pack, this.overlay(rr.state, carried));
         }
 
         // Planning (rolling, bounded) and, in parallel, how the world reacts to the player (separate goals).
@@ -2017,7 +2019,7 @@ export class CanonEngine {
             adj = prev ? { ...prev, records: [...prev.records, ...more.records], basis: [...prev.basis, ...more.basis], notes: [...prev.notes, ...more.notes], stagedHard: new Map([...prev.stagedHard, ...more.stagedHard]), forcedUsed: prev.forcedUsed || more.forcedUsed } : more;
             if (!more.records.length) break;
             // The evaluator must see staged offscreen history: review again with it (not a repair).
-            const stagedIndex = new WorldIndex(pack, this.overlay(rIndex.state, adj.records.filter((r) => r.storyTime.lo <= end.lo)));
+            const stagedIndex = new GameIndex(pack, this.overlay(rIndex.state, adj.records.filter((r) => r.storyTime.lo <= end.lo)));
             const stagedHard = new Map([...(lp?.stagedHard || []), ...adj.stagedHard]);
             review = await this.reviewCandidate({ text: candidate, index: stagedIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: [...(lp?.notes || []), ...adj.notes], stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
             // Gate HARD crossing with staged offscreen occurrences against the committed clock
@@ -2235,7 +2237,7 @@ export class CanonEngine {
     const pack = this.pack();
     const r = replay({ pack, branchId: c.branchId, bootstrap: c.bootstrapRecords, manual: c.manualRecords, entries, store: c.interpretations });
     if (r.issue) this.host.log('warn', 'post-commit replay issue: ' + r.issue.reasons.join('; '));
-    this.current = { replay: r, index: new WorldIndex(pack, r.state) };
+    this.current = { replay: r, index: new GameIndex(pack, r.state) };
     if (!r.issue) { this.pruneFocus(c, pack, r.state); this.prunePreferred(c, pack, r.state); }
     c.ledgerRecords = r.ledger;
     c.manifest = entries.map((e) => ({ messageId: e.messageId, variantId: e.variantId, contentHash: e.contentHash, role: e.role }));
@@ -2348,7 +2350,7 @@ export class CanonEngine {
     const profilePrompt = readFor ? `${PROMPTS.profile}\n${READ_FOR_NOTE}` : PROMPTS.profile;
     const abilitiesPrompt = readFor ? `${PROMPTS.persona_abilities}\n${READ_FOR_NOTE}` : PROMPTS.persona_abilities;
     const pack = this.pack();
-    const index = this.current?.index || new WorldIndex(pack, reduceRecords(pack, []));
+    const index = this.current?.index || new GameIndex(pack, reduceRecords(pack, []));
     // organizations with their leader and members at the game's time (pack facts), so the Persona's "SCHOOL" is
     // read together with who is in it
     const tick = index.state.clock.lo;
@@ -2442,7 +2444,7 @@ export class CanonEngine {
       ...orgs.filter((e) => named(e) || base.entities.get(e.id)?.name !== e.name).map((e) => e.id)]).slice(0, 30);
     const own = read.filter((a) => a.name?.trim() && !(a.existing_id && pack.entities.has(a.existing_id)) && !ids.some((id) => readOf(id) === a));
     if (!ids.length && !own.length) return read;
-    const index = this.current?.index || new WorldIndex(pack, reduceRecords(pack, []));
+    const index = this.current?.index || new GameIndex(pack, reduceRecords(pack, []));
     const members = memberships(index, index.state.clock.lo);
     const asRead = (a?: ProfileOut['affiliations'][number]) => (a ? { status: a.status, role: a.role || '' } : null);
     const cands = [
@@ -2717,25 +2719,25 @@ export class CanonEngine {
   }
 
   /** The profiles of the player characters who are in the world of this index, the lead first. */
-  private pcProfiles(index: WorldIndex): PlayerProfile[] {
+  private pcProfiles(index: GameIndex): PlayerProfile[] {
     return this.protagonists().filter((r, i) => i === 0 || index.playerIds.includes(r.profile.playerId)).map((r) => r.profile);
   }
   /** Several player characters: the list the review tasks get (nothing with one). */
-  private manyPcs(index: WorldIndex, message?: SourceEntry | null): { player_characters?: string[]; message_speaks_for?: string[] } {
+  private manyPcs(index: GameIndex, message?: SourceEntry | null): { player_characters?: string[]; message_speaks_for?: string[] } {
     if (index.playerIds.length < 2) return {};
     const by = new Map(this.protagonists().map((r) => [r.profile.playerId, r]));
     const marked = this.speaksFor(index, message);
     return { player_characters: index.playerIds.map((id) => `${id} | ${index.entityName(id)} | ${by.get(id)?.controller || 'the player'}`), ...(marked ? { message_speaks_for: marked.map((id) => `${id} | ${index.entityName(id)}`) } : {}) };
   }
   /** The player characters the host says a player message is written for (null: it does not say, or there is one). */
-  private speaksFor(index: WorldIndex, message?: SourceEntry | null): Id[] | null {
+  private speaksFor(index: GameIndex, message?: SourceEntry | null): Id[] | null {
     if (index.playerIds.length < 2 || !message?.speaksFor?.length) return null;
     const keys = new Set(message.speaksFor.map((k) => String(k || '')));
     const ids = this.protagonists().filter((r) => keys.has(r.who || '') && index.playerIds.includes(r.profile.playerId)).map((r) => r.profile.playerId);
     return ids.length ? ids : null;
   }
   /** The same, as the game master is told. */
-  private speaksForNote(index: WorldIndex, message?: SourceEntry | null): string {
+  private speaksForNote(index: GameIndex, message?: SourceEntry | null): string {
     const ids = this.speaksFor(index, message);
     if (!ids) return '';
     const rest = index.playerIds.filter((id) => !ids.includes(id));
@@ -2874,7 +2876,7 @@ export class CanonEngine {
 
   /** What the player's message may decide about: their decisions so far, recent contacts, and the events and
    *  storylines near now (ids for the scope of an engagement statement). */
-  private engagementContext(index: WorldIndex, profile: PlayerProfile, tick: number) {
+  private engagementContext(index: GameIndex, profile: PlayerProfile, tick: number) {
     const pack = index.pack;
     const near = integrationCandidates(index, profile, tick, { focus: this.campaign()?.focusEvents || [] });
     const contactEvents = index.state.contacts.slice(-8).filter((k) => k.scopeKind === 'event').map((k) => k.scopeRef);
@@ -2906,7 +2908,7 @@ export class CanonEngine {
 
   /** How the world may react to the player now: candidates -> integrate task (cached by what it depends on) ->
    *  checked suggestions. Failures leave this turn without a suggestion; the player's decisions still apply. */
-  private async integrate(index: WorldIndex, profile: PlayerProfile, userEntry: SourceEntry | null, jumpTo: number | null, signal: AbortSignal, operationId: string, force = false): Promise<IntegrationCache | null> {
+  private async integrate(index: GameIndex, profile: PlayerProfile, userEntry: SourceEntry | null, jumpTo: number | null, signal: AbortSignal, operationId: string, force = false): Promise<IntegrationCache | null> {
     const c = this.campaign()!;
     const tick = index.state.clock.lo;
     const focus = c.focusEvents || [];
@@ -2955,7 +2957,7 @@ export class CanonEngine {
   // ---------------------------------------------------------------------------------------------
   // Planning helpers
 
-  private async ensurePlan(index: WorldIndex, signal: AbortSignal, operationId: string, opts: { force?: boolean; situation?: string } = {}): Promise<{ plan: PlanRevision | null; forced: boolean }> {
+  private async ensurePlan(index: GameIndex, signal: AbortSignal, operationId: string, opts: { force?: boolean; situation?: string } = {}): Promise<{ plan: PlanRevision | null; forced: boolean }> {
     const c = this.campaign()!;
     const pack = this.pack();
     const state = index.state;
@@ -3517,7 +3519,7 @@ export class CanonEngine {
     return c.eventDigest.groups.map((g) => ({ ...g, members: g.members.filter((m) => occ.has(m)) })).filter((g) => g.members.length >= 2);
   }
 
-  private focusLines(index: WorldIndex, clock: number): string[] {
+  private focusLines(index: GameIndex, clock: number): string[] {
     const c = this.campaign();
     if (!c?.focusEvents?.length) return [];
     const origin = c.binding.originDate || null;
@@ -4231,7 +4233,7 @@ export interface ReviewResult {
 
 
 /** What the player typed for a fact, as a value of the fact's type (checkProposal judges it). */
-function handValue(index: WorldIndex, entityId: string, predicate: string, text: string): FactValue {
+function handValue(index: GameIndex, entityId: string, predicate: string, text: string): FactValue {
   const cur = factAt(index.state, entityId, predicate);
   const type = index.pack.predicates.get(predicate)?.value_type || (Array.isArray(cur.value) ? 'entity_set' : typeof cur.value);
   const s = text.trim();

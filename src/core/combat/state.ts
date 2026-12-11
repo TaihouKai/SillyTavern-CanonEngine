@@ -2,7 +2,7 @@
 // fight, who saw what), and the walk that takes what a fight needs. Pure: pack + replayed state in, answers out.
 import type { AbilityPart, CombatLinkChange, CombatNode, CombatSource, CombatStyleVersion, FightChange, Id, LedgerRecord, StatusChange, StyleChange, Witnessed } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
-import type { WorldState } from '../domain/reducer';
+import type { WorldState } from '../domain/ledger';
 import { factAt } from '../domain/reducer';
 import { eventsOfNow } from '../domain/schedule';
 import { eventTime } from '../domain/pack';

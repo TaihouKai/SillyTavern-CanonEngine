@@ -13,7 +13,7 @@ import { factAt } from '../domain/reducer';
 import { nearHard, pendingHard } from '../domain/schedule';
 import { ABILITY_PARTS } from '../domain/types';
 import { normalizeName, valuesEqual } from '../domain/values';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { quoteInText, uniq } from '../domain/util';
 import { keyMatch, type LoreEntry } from '../runtime/lore';
 import { callStructured, type ModelPort } from '../runtime/model';
@@ -72,7 +72,7 @@ const loreRef = (e: LoreEntry) => `lore:${e.book}/${e.uid}`;
 
 /** Judge this turn of the fight under way (null: none, or the pack has no combat). */
 export async function judgeFight(a: {
-  port: ModelPort; index: WorldIndex; overlay: (records: RecordDraft[]) => WorldIndex;
+  port: ModelPort; index: GameIndex; overlay: (records: RecordDraft[]) => GameIndex;
   playerId: Id | null; personaName: string; personaText: string; lore: LoreEntry[];
   /** What anyone may know of the player character (their public identity). */
   playerPublic?: string;

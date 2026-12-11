@@ -6,7 +6,7 @@ import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
 import { currentGraph } from '../../src/core/ui/graph';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { GameIndex } from '../../src/core/domain/game-index';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
 
@@ -48,7 +48,7 @@ describe('scene grouping', () => {
     expect(boxes[0].title).toMatch(/Harbor stroll（2段）/);
     expect(boxes[0].summary).toMatch(/Grilled fish by the water/);
     // the prompt writes retrieved beats of one scene as a single block
-    const index = new WorldIndex(x.engine.current!.index.pack, st(x));
+    const index = new GameIndex(x.engine.current!.index.pack, st(x));
     const r = retrieve(index, { refs: [], claims: [], sceneEntityIds: [], causalSeedEntityIds: [], freeText: [], checkpointTick: st(x).clock.lo });
     r.occurrences.set(first.occurrenceId, new Set(['scene']));
     r.occurrences.set(second.occurrenceId, new Set(['mentioned']));

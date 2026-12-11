@@ -30499,6 +30499,136 @@ function loadPinnedPack(pack2) {
   return r.loaded;
 }
 
+// src/core/domain/reducer.ts
+var factKey = (entity, predicate) => `${entity}|${predicate}`;
+function emptyKernelState(world) {
+  return {
+    packHash: world.hash,
+    facts: /* @__PURE__ */ new Map(),
+    idleChanges: /* @__PURE__ */ new Map(),
+    occurrences: /* @__PURE__ */ new Map(),
+    dispositions: /* @__PURE__ */ new Map(),
+    ties: [],
+    relations: [],
+    consequences: [],
+    runtimeEntities: /* @__PURE__ */ new Map(),
+    names: [],
+    clock: { lo: world.start, hi: world.start, precision: "minute" },
+    eventEnds: new Map(world.markers),
+    records: [],
+    recordById: /* @__PURE__ */ new Map(),
+    lastSeq: 0
+  };
+}
+function applyKernel(state, rec) {
+  if (state.recordById.has(rec.recordId)) return;
+  state.recordById.set(rec.recordId, rec);
+  state.records.push(rec);
+  state.lastSeq = Math.max(state.lastSeq, rec.sequence);
+  const tick = rec.storyTime.lo;
+  for (const d of rec.factsSetOrUnset) applyDelta(state, d, rec, tick);
+  for (const occ of rec.occurrences || []) {
+    if (state.occurrences.has(occ.occurrenceId)) continue;
+    state.occurrences.set(occ.occurrenceId, {
+      ...occ,
+      recordId: rec.recordId,
+      seq: rec.sequence,
+      commitId: rec.commitId,
+      kind: rec.kind,
+      sourceMessageIds: rec.sourceRefs.map((s) => s.messageId)
+    });
+  }
+  if (rec.tie) state.ties.push({ ...rec.tie, recordId: rec.recordId, seq: rec.sequence, tick });
+  for (const r of rec.relations || []) state.relations.push({ ...r, recordId: rec.recordId, seq: rec.sequence, tick });
+  for (const c of rec.consequences || []) state.consequences.push({ ...c, recordId: rec.recordId, seq: rec.sequence, tick });
+  for (const re of rec.runtimeEntities || []) if (!state.runtimeEntities.has(re.id) || rec.kind === "persona_seed") state.runtimeEntities.set(re.id, { ...re, recordId: rec.recordId });
+  for (const r of rec.renames || []) {
+    const re = state.runtimeEntities.get(r.id);
+    if (re && re.name !== r.name) state.runtimeEntities.set(r.id, { ...re, name: r.name, aliases: [.../* @__PURE__ */ new Set([...re.aliases || [], re.name])].filter((x) => x !== r.name) });
+  }
+  applyNames(state.names, rec, tick);
+  for (const l of rec.learned || []) {
+    const o = state.occurrences.get(l.occurrenceId);
+    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...o.learned || [], ...l.who.map((who) => ({ who, tick }))] });
+  }
+  if ((rec.kind === "time_advance" || rec.kind === "initial_bootstrap") && rec.storyTime.lo >= state.clock.lo) {
+    state.clock = { ...rec.storyTime };
+  }
+}
+function applyDelta(state, d, rec, tick) {
+  const k = factKey(d.entity_id, d.predicate);
+  const t2 = {
+    tick,
+    tickHi: rec.storyTime.hi,
+    seq: rec.sequence,
+    op: d.op === "unset" ? "unset" : "set",
+    value: d.op === "set" ? normalizeValue(d.value) : void 0,
+    recordId: rec.recordId,
+    kind: rec.kind
+  };
+  if (d.op === "add" || d.op === "remove") t2.change = { op: d.op, value: d.value };
+  if (d.op !== "unset" && d.until && d.until !== "lasting") {
+    if ("minutes" in d.until) {
+      if (d.predicate !== HOLDER) t2.end = tick + Math.max(1, Math.round(d.until.minutes));
+    } else {
+      t2.untilEvent = d.until.event;
+      t2.end = state.eventEnds.get(d.until.event);
+    }
+  }
+  const all = [...state.facts.get(k) || [], ...state.idleChanges.get(k) || [], t2].sort((a, b) => a.tick - b.tick || a.seq - b.seq);
+  const list = [], idle = [];
+  let at = all.indexOf(t2), settled = false;
+  for (let i = 0; i < all.length; i++) {
+    const x = all[i];
+    if (i > at && !x.change) settled = true;
+    if (x.change && i >= at && !settled) {
+      const cur = list[list.length - 1];
+      const r = applyChange(cur && cur.op === "set" ? cur.value : void 0, { ...x.change, entity_id: d.entity_id, predicate: d.predicate });
+      if (r === "same") {
+        idle.push(x);
+        continue;
+      }
+      x.op = r.value === void 0 ? "unset" : "set";
+      x.value = r.value === void 0 ? void 0 : normalizeValue(r.value);
+    } else if (x.change && (state.idleChanges.get(k) || []).includes(x)) {
+      idle.push(x);
+      continue;
+    }
+    list.push(x);
+  }
+  if (list.length) state.facts.set(k, list);
+  else state.facts.delete(k);
+  if (idle.length) state.idleChanges.set(k, idle);
+  else state.idleChanges.delete(k);
+}
+var HOLDER = "holder";
+function transitionOver(state, t2, tick) {
+  if (t2.end !== void 0 && tick >= t2.end) return true;
+  const d = t2.untilEvent ? state.dispositions.get(t2.untilEvent) : void 0;
+  return !!d && d.tick <= tick && d.tick >= t2.tick;
+}
+function factAt(state, entity, predicate, cp) {
+  const list = state.facts.get(factKey(entity, predicate)) || [];
+  const now = cp ? cp.tick : state.clock.lo;
+  let cur;
+  const uncertain = [];
+  for (const t2 of list) {
+    if (cp) {
+      if (cp.seq !== void 0 && t2.seq > cp.seq) continue;
+      if (t2.tick > cp.tick) continue;
+      if (t2.tickHi > cp.tick && t2.tick < cp.tick) uncertain.push(t2);
+    }
+    if (transitionOver(state, t2, now)) continue;
+    cur = t2;
+  }
+  if (!cur || cur.op === "unset") return { known: false, uncertain, supportRecordId: cur?.recordId };
+  const endsAt = cur.end !== void 0 ? cur.end : void 0;
+  return { known: true, value: cur.value, validFrom: cur.tick, supportRecordId: cur.recordId, uncertain, ...endsAt !== void 0 ? { endsAt } : {} };
+}
+function factHistory(state, entity, predicate) {
+  return [...state.facts.get(factKey(entity, predicate)) || []];
+}
+
 // src/core/combat/state.ts
 var READ = aspectReader(["abilities", "setting", "combat_style"]);
 var emptyCombatState = () => ({ links: [], statuses: [], styles: [], fights: [], witnessed: [] });
@@ -30848,53 +30978,14 @@ function dangerSources(L) {
   return [...out];
 }
 
-// src/core/domain/reducer.ts
-var factKey = (entity, predicate) => `${entity}|${predicate}`;
+// src/core/domain/ledger.ts
 function emptyState(pack2) {
-  return {
-    packHash: pack2.hash,
-    facts: /* @__PURE__ */ new Map(),
-    idleChanges: /* @__PURE__ */ new Map(),
-    occurrences: /* @__PURE__ */ new Map(),
-    dispositions: /* @__PURE__ */ new Map(),
-    declines: /* @__PURE__ */ new Map(),
-    engagements: [],
-    contacts: [],
-    ties: [],
-    relations: [],
-    combat: emptyCombatState(),
-    consequences: [],
-    hostility: emptyHostilityState(),
-    runtimeEntities: /* @__PURE__ */ new Map(),
-    names: [],
-    enactedSteps: /* @__PURE__ */ new Map(),
-    clock: { lo: pack2.start, hi: pack2.start, precision: "minute" },
-    sceneFrame: null,
-    told: /* @__PURE__ */ new Map(),
-    eventEnds: new Map(pack2.markers),
-    records: [],
-    recordById: /* @__PURE__ */ new Map(),
-    lastSeq: 0
-  };
+  return { ...emptyKernelState(pack2), dispositions: /* @__PURE__ */ new Map(), declines: /* @__PURE__ */ new Map(), engagements: [], contacts: [], combat: emptyCombatState(), hostility: emptyHostilityState(), enactedSteps: /* @__PURE__ */ new Map(), sceneFrame: null, told: /* @__PURE__ */ new Map() };
 }
 function applyRecord(state, rec) {
   if (state.recordById.has(rec.recordId)) return;
-  state.recordById.set(rec.recordId, rec);
-  state.records.push(rec);
-  state.lastSeq = Math.max(state.lastSeq, rec.sequence);
+  applyKernel(state, rec);
   const tick = rec.storyTime.lo;
-  for (const d of rec.factsSetOrUnset) applyDelta(state, d, rec, tick);
-  for (const occ of rec.occurrences || []) {
-    if (state.occurrences.has(occ.occurrenceId)) continue;
-    state.occurrences.set(occ.occurrenceId, {
-      ...occ,
-      recordId: rec.recordId,
-      seq: rec.sequence,
-      commitId: rec.commitId,
-      kind: rec.kind,
-      sourceMessageIds: rec.sourceRefs.map((s) => s.messageId)
-    });
-  }
   if (rec.packEventId && rec.disposition && (rec.override || !state.dispositions.has(rec.packEventId))) {
     state.dispositions.set(rec.packEventId, {
       disposition: rec.disposition,
@@ -30908,105 +30999,16 @@ function applyRecord(state, rec) {
   if (rec.kind === "participation_decline" && rec.declinedEventId) state.declines.set(rec.declinedEventId, rec.recordId);
   if (rec.engagement) state.engagements.push({ ...rec.engagement, recordId: rec.recordId, seq: rec.sequence, tick });
   if (rec.contact) state.contacts.push({ ...rec.contact, recordId: rec.recordId, seq: rec.sequence, tick });
-  if (rec.tie) state.ties.push({ ...rec.tie, recordId: rec.recordId, seq: rec.sequence, tick });
-  for (const r of rec.relations || []) state.relations.push({ ...r, recordId: rec.recordId, seq: rec.sequence, tick });
   applyCombat(state.combat, rec, tick);
-  for (const c of rec.consequences || []) state.consequences.push({ ...c, recordId: rec.recordId, seq: rec.sequence, tick });
   applyHostility(state.hostility, rec, tick);
-  for (const re of rec.runtimeEntities || []) if (!state.runtimeEntities.has(re.id) || rec.kind === "persona_seed") state.runtimeEntities.set(re.id, { ...re, recordId: rec.recordId });
-  for (const r of rec.renames || []) {
-    const re = state.runtimeEntities.get(r.id);
-    if (re && re.name !== r.name) state.runtimeEntities.set(r.id, { ...re, name: r.name, aliases: [.../* @__PURE__ */ new Set([...re.aliases || [], re.name])].filter((x) => x !== r.name) });
-  }
-  applyNames(state.names, rec, tick);
-  for (const l of rec.learned || []) {
-    const o = state.occurrences.get(l.occurrenceId);
-    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...o.learned || [], ...l.who.map((who) => ({ who, tick }))] });
-  }
   for (const s of rec.enactedStepIds || []) if (!state.enactedSteps.has(s)) state.enactedSteps.set(s, rec.recordId);
   if (rec.kind === "scene_frame" && rec.frameId) state.sceneFrame = { frameId: rec.frameId, since: tick, recordId: rec.recordId };
-  if ((rec.kind === "time_advance" || rec.kind === "initial_bootstrap") && rec.storyTime.lo >= state.clock.lo) {
-    state.clock = { ...rec.storyTime };
-  }
-}
-function applyDelta(state, d, rec, tick) {
-  const k = factKey(d.entity_id, d.predicate);
-  const t2 = {
-    tick,
-    tickHi: rec.storyTime.hi,
-    seq: rec.sequence,
-    op: d.op === "unset" ? "unset" : "set",
-    value: d.op === "set" ? normalizeValue(d.value) : void 0,
-    recordId: rec.recordId,
-    kind: rec.kind
-  };
-  if (d.op === "add" || d.op === "remove") t2.change = { op: d.op, value: d.value };
-  if (d.op !== "unset" && d.until && d.until !== "lasting") {
-    if ("minutes" in d.until) {
-      if (d.predicate !== HOLDER) t2.end = tick + Math.max(1, Math.round(d.until.minutes));
-    } else {
-      t2.untilEvent = d.until.event;
-      t2.end = state.eventEnds.get(d.until.event);
-    }
-  }
-  const all = [...state.facts.get(k) || [], ...state.idleChanges.get(k) || [], t2].sort((a, b) => a.tick - b.tick || a.seq - b.seq);
-  const list = [], idle = [];
-  let at = all.indexOf(t2), settled = false;
-  for (let i = 0; i < all.length; i++) {
-    const x = all[i];
-    if (i > at && !x.change) settled = true;
-    if (x.change && i >= at && !settled) {
-      const cur = list[list.length - 1];
-      const r = applyChange(cur && cur.op === "set" ? cur.value : void 0, { ...x.change, entity_id: d.entity_id, predicate: d.predicate });
-      if (r === "same") {
-        idle.push(x);
-        continue;
-      }
-      x.op = r.value === void 0 ? "unset" : "set";
-      x.value = r.value === void 0 ? void 0 : normalizeValue(r.value);
-    } else if (x.change && (state.idleChanges.get(k) || []).includes(x)) {
-      idle.push(x);
-      continue;
-    }
-    list.push(x);
-  }
-  if (list.length) state.facts.set(k, list);
-  else state.facts.delete(k);
-  if (idle.length) state.idleChanges.set(k, idle);
-  else state.idleChanges.delete(k);
 }
 function reduce(pack2, records) {
   const s = emptyState(pack2);
   const ordered = [...records].sort((a, b) => a.sequence - b.sequence);
   for (const r of ordered) applyRecord(s, r);
   return s;
-}
-var HOLDER = "holder";
-function transitionOver(state, t2, tick) {
-  if (t2.end !== void 0 && tick >= t2.end) return true;
-  const d = t2.untilEvent ? state.dispositions.get(t2.untilEvent) : void 0;
-  return !!d && d.tick <= tick && d.tick >= t2.tick;
-}
-function factAt(state, entity, predicate, cp) {
-  const list = state.facts.get(factKey(entity, predicate)) || [];
-  const now = cp ? cp.tick : state.clock.lo;
-  let cur;
-  const uncertain = [];
-  for (const t2 of list) {
-    if (cp) {
-      if (cp.seq !== void 0 && t2.seq > cp.seq) continue;
-      if (t2.tick > cp.tick) continue;
-      if (t2.tickHi > cp.tick && t2.tick < cp.tick) uncertain.push(t2);
-    }
-    if (transitionOver(state, t2, now)) continue;
-    cur = t2;
-  }
-  if (!cur || cur.op === "unset") return { known: false, uncertain, supportRecordId: cur?.recordId };
-  const endsAt = cur.end !== void 0 ? cur.end : void 0;
-  return { known: true, value: cur.value, validFrom: cur.tick, supportRecordId: cur.recordId, uncertain, ...endsAt !== void 0 ? { endsAt } : {} };
-}
-function factHistory(state, entity, predicate) {
-  return [...state.facts.get(factKey(entity, predicate)) || []];
 }
 function evalCondition(c, state, pack2, cp) {
   if ("all" in c) {
@@ -31628,9 +31630,6 @@ var WorldIndex = class _WorldIndex {
   static displayOrigin = null;
   /** The world the state is about. */
   world;
-  /** The same, as a history pack with its timeline (empty for a world made without one): what the parts that work
-   *  on an original story read. */
-  pack;
   state;
   byEntity = /* @__PURE__ */ new Map();
   reverseCauses = /* @__PURE__ */ new Map();
@@ -31638,18 +31637,17 @@ var WorldIndex = class _WorldIndex {
   docTokens = /* @__PURE__ */ new Map();
   df = /* @__PURE__ */ new Map();
   runtimeAlias = /* @__PURE__ */ new Map();
-  /** The player character (the latest Persona read's), or null before one. With several player characters: the lead. */
+  /** Those a person plays, the lead first (the session's: a name one of them shares with someone else is theirs);
+   *  none in a ledger without players. playerId: the lead, or null. */
   playerId;
-  /** Every player character, the lead first. */
   playerIds;
   /** Whether this is a player character. */
   isPlayer(id) {
     return !!id && this.playerIds.includes(id);
   }
   names;
-  constructor(world, state) {
+  constructor(world, state, played2 = []) {
     this.world = world;
-    this.pack = world;
     this.state = state;
     for (const o of state.occurrences.values()) this.indexOccurrence(o);
     for (const re of state.runtimeEntities.values()) {
@@ -31659,13 +31657,8 @@ var WorldIndex = class _WorldIndex {
         this.runtimeAlias.set(k, [...this.runtimeAlias.get(k) || [], re.id]);
       }
     }
-    const seeds = [...state.records].reverse().filter((r) => r.kind === "persona_seed" && (r.runtimeEntities || []).some((e) => e.id.startsWith(PLAYER_PREFIX)));
-    const pc = (r) => r.runtimeEntities.find((e) => e.id.startsWith(PLAYER_PREFIX)).id;
-    const seed = seeds.find((r) => !r.protagonist);
-    this.playerId = seed ? pc(seed) : null;
-    const others = /* @__PURE__ */ new Map();
-    for (const r of seeds) if (r.protagonist && !others.has(r.protagonist)) others.set(r.protagonist, pc(r));
-    this.playerIds = [...this.playerId ? [this.playerId] : [], ...[...others.values()].reverse().filter((id) => id !== this.playerId)];
+    this.playerIds = played2;
+    this.playerId = played2[0] ?? null;
     this.names = namesAt(this.namedOnly(), state.clock.lo);
   }
   /** The 称呼 entries of the kinds the table holds (names.ts NAMED_KINDS). */
@@ -31756,28 +31749,6 @@ var WorldIndex = class _WorldIndex {
     for (const c of changes) body = mergeRelation(body, c);
     const last2 = changes[changes.length - 1];
     return body ? { people: r?.people || last2.people, ...body, since: last2.tick, source: last2.source } : null;
-  }
-  /** The pairs whose relation these settled events of the pack change in a way this game has to work out: an event
-   *  where a pair's original stage starts went differently, or it happened but the pair no longer follows the original
-   *  stages (this game changed them, or an earlier stage's event went otherwise). Where the pair still follows them,
-   *  the stage simply holds (relationNow); an event that did not happen changes nothing. */
-  relationsDue(eventIds) {
-    const out = [];
-    for (const e of new Set(eventIds)) {
-      const d = this.state.dispositions.get(e);
-      if (!d || d.disposition === "omitted") continue;
-      for (const k of this.pack.relationsAt.get(e) || []) {
-        const r = this.world.relations.get(k);
-        const i = r.stages.findIndex((s2) => s2.from_event === e);
-        const changes = this.relationChanges(k);
-        if (changes.some((c) => c.event === e)) continue;
-        if (d.disposition === "occurred" && !changes.length && !this.canonLine(k).broken) continue;
-        const now = this.relationNow(r.people[0], r.people[1]);
-        const s = r.stages[i];
-        out.push({ people: r.people, eventId: e, eventRecordId: d.recordId, change: s.why?.trim() || `they come to know each other: ${s.bond}`, address: addressDelta(i > 0 ? r.stages[i - 1] : null, s), now: now ? { bond: now.bond, views: now.views, ...now.together ? { together: now.together } : {}, ...now.ended ? { ended: true } : {} } : null });
-      }
-    }
-    return out;
   }
   /** Everyone someone has a relation with now (pack pairs and the changes play made), by id. */
   relationsOf(id) {
@@ -31919,14 +31890,6 @@ var WorldIndex = class _WorldIndex {
     }
     return scores.sort((a, b) => b.score - a.score).slice(0, k);
   }
-  resolveEventPhrase(phrase) {
-    const k = normalizeName(phrase);
-    const occ = new Set(this.phraseIndex.get(k) || []);
-    const packEventIds = [...this.pack.eventTitleIndex.get(k) || []];
-    if (!occ.size) for (const h of this.semanticSearch(phrase, 3, 2)) occ.add(h.occurrenceId);
-    for (const pe of packEventIds) for (const o of this.state.occurrences.values()) if (o.packEventId === pe) occ.add(o.occurrenceId);
-    return { occurrenceIds: [...occ], packEventIds };
-  }
   occurrencesForEntity(id) {
     return [...this.byEntity.get(id) || []];
   }
@@ -31996,46 +31959,6 @@ var WorldIndex = class _WorldIndex {
       packEventId: o.packEventId
     };
   }
-  /** Beats that show a canonical event under way without settling its result. */
-  inProgressBeats(eventId) {
-    if (this.state.dispositions.has(eventId)) return [];
-    return [...this.state.occurrences.values()].filter((o) => o.inProgressOf === eventId).sort((a, b) => a.time.lo - b.time.lo);
-  }
-  /** After story: later developments of a settled event that its result does not include yet (重新分析 merges them). */
-  afterStory(eventId) {
-    const d = this.state.dispositions.get(eventId);
-    if (!d) return [];
-    const merged = new Set(d.occurrenceId && this.state.occurrences.get(d.occurrenceId)?.linkedFrom || []);
-    return [...this.state.occurrences.values()].filter((o) => o.afterOf === eventId && !merged.has(o.occurrenceId)).sort((a, b) => a.time.lo - b.time.lo);
-  }
-  canonStatus(eventId, nowTick) {
-    const ev = this.pack.events.get(eventId);
-    if (!ev) return null;
-    const d = this.state.dispositions.get(eventId);
-    const t2 = this.pack.timeIndex.find((x) => x.id === eventId);
-    let status;
-    let note = "";
-    if (d) {
-      status = d.disposition;
-      note = d.reason || "";
-      const after = this.afterStory(eventId);
-      if (after.length) note = `${note}${note ? "; " : ""}after story (later developments): ${after.map((o) => o.title).join("; ")}`.slice(0, 600);
-    } else if (!t2) {
-      status = "unscheduled";
-      note = "unknown-time background reference; never automatically scheduled or treated as accomplished";
-    } else if (t2.lo > nowTick) {
-      status = "future";
-      note = "not yet due; NOT accomplished history";
-    } else if (t2.hi >= nowTick) {
-      status = "pending";
-      const beats = this.inProgressBeats(eventId);
-      note = beats.length ? `UNDER WAY in this branch (${beats.map((o) => o.title).join("; ")}); its result is not settled yet` : "window open; not yet occurred in this branch";
-    } else {
-      status = "unresolved";
-      note = "window passed without a recorded disposition; it is closed from actual play at the next story-time advance";
-    }
-    return { packEventId: eventId, title: ev.title, classification: ev.classification, status, note };
-  }
   entityState(entityId, cp, depth = 0) {
     const facts = [];
     const uncertain = [];
@@ -32094,6 +32017,95 @@ var WorldIndex = class _WorldIndex {
   }
   factKeyExists(entity, predicate) {
     return this.state.facts.has(factKey(entity, predicate));
+  }
+};
+
+// src/core/domain/game-index.ts
+function played(state) {
+  const seeds = [...state.records].reverse().filter((r) => r.kind === "persona_seed" && (r.runtimeEntities || []).some((e) => e.id.startsWith(PLAYER_PREFIX)));
+  const pc = (r) => r.runtimeEntities.find((e) => e.id.startsWith(PLAYER_PREFIX)).id;
+  const seed = seeds.find((r) => !r.protagonist);
+  const lead = seed ? pc(seed) : null;
+  const others = /* @__PURE__ */ new Map();
+  for (const r of seeds) if (r.protagonist && !others.has(r.protagonist)) others.set(r.protagonist, pc(r));
+  return [...lead ? [lead] : [], ...[...others.values()].reverse().filter((id) => id !== lead)];
+}
+var GameIndex = class extends WorldIndex {
+  /** The world as a history pack with its timeline. */
+  pack;
+  constructor(pack2, state) {
+    super(pack2, state, played(state));
+    this.pack = pack2;
+  }
+  /** The pairs whose relation these settled events of the pack change in a way this game has to work out: an event
+   *  where a pair's original stage starts went differently, or it happened but the pair no longer follows the original
+   *  stages (this game changed them, or an earlier stage's event went otherwise). Where the pair still follows them,
+   *  the stage simply holds (relationNow); an event that did not happen changes nothing. */
+  relationsDue(eventIds) {
+    const out = [];
+    for (const e of new Set(eventIds)) {
+      const d = this.state.dispositions.get(e);
+      if (!d || d.disposition === "omitted") continue;
+      for (const k of this.pack.relationsAt.get(e) || []) {
+        const r = this.world.relations.get(k);
+        const i = r.stages.findIndex((s2) => s2.from_event === e);
+        const changes = this.relationChanges(k);
+        if (changes.some((c) => c.event === e)) continue;
+        if (d.disposition === "occurred" && !changes.length && !this.canonLine(k).broken) continue;
+        const now = this.relationNow(r.people[0], r.people[1]);
+        const s = r.stages[i];
+        out.push({ people: r.people, eventId: e, eventRecordId: d.recordId, change: s.why?.trim() || `they come to know each other: ${s.bond}`, address: addressDelta(i > 0 ? r.stages[i - 1] : null, s), now: now ? { bond: now.bond, views: now.views, ...now.together ? { together: now.together } : {}, ...now.ended ? { ended: true } : {} } : null });
+      }
+    }
+    return out;
+  }
+  resolveEventPhrase(phrase) {
+    const k = normalizeName(phrase);
+    const occ = new Set(this.phraseIndex.get(k) || []);
+    const packEventIds = [...this.pack.eventTitleIndex.get(k) || []];
+    if (!occ.size) for (const h of this.semanticSearch(phrase, 3, 2)) occ.add(h.occurrenceId);
+    for (const pe of packEventIds) for (const o of this.state.occurrences.values()) if (o.packEventId === pe) occ.add(o.occurrenceId);
+    return { occurrenceIds: [...occ], packEventIds };
+  }
+  /** Beats that show a canonical event under way without settling its result. */
+  inProgressBeats(eventId) {
+    if (this.state.dispositions.has(eventId)) return [];
+    return [...this.state.occurrences.values()].filter((o) => o.inProgressOf === eventId).sort((a, b) => a.time.lo - b.time.lo);
+  }
+  /** After story: later developments of a settled event that its result does not include yet (重新分析 merges them). */
+  afterStory(eventId) {
+    const d = this.state.dispositions.get(eventId);
+    if (!d) return [];
+    const merged = new Set(d.occurrenceId && this.state.occurrences.get(d.occurrenceId)?.linkedFrom || []);
+    return [...this.state.occurrences.values()].filter((o) => o.afterOf === eventId && !merged.has(o.occurrenceId)).sort((a, b) => a.time.lo - b.time.lo);
+  }
+  canonStatus(eventId, nowTick) {
+    const ev = this.pack.events.get(eventId);
+    if (!ev) return null;
+    const d = this.state.dispositions.get(eventId);
+    const t2 = this.pack.timeIndex.find((x) => x.id === eventId);
+    let status;
+    let note = "";
+    if (d) {
+      status = d.disposition;
+      note = d.reason || "";
+      const after = this.afterStory(eventId);
+      if (after.length) note = `${note}${note ? "; " : ""}after story (later developments): ${after.map((o) => o.title).join("; ")}`.slice(0, 600);
+    } else if (!t2) {
+      status = "unscheduled";
+      note = "unknown-time background reference; never automatically scheduled or treated as accomplished";
+    } else if (t2.lo > nowTick) {
+      status = "future";
+      note = "not yet due; NOT accomplished history";
+    } else if (t2.hi >= nowTick) {
+      status = "pending";
+      const beats = this.inProgressBeats(eventId);
+      note = beats.length ? `UNDER WAY in this branch (${beats.map((o) => o.title).join("; ")}); its result is not settled yet` : "window open; not yet occurred in this branch";
+    } else {
+      status = "unresolved";
+      note = "window passed without a recorded disposition; it is closed from actual play at the next story-time advance";
+    }
+    return { packEventId: eventId, title: ev.title, classification: ev.classification, status, note };
   }
 };
 
@@ -37764,7 +37776,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.59.1";
+var ENGINE_RELEASE = "1.60.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -41944,7 +41956,7 @@ async function adjudicateInterval(args) {
     const p = adjudicateDefault(pack2, scratch, c, when2);
     const inReply = c.lo > args.fromExclusive && c.hi <= args.toInclusive;
     const kept = inReply && c.event.classification !== "HARD" && !args.leap ? c.event.entity_ids.filter((id) => args.companions?.includes(id)) : [];
-    const keptNote = kept.length ? [`${kept.map((id) => new WorldIndex(pack2, scratch).entityName(id)).join(", ")} stayed with the player character the whole time from ${formatTick(args.fromExclusive)} to ${formatTick(args.toInclusive)} (with them at the start and at the end of the story's latest reply), so not at this event as the original story has it: it went otherwise without them, or did not happen.`] : [];
+    const keptNote = kept.length ? [`${kept.map((id) => new GameIndex(pack2, scratch).entityName(id)).join(", ")} stayed with the player character the whole time from ${formatTick(args.fromExclusive)} to ${formatTick(args.toInclusive)} (with them at the start and at the end of the story's latest reply), so not at this event as the original story has it: it went otherwise without them, or did not happen.`] : [];
     const play = (p.mode === "deterministic" && p.record?.disposition === "occurred" || kept.length) && c.event.classification !== "HARD" && args.port && !args.leap ? [...keptNote, ...recentPlay(pack2, scratch, c)] : [];
     if (play.length) {
       let judged = await modelAdjudicate(args, scratch, c, when2, p.precondition, p.explanation, false, play);
@@ -42106,7 +42118,7 @@ async function modelAdjudicate(args, scratch, c, when2, pre, explanation, forced
   if (!a.account?.trim() && !(a.decision === "omitted" && ev.classification !== "HARD" && a.reason?.trim())) return null;
   const effects = [];
   const asked = /* @__PURE__ */ new Map();
-  const idx = new WorldIndex(pack2, scratch);
+  const idx = new GameIndex(pack2, scratch);
   const known = (id) => pack2.entities.has(id) || scratch.runtimeEntities.has(id);
   const resolve = (id) => {
     if (typeof id !== "string" || !id) return null;
@@ -43477,7 +43489,7 @@ var CanonEngine = class {
     }
     const issue = r.issue;
     const result = r;
-    this.current = { replay: result, index: new WorldIndex(pack2, result.state) };
+    this.current = { replay: result, index: new GameIndex(pack2, result.state) };
     if (!issue) {
       this.pruneFocus(c, pack2, result.state);
       this.prunePreferred(c, pack2, result.state);
@@ -43783,7 +43795,7 @@ var CanonEngine = class {
   }
   async interpretMessage(entry, idx, entries, r, signal, reevalReasons, accept = false) {
     const pack2 = this.pack();
-    const index = new WorldIndex(pack2, r.state);
+    const index = new GameIndex(pack2, r.state);
     if (entry.role === "user") {
       const i = await this.extractUser(entry, index, signal);
       this.stampBasis(i, index, entry.text);
@@ -43874,7 +43886,7 @@ var CanonEngine = class {
     const settled = records.filter((r) => r.packEventId && r.disposition).map((r) => r.packEventId);
     if (!settled.length) return [];
     const pack2 = this.pack();
-    return settleRelations(this.host.model, pack2, new WorldIndex(pack2, this.overlay(state, records)), settled, { signal, operationId, log: (l) => this.debugLog("task", l) });
+    return settleRelations(this.host.model, pack2, new GameIndex(pack2, this.overlay(state, records)), settled, { signal, operationId, log: (l) => this.debugLog("task", l) });
   }
   /** A result recorded by hand (强制完成, 结束事件, 关联本局事件, 重新分析 with an after story) carries what it does to the
    *  relations this game has to work out (undone with it). */
@@ -43976,7 +43988,7 @@ var CanonEngine = class {
     return judgeFight({
       port: this.host.model,
       index,
-      overlay: (records) => new WorldIndex(index.pack, this.overlay(index.state, records)),
+      overlay: (records) => new GameIndex(index.pack, this.overlay(index.state, records)),
       playerId: profile2?.playerId ?? null,
       personaName: profile2?.personaName || "",
       personaText: profile2?.personaText || "",
@@ -44115,7 +44127,7 @@ var CanonEngine = class {
       log: (l) => this.debugLog("task", l),
       leap: { decided }
     });
-    const leapIndex = new WorldIndex(pack2, this.overlay(index.state, adj.records));
+    const leapIndex = new GameIndex(pack2, this.overlay(index.state, adj.records));
     const settled = adj.records.filter((r) => r.packEventId && !plan2.decisions.has(r.packEventId)).length;
     return {
       records: adj.records,
@@ -44675,10 +44687,10 @@ var CanonEngine = class {
           const prefixEntries = entries.slice(0, -1);
           const rr = replay({ pack: pack2, branchId: c.branchId, bootstrap: c.bootstrapRecords, manual: c.manualRecords, entries: prefixEntries, store: c.interpretations });
           if (rr.issue) throw new EngineError("conflicting_transcript", "cannot rebuild the prefix of the continued reply");
-          index = new WorldIndex(pack2, rr.state);
+          index = new GameIndex(pack2, rr.state);
           continuedInterp = this.current.replay.applied.find((a) => a.index === entries.length - 1)?.interp || null;
           carried = deepClone((continuedInterp?.records || []).filter((r) => r.triggerCommitId || r.kind === "time_advance"));
-          if (carried.length) carriedIndex = new WorldIndex(pack2, this.overlay(rr.state, carried));
+          if (carried.length) carriedIndex = new GameIndex(pack2, this.overlay(rr.state, carried));
         }
         this.setStatus("planning", "Planning\u2026");
         const fresh = !!userEntry && (lastIsUser || op === "regenerate" || op === "swipe");
@@ -44851,7 +44863,7 @@ var CanonEngine = class {
             const prev = adj;
             adj = prev ? { ...prev, records: [...prev.records, ...more.records], basis: [...prev.basis, ...more.basis], notes: [...prev.notes, ...more.notes], stagedHard: new Map([...prev.stagedHard, ...more.stagedHard]), forcedUsed: prev.forcedUsed || more.forcedUsed } : more;
             if (!more.records.length) break;
-            const stagedIndex = new WorldIndex(pack2, this.overlay(rIndex.state, adj.records.filter((r) => r.storyTime.lo <= end.lo)));
+            const stagedIndex = new GameIndex(pack2, this.overlay(rIndex.state, adj.records.filter((r) => r.storyTime.lo <= end.lo)));
             const stagedHard = new Map([...lp?.stagedHard || [], ...adj.stagedHard]);
             review = await this.reviewCandidate({ text: candidate, index: stagedIndex, userEntry: lastIsUser || op !== "continue" ? userEntry : null, operationId, signal: abort.signal, mode: "draft", plan: plan2, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: [...lp?.notes || [], ...adj.notes], stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
             review.gate = runGate({
@@ -45124,7 +45136,7 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
     const pack2 = this.pack();
     const r = replay({ pack: pack2, branchId: c.branchId, bootstrap: c.bootstrapRecords, manual: c.manualRecords, entries, store: c.interpretations });
     if (r.issue) this.host.log("warn", "post-commit replay issue: " + r.issue.reasons.join("; "));
-    this.current = { replay: r, index: new WorldIndex(pack2, r.state) };
+    this.current = { replay: r, index: new GameIndex(pack2, r.state) };
     if (!r.issue) {
       this.pruneFocus(c, pack2, r.state);
       this.prunePreferred(c, pack2, r.state);
@@ -45238,7 +45250,7 @@ ${READ_FOR_NOTE}` : PROMPTS.profile;
     const abilitiesPrompt = readFor ? `${PROMPTS.persona_abilities}
 ${READ_FOR_NOTE}` : PROMPTS.persona_abilities;
     const pack2 = this.pack();
-    const index = this.current?.index || new WorldIndex(pack2, reduce(pack2, []));
+    const index = this.current?.index || new GameIndex(pack2, reduce(pack2, []));
     const tick = index.state.clock.lo;
     const members = memberships(index, tick);
     const orgLine = (id) => {
@@ -45346,7 +45358,7 @@ ${persona.description}`);
     ]).slice(0, 30);
     const own = read.filter((a) => a.name?.trim() && !(a.existing_id && pack2.entities.has(a.existing_id)) && !ids.some((id) => readOf(id) === a));
     if (!ids.length && !own.length) return read;
-    const index = this.current?.index || new WorldIndex(pack2, reduce(pack2, []));
+    const index = this.current?.index || new GameIndex(pack2, reduce(pack2, []));
     const members = memberships(index, index.state.clock.lo);
     const asRead = (a) => a ? { status: a.status, role: a.role || "" } : null;
     const cands = [
@@ -46685,7 +46697,7 @@ ${lines.join("\n")}`;
     const idx = this.current.index;
     const origin = c.binding.originDate;
     const prof = this.playerProfile();
-    const played = prof ? playedProfile(idx, prof.profile) : null;
+    const played2 = prof ? playedProfile(idx, prof.profile) : null;
     const eng = engagementView(s, idx.pack);
     const active = new Set([...eng.scopes.values()].map((x) => x.current?.recordId).filter(Boolean));
     const lab = (kind, label) => spoilers || !["event", "arc"].includes(kind) ? label : "\u2022\u2022\u2022";
@@ -46729,7 +46741,7 @@ ${lines.join("\n")}`;
             kinds: pa.setting.map((l) => `${l.label} ${idx.pack.combat.nodes.get(l.node)?.name || l.node}`)
           };
         })(),
-        relationships: played.relationships.map((r) => {
+        relationships: played2.relationships.map((r) => {
           const side = (who) => {
             const v = r.views?.find((x) => x.who === who);
             return v ? { address: v.address || [], sees: v.sees } : null;
@@ -46752,7 +46764,7 @@ ${lines.join("\n")}`;
           };
         }),
         recognized: (prof.profile.recognizedBy || []).map((r) => `${r.who}${r.everywhere ? zh ? "\uFF08\u5230\u5904\uFF09" : " (everywhere)" : ""}: ${r.as}${r.places.length ? ` (${r.places.map((p) => idx.entityName(p)).join(zh ? "\u3001" : ", ")})` : ""}`),
-        knowers: played.knowers.map((k) => ({ who: k.entityId, name: k.who, level: k.level, text: k.about, basis: k.basis, by: k.changed?.by ?? k.basis, since: k.changed ? formatTick(k.changed.since, origin) : null, start: k.changed?.start ?? null, quote: k.changed?.quote || "" })),
+        knowers: played2.knowers.map((k) => ({ who: k.entityId, name: k.who, level: k.level, text: k.about, basis: k.basis, by: k.changed?.by ?? k.basis, since: k.changed ? formatTick(k.changed.since, origin) : null, start: k.changed?.start ?? null, quote: k.changed?.quote || "" })),
         notes: prof.profile.notes
       } : null,
       personaChanged: this.personaChanged(),

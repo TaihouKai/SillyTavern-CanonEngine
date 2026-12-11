@@ -1,7 +1,7 @@
 // 战斗 for the game master: the ruling to write (binding), the rule that a fight the reply starts stops where it
 // begins, and the people's states (状态).
 import type { Id } from '../domain/types';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { uniq } from '../domain/util';
 import { statusesOf } from './state';
 import type { Ruling } from './judge';
@@ -25,7 +25,7 @@ export function rulingSection(r: Ruling, names: (id: Id) => string): string {
 export const FIGHT_START_RULE = 'FIGHTS (Canon Engine judges every fight before it is written): if someone in your reply attacks someone or a fight breaks out, write up to the moment it begins — the attack comes, the first move is made — and end the reply there. Do not decide how it goes (who hits, who is hurt, who wins or escapes): Canon Engine judges it on the next turn, after the player has answered.';
 
 /** People's states (状态) for the game master and the reviewer: those of the people here that hold now. */
-export function statesSection(index: WorldIndex, ids: Id[], name: (id: Id) => string, tick = index.state.clock.lo): string {
+export function statesSection(index: GameIndex, ids: Id[], name: (id: Id) => string, tick = index.state.clock.lo): string {
   const lines = uniq(ids).map((id) => ({ id, s: statusesOf(index.state, id, tick) })).filter((x) => x.s.length)
     .map((x) => `- ${name(x.id)} [${x.id}]: ${x.s.map((s) => `${s.text}${s.count != null ? ` ×${s.count}` : ''}${s.endsAt ? ` (until ${Math.max(0, s.endsAt - tick)} min from now)` : ''}`).join('; ')}`);
   return lines.length ? `STATES (状态 of the people here as they stand now — injuries, conditions, what they carry; they hold until the story changes them: show them where they matter, and keep counts as given):\n${lines.join('\n')}` : '';

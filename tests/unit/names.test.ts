@@ -1,8 +1,8 @@
-// NM: 称呼 — whom the words of the story mean (domain/names.ts, WorldIndex.whoIs). Each step that reads the story writes
+// NM: 称呼 — whom the words of the story mean (domain/names.ts, GameIndex.whoIs). Each step that reads the story writes
 // down whom it found words to mean; every step looks words up through the same table.
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/reducer';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { reduce } from '../../src/core/domain/ledger';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { SCENE_GAP, bindingFrom, describes } from '../../src/core/domain/names';
 import type { CanonPack, LedgerRecord, NameBinding } from '../../src/core/domain/types';
 import { makeEngine, tick, at } from './fake';
@@ -29,7 +29,7 @@ describe('称呼: the table', () => {
   it('NM1 words mean whom the text last used them for; the same one again keeps them; they are over SCENE_GAP minutes after the last use', () => {
     const L = load(withPilot());
     const at9 = [seed(), clock(T(0, 9)), rec(T(0, 9), { names: [bind('the blond thug', 'mira')] })];
-    const idx = (recs: LedgerRecord[]) => new WorldIndex(L, reduce(L, recs));
+    const idx = (recs: LedgerRecord[]) => new GameIndex(L, reduce(L, recs));
     expect(idx(at9).whoIs('the blond thug')).toEqual(['mira']);
     expect(idx(at9).whoIs('The Blond-Thug')).toEqual(['mira']);
     const later = [...at9, rec(T(0, 9, 30), { names: [bind('the blond thug', 'ash-varn')] }), rec(T(0, 10), { names: [bind('the blond thug', 'ash-varn')] })];
@@ -41,7 +41,7 @@ describe('称呼: the table', () => {
 
   it('NM2 the player\'s word stands over the text and holds until taken back; words the player said are not someone never mean them from the text', () => {
     const L = load(withPilot());
-    const idx = (recs: LedgerRecord[]) => new WorldIndex(L, reduce(L, recs));
+    const idx = (recs: LedgerRecord[]) => new GameIndex(L, reduce(L, recs));
     const ui = [seed(), clock(T(0, 9)), rec(T(0, 9), { names: [bind('the doc', 'mira', 'ui')] }), rec(T(0, 9, 5), { names: [bind('the doc', 'ash-varn')] }), clock(T(3, 9))];
     expect(idx(ui).whoIs('the doc')).toEqual(['mira']);
     expect(idx(ui).whoIs('the doc', { extra: [bind('the doc', 'ash-varn')] })).toEqual(['mira']);
@@ -72,7 +72,7 @@ describe('称呼: the table', () => {
 describe('称呼: whom words mean (whoIs)', () => {
   const L = load(withPilot());
   const st = reduce(L, [seed(), clock(T(0, 9)), rec(T(0, 9), { names: [bind('the blond thug', 'mira')] })]);
-  const idx = new WorldIndex(L, st);
+  const idx = new GameIndex(L, st);
 
   it('NM4 an id is itself (a runtime id cut short too); this turn\'s own words first, then the table, then names', () => {
     expect(idx.playerId).toBe(PLAYER);
@@ -97,7 +97,7 @@ describe('称呼: whom words mean (whoIs)', () => {
     expect(idx.whoIs('ash-varn', { text: 'Ash looks at the hook.', readIds: true })).toEqual([PLAYER]);
     expect(idx.whoIs('ash-varn', { text: 'Old Varn looks at the hook.', readIds: true })).toEqual(['ash-varn']);
     // the player said 「Ash」 here is not the player character: then it is the pilot
-    const no = new WorldIndex(L, reduce(L, [...st.records, rec(T(0, 9, 1), { names: [bind('Ash', PLAYER, 'ui', true)] })]));
+    const no = new GameIndex(L, reduce(L, [...st.records, rec(T(0, 9, 1), { names: [bind('Ash', PLAYER, 'ui', true)] })]));
     expect(no.whoIs('Ash')).toEqual(['ash-varn']);
   });
 
@@ -296,7 +296,7 @@ describe('称呼 in play', () => {
 
   it("NM16 a place's words are no 称呼: one written down before is left out when read, and the panel does not add one (live: 「宿舍楼下」 and 「隔壁宿舍」 as 宿舍)", async () => {
     const L = load(withPilot());
-    const idx = new WorldIndex(L, reduce(L, [seed(), clock(T(0, 9)), rec(T(0, 9), { names: [bind('the old docks', 'harbor'), bind('the medic', 'mira'), bind('the board', 'council')] })]));
+    const idx = new GameIndex(L, reduce(L, [seed(), clock(T(0, 9)), rec(T(0, 9), { names: [bind('the old docks', 'harbor'), bind('the medic', 'mira'), bind('the board', 'council')] })]));
     expect(idx.namesNow().map((n) => n.words).sort()).toEqual(['the board', 'the medic']);
     expect(idx.whoIs('the old docks')).toEqual([]);
     expect(idx.whoIs('the medic')).toEqual(['mira']);

@@ -1,7 +1,7 @@
 // 战斗 before a reply: a fight under way is judged first and the game master writes the ruling; without one, a fight
 // the reply starts stops where it begins (it is judged on the next turn).
 import type { Id } from '../domain/types';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { EngineError } from '../domain/util';
 import { fightNow } from './state';
 import type { Ruling } from './judge';
@@ -17,7 +17,7 @@ export interface TurnCombat {
 
 /** active: the reply is one combat applies to (not a time leap, not a continuation). judge: the ruling of this turn,
  *  run only while a fight is under way (a cancel goes through). */
-export async function combatBeforeReply(index: WorldIndex, active: boolean, judge: () => Promise<Ruling | null>, name: (id: Id) => string): Promise<TurnCombat> {
+export async function combatBeforeReply(index: GameIndex, active: boolean, judge: () => Promise<Ruling | null>, name: (id: Id) => string): Promise<TurnCombat> {
   if (index.pack.combat.none !== null || !active) return { ruling: null, failed: null, section: null };
   let ruling: Ruling | null = null, failed: string | null = null;
   if (fightNow(index.state).ongoing) {

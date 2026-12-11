@@ -3,7 +3,7 @@
 // and the danger level), and what the game master is told. The GM writes up to where the attack begins and stops:
 // the fight is then judged like any other (战斗分析).
 import type { CombatNode, DangerFrequency, Id } from '../domain/types';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { sha256 } from '../domain/util';
 import { fightNow } from '../combat';
 import { dangersAt, grudgesNow, type Grudge } from './state';
@@ -32,7 +32,7 @@ export function roll(seed: string, node: Id, tick: number): number {
  *  of where they are that the roll lets through — never while a fight is under way, and a danger at most once a
  *  story day. Grudges come whatever the danger switch says. */
 export function hostileDue(a: {
-  index: WorldIndex; tick: number; playerId: Id;
+  index: GameIndex; tick: number; playerId: Id;
   /** where the player is (places of the scene) and the organizations they belong to: the dangers linked from them */
   places: Id[]; orgs: Id[];
   dangers: { on: boolean; level: DangerLevel }; seed: string;
@@ -55,7 +55,7 @@ export function hostileDue(a: {
 const STOP = 'Bring it after what the player does in this reply, or interrupting it. Write up to the moment the attack begins and stop there — the blow coming, the surrounding, the first shot — with the player character still to act: how it goes is judged on the next turn (Canon Engine judges fights). Never decide what the player character does about it.';
 
 /** What the game master is told. */
-export function hostileSection(index: WorldIndex, due: HostileDue, player: { name: string; looks: string }): string {
+export function hostileSection(index: GameIndex, due: HostileDue, player: { name: string; looks: string }): string {
   if (due.kind === 'grudge') {
     const g = due.grudge;
     // several player characters: which of them ("the player character" below is that one)

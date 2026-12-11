@@ -2,7 +2,7 @@
 // player, grudges it settles, a grudge acted on (a fight with its holder began: decided by code), and whether what was
 // due came (a grudge or a danger the GM was told to bring): when it did not, the reply is sent back.
 import type { Id, StoryTime } from '../domain/types';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { quoteInText, uniq } from '../domain/util';
 import { factAt } from '../domain/reducer';
 import { fightNow } from '../combat';
@@ -26,7 +26,7 @@ export interface HostilityEvalOut {
 export interface HostilityReview { due: HostileDue | null; playerId: Id | null; /** every player character, the lead first (several) */ playerIds?: Id[] }
 
 /** The grudges in force, as the reviewer gets them (to end one the reply settles, or not take one up twice). */
-export function grudgesForReview(index: WorldIndex): { who: string; why: string }[] {
+export function grudgesForReview(index: GameIndex): { who: string; why: string }[] {
   const many = index.playerIds.length > 1;
   return grudgesNow(index.state).map((g) => ({ who: `${g.holder} | ${index.entityName(g.holder)}`, why: g.why, ...(many ? { target: index.entityName(g.target ?? index.playerId!) } : {}) }));
 }
@@ -39,7 +39,7 @@ export function defaultComes(tick: number): number {
 }
 
 export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
-  index: WorldIndex; text: string; userText: string; resolve: (x: string) => Id | null; isPerson: (id: Id) => boolean;
+  index: GameIndex; text: string; userText: string; resolve: (x: string) => Id | null; isPerson: (id: Id) => boolean;
   /** what this reply records so far (fights it starts, contacts it makes) */
   records: RecordDraft[]; sceneEnd: StoryTime; draft: boolean;
 }): { records: RecordDraft[]; violations: string[]; warnings: string[] } {

@@ -339,6 +339,7 @@ const result = read.accept(step, answer);
 
 | 日期 | 完成 | 说明 |
 |---|---|---|
+| 2026-12-12 | 第 2 步的主体：内核自己成立（引擎 1.60.0，接口不变） | 公开入口 `src/core/api.ts` 实际打包进来的文件从「几乎整个 domain 加战斗、主动敌对、全部任务的校验器」变成 17 个自己的文件（`dist/canon-kernel.mjs` 1.66 MB → 188 KB），由 `scripts/check-boundary.mjs` 强制。做法：归并器分两层，`domain/reducer.ts` 是内核的（`KernelState`、`applyKernel`），`domain/ledger.ts` 是一局游戏的（`WorldState`、`applyRecord`：原作事件处置、玩家决定与联系、战斗、危险、场景时间框架）；索引同样分两层，`WorldIndex`（内核）和 `GameIndex`（读历史包时间线、认玩家角色）；世界自己建索引（`indexWorld`），历史包加载建在它上面；`values.ts` 收了原先放在历史包加载里的通用比较函数；`read` / `foresee` 的校验器单独生成。后果与仇怨合成账本里的一份（`LedgerRecord.consequences`、`domain/consequences.ts`），仇怨是 `kind: grudge` 的后果。两个宿主的全部请求和每回合后的状态摘要与改动前一致。 |
 | 2026-12-10 | 接口 0.4.0：`read` / `foresee` 的第二轮 | 同一个外部宿主用 `read` 和 `foresee` 后的 8 处：宿主自己定时间（`read` 的 `at`）；只收原文写到的人（名字在原文里，或模型在 `mentions` 里指出原文中的代称）；条目带原句（`quote`）；`read` 读出 `knows`；截断的答案明确报 `cut`，不再像「没有后果」；`foresee` 收世界背景（`background`），请求里带实体描述，可以带进账上还没有的人（只知道公开的事）；`consequences` / `due` 的 `by` 可以是一组。 |
 | 2026-12-10 | 接口 0.3.0：后果 | 外部宿主反馈「只有仇家找上门能记」。内核新增通用的后果：`consequence` 条目（做的人可空、对象可以是人/群体/地点或空、起因事件、到时、过期、敌意），`query.consequences` / `due` / `knowsOf`，仇怨成为其中一种（`kind: 'grudge'`）；推理层新增 `foresee`（从事件推演后果，检查「去做的人必须知道起因」），`read` 会了结写到的后果。后果目前只存在于内核的状态里；**下一步**是让会话层的主动敌对、世界反应（integration）改为建在它上面，而不是各自一套。 |
 | 2026-12-10 | 接口 0.2.0 | 第一个只看文档接入的外部宿主（Python、JSON 命令行、三个玩家角色、按秒计时）反馈了 11 处别扭：查询写错 id 改为报错；同一对人多笔仇怨、多件知情（各带 `id`，可指向事件）；`recall` 带后果、可按事件 id 问；事实答案带 `entry`/`until`；自由文字的矛盾由模型判断（`exact`）；`accept` 去掉的都进 `notes`；文档补上字面匹配、时间段、整数刻度的说明。 |
@@ -350,7 +351,7 @@ const result = read.accept(step, answer);
 | 2026-12-09 | 会话层多主角 A、B 阶段 | 见第 11 节。`HostPort.personas()`（多份 Persona）；一份 Persona 写了玩家扮演的多个角色时读成多个主角（`also_controls`）；`SourceEntry.speaksFor`（宿主标明一条消息替谁说话）；审查、战斗、仇怨（`target`）、知情（`subject`）都按「主角之一」处理。单主角时除 Persona 读取提示词多一行外，全部请求与改动前逐字相同。测试 `tests/unit/multi-protagonist.test.ts` MP1–MP8；DeepSeek 4.1 flash 实测。 |
 | 2026-12-09 | 第 7 步（大部分）、外部文档 | 命令行 `dist/canon-kernel-cli.mjs`（JSON 进、JSON 出，给非 JS 调用方）；契约测试 `tests/unit/contract.test.ts`（标准请求与答案 `tests/fixtures/kernel/contract-0.1.json`、导出名清单）；内核校验条目（未知实体、类型不符会说是第几条）。文档 `docs/ENGINE_API.md`、`docs/ENGINE_API_ZH.md`，README 有入口。 |
 
-尚未做：第 2 步（归并器扩展点、`until:{marker}` 在记录格式里改名）、多主角的 C 阶段（世界主动找玩家按主角分别处理；检查面板显示每位主角）、第 4 步（历法参数、去全局状态）、第 5 步的会话层部分、第 6 步（拆 `engine.ts`）、第 7 步剩下的（类型声明文件 `.d.ts`、条目的 JSON Schema）。
+尚未做：第 2 步剩下的（内核里还留着三处会话层的东西：`WorldIndex` 的 `playerIds` 参数、`Occurrence` 上的 `packEventId` 等原作字段、内核状态里叫 `dispositions` 的「标记已结算」表；`until:{marker}` 在记录格式里改名）、会话层和各模块改为只通过公开接口用内核（现在它们仍直接 import `domain/`；下一步是给边界检查加一张只减不增的清单）、多主角的 C 阶段（世界主动找玩家按主角分别处理；检查面板显示每位主角）、第 4 步（历法参数、去全局状态）、第 5 步的会话层部分、第 6 步（拆 `engine.ts`）、第 7 步剩下的（类型声明文件 `.d.ts`、条目的 JSON Schema）。
 
 已知问题：`dist/canon-kernel.mjs` 有 1.6 MB，因为历史包校验器被一起打包了（`domain/pack.ts` 里索引和校验在同一个文件）；第 6 步拆开后会小很多。
 

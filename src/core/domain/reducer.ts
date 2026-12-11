@@ -1,10 +1,6 @@
-// Pure history replay: baseline + ordered validated ledger records -> world state.
+// Pure history replay, the kernel's part: a world + ordered ledger records -> the general state (ledger.ts: the whole).
 // Occurrences are kept separate from fluent state; a later reversal never erases an occurrence.
-import type { Condition, ConsequenceChange, ContactInfo, EngagementInfo, RelationChange, TieInfo, FactDelta, FactValue, Id, LedgerRecord, Occurrence, RuntimeEntity, StoryTime, Tri } from './types';
-import { applyCombat, emptyCombatState, type CombatState } from '../combat/state';
-import { applyHostility, emptyHostilityState, type HostilityState } from '../hostility/state';
-import { UNKNOWN } from './types';
-import type { LoadedPack } from './pack';
+import type { ConsequenceChange, RelationChange, TieInfo, FactDelta, FactValue, Id, LedgerRecord, Occurrence, RuntimeEntity, StoryTime } from './types';
 import type { World } from './world';
 import { normalizeValue, valuesEqual } from './values';
 import { applyChange } from './delta';
@@ -37,54 +33,35 @@ export interface OccurrenceEntry extends Occurrence {
   sourceMessageIds: string[];
 }
 
-export interface Disposition {
-  disposition: 'occurred' | 'diverged' | 'omitted';
-  recordId: string;
-  occurrenceId?: string;
-  tick: number;
-  reason?: string;
-  seq: number;
-}
-
-/** A player decision or a contact as replayed (record order = sequence). */
-export interface EngagementEntry extends EngagementInfo { recordId: string; seq: number; tick: number }
-export interface ContactEntry extends ContactInfo { recordId: string; seq: number; tick: number }
 export interface TieEntry extends TieInfo { recordId: string; seq: number; tick: number }
 export interface RelationEntry extends RelationChange { recordId: string; seq: number; tick: number }
 
-export interface WorldState {
+/** A marker settled (a fact may hold until one is): when, and by which record. A history pack's events are markers;
+ *  how one was settled (its disposition) is the timeline module's. */
+export interface Settled { tick: number; seq: number; recordId: string; disposition: string }
+
+/** The state the records give, as the kernel keeps it: nothing here knows of an original story, a player or a chat
+ *  (ledger.ts adds what the session and its modules keep). */
+export interface KernelState {
   packHash: string;
   facts: Map<string, Transition[]>;
   /** add/remove changes that change nothing where they stand (not part of a fact's history; one may come to change
    *  something when an earlier change is put in before it). */
   idleChanges: Map<string, Transition[]>;
   occurrences: Map<string, OccurrenceEntry>;
-  dispositions: Map<Id, Disposition>;
-  declines: Map<Id, string>;
-  /** Narrative integration: the player's decisions and the contacts that reached them, in record order. */
-  engagements: EngagementEntry[];
-  contacts: ContactEntry[];
-  /** Who knows what about the player, as play changed it (record order). */
+  /** The markers settled so far. */
+  dispositions: Map<Id, Settled>;
+  /** Who knows what about whom, as the records changed it (record order). */
   ties: TieEntry[];
-  /** Relations between two people as the Persona and play set them (record order; see WorldIndex.relationNow). */
+  /** Relations between two people as the records set them (record order; see WorldIndex.relationNow). */
   relations: RelationEntry[];
-  /** 战斗: this game's combat changes (combat/state.ts). */
-  combat: CombatState;
   /** What is to come of what happened, as the records changed it (consequences.ts), grudges among them. */
   consequences: (ConsequenceChange & { recordId: string; seq: number; tick: number })[];
-  /** 主动敌对: the dangers that came to the player (hostility/state.ts). */
-  hostility: HostilityState;
   runtimeEntities: Map<Id, RuntimeEntity & { recordId: string }>;
   /** 称呼: whom words of the story were found to mean, in record order (names.ts; WorldIndex.whoIs reads them). */
   names: NameEntry[];
-  enactedSteps: Map<string, string>;
   clock: StoryTime;
-  /** The time frame the scene is in (scene_frame records; null: the main frame, never changed). */
-  sceneFrame: { frameId: Id; since: number; recordId: string } | null;
-  /** Per entity: a running digest of the messages so far that are about it (their text, in order). Kept by the
-   *  replay; a later message about the entity is valid only for the digest it was examined with. */
-  told: Map<Id, string>;
-  /** The latest time of each event of the pack: an effect that holds until an event is over by then. */
+  /** The latest time of each marker of the world: an effect that holds until a marker is over by then. */
   eventEnds: Map<Id, number>;
   records: LedgerRecord[];
   recordById: Map<string, LedgerRecord>;
@@ -94,36 +71,29 @@ export interface WorldState {
 export const factKey = (entity: Id, predicate: Id) => `${entity}|${predicate}`;
 export const splitKey = (k: string) => { const i = k.indexOf('|'); return { entity_id: k.slice(0, i), predicate: k.slice(i + 1) }; };
 
-export function emptyState(pack: World): WorldState {
+export function emptyKernelState(world: World): KernelState {
   return {
-    packHash: pack.hash,
+    packHash: world.hash,
     facts: new Map(),
     idleChanges: new Map(),
     occurrences: new Map(),
     dispositions: new Map(),
-    declines: new Map(),
-    engagements: [],
-    contacts: [],
     ties: [],
     relations: [],
-    combat: emptyCombatState(),
     consequences: [],
-    hostility: emptyHostilityState(),
     runtimeEntities: new Map(),
     names: [],
-    enactedSteps: new Map(),
-    clock: { lo: pack.start, hi: pack.start, precision: 'minute' },
-    sceneFrame: null,
-    told: new Map(),
-    eventEnds: new Map(pack.markers),
+    clock: { lo: world.start, hi: world.start, precision: 'minute' },
+    eventEnds: new Map(world.markers),
     records: [],
     recordById: new Map(),
     lastSeq: 0,
   };
 }
 
-/** Apply one record. Idempotent: re-applying the same recordId is a no-op (P16). */
-export function applyRecord(state: WorldState, rec: LedgerRecord): void {
+/** Apply one record's general part: facts, what happened, who knows what, relations, what is to come, who and what
+ *  there is, names, the clock. Idempotent: re-applying the same recordId is a no-op (P16). */
+export function applyKernel(state: KernelState, rec: LedgerRecord): void {
   if (state.recordById.has(rec.recordId)) return;
   state.recordById.set(rec.recordId, rec);
   state.records.push(rec);
@@ -141,24 +111,9 @@ export function applyRecord(state: WorldState, rec: LedgerRecord): void {
       sourceMessageIds: rec.sourceRefs.map((s) => s.messageId),
     });
   }
-  if (rec.packEventId && rec.disposition && (rec.override || !state.dispositions.has(rec.packEventId))) {
-    state.dispositions.set(rec.packEventId, {
-      disposition: rec.disposition,
-      recordId: rec.recordId,
-      occurrenceId: rec.eventOccurrenceIds[0],
-      tick,
-      reason: rec.dispositionReason,
-      seq: rec.sequence,
-    });
-  }
-  if (rec.kind === 'participation_decline' && rec.declinedEventId) state.declines.set(rec.declinedEventId, rec.recordId);
-  if (rec.engagement) state.engagements.push({ ...rec.engagement, recordId: rec.recordId, seq: rec.sequence, tick });
-  if (rec.contact) state.contacts.push({ ...rec.contact, recordId: rec.recordId, seq: rec.sequence, tick });
   if (rec.tie) state.ties.push({ ...rec.tie, recordId: rec.recordId, seq: rec.sequence, tick });
   for (const r of rec.relations || []) state.relations.push({ ...r, recordId: rec.recordId, seq: rec.sequence, tick });
-  applyCombat(state.combat, rec, tick);
   for (const c of rec.consequences || []) state.consequences.push({ ...c, recordId: rec.recordId, seq: rec.sequence, tick });
-  applyHostility(state.hostility, rec, tick);
   // a later Persona read describes the player (and the Persona's own people, groups, places) anew: it wins
   for (const re of rec.runtimeEntities || []) if (!state.runtimeEntities.has(re.id) || rec.kind === 'persona_seed') state.runtimeEntities.set(re.id, { ...re, recordId: rec.recordId });
   for (const r of rec.renames || []) {
@@ -170,8 +125,6 @@ export function applyRecord(state: WorldState, rec: LedgerRecord): void {
     const o = state.occurrences.get(l.occurrenceId);
     if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...(o.learned || []), ...l.who.map((who) => ({ who, tick }))] });
   }
-  for (const s of rec.enactedStepIds || []) if (!state.enactedSteps.has(s)) state.enactedSteps.set(s, rec.recordId);
-  if (rec.kind === 'scene_frame' && rec.frameId) state.sceneFrame = { frameId: rec.frameId, since: tick, recordId: rec.recordId };
   // The committed clock moves only through time-advance/bootstrap records and never backwards;
   // flashbacks change scene framing, not the world clock.
   if ((rec.kind === 'time_advance' || rec.kind === 'initial_bootstrap') && rec.storyTime.lo >= state.clock.lo) {
@@ -179,7 +132,7 @@ export function applyRecord(state: WorldState, rec: LedgerRecord): void {
   }
 }
 
-function applyDelta(state: WorldState, d: FactDelta, rec: LedgerRecord, tick: number) {
+function applyDelta(state: KernelState, d: FactDelta, rec: LedgerRecord, tick: number) {
   const k = factKey(d.entity_id, d.predicate);
   const t: Transition = {
     tick,
@@ -220,13 +173,6 @@ function applyDelta(state: WorldState, d: FactDelta, rec: LedgerRecord, tick: nu
   if (idle.length) state.idleChanges.set(k, idle); else state.idleChanges.delete(k);
 }
 
-export function reduce(pack: World, records: LedgerRecord[]): WorldState {
-  const s = emptyState(pack);
-  const ordered = [...records].sort((a, b) => a.sequence - b.sequence);
-  for (const r of ordered) applyRecord(s, r);
-  return s;
-}
-
 export interface Checkpoint { tick: number; seq?: number }
 
 export interface FactAt {
@@ -245,7 +191,7 @@ export const HOLDER = 'holder';
 
 /** Value of a fact at a checkpoint (tick, optional sequence bound). */
 /** Whether a transition is over at a time: its end has come, or the event it lasted until is settled by then. */
-export function transitionOver(state: WorldState, t: Transition, tick: number): boolean {
+export function transitionOver(state: KernelState, t: Transition, tick: number): boolean {
   if (t.end !== undefined && tick >= t.end) return true;
   const d = t.untilEvent ? state.dispositions.get(t.untilEvent) : undefined;
   return !!d && d.tick <= tick && d.tick >= t.tick;
@@ -253,7 +199,7 @@ export function transitionOver(state: WorldState, t: Transition, tick: number): 
 
 /** Value of a fact at a checkpoint (tick, optional sequence bound; none: the current clock). A change that held only
  *  for a while is over at its end: the fact is then what the last change still holding made it. */
-export function factAt(state: WorldState, entity: Id, predicate: Id, cp?: Checkpoint): FactAt {
+export function factAt(state: KernelState, entity: Id, predicate: Id, cp?: Checkpoint): FactAt {
   const list = state.facts.get(factKey(entity, predicate)) || [];
   const now = cp ? cp.tick : state.clock.lo;
   let cur: Transition | undefined;
@@ -272,7 +218,7 @@ export function factAt(state: WorldState, entity: Id, predicate: Id, cp?: Checkp
   return { known: true, value: cur.value, validFrom: cur.tick, supportRecordId: cur.recordId, uncertain, ...(endsAt !== undefined ? { endsAt } : {}) };
 }
 
-export function currentFacts(state: WorldState, cp?: Checkpoint): Map<string, FactAt> {
+export function currentFacts(state: KernelState, cp?: Checkpoint): Map<string, FactAt> {
   const out = new Map<string, FactAt>();
   for (const k of state.facts.keys()) {
     const { entity_id, predicate } = splitKey(k);
@@ -283,55 +229,6 @@ export function currentFacts(state: WorldState, cp?: Checkpoint): Map<string, Fa
 }
 
 /** All transitions (history) of a fact, independent of the current value. */
-export function factHistory(state: WorldState, entity: Id, predicate: Id): Transition[] {
+export function factHistory(state: KernelState, entity: Id, predicate: Id): Transition[] {
   return [...(state.facts.get(factKey(entity, predicate)) || [])];
-}
-
-// ---- Three-valued condition evaluation ---------------------------------------------------------
-
-export function evalCondition(c: Condition, state: WorldState, pack: LoadedPack, cp: Checkpoint): Tri {
-  if ('all' in c) {
-    let unknown = false;
-    for (const x of c.all) {
-      const v = evalCondition(x, state, pack, cp);
-      if (v === false) return false;
-      if (v === UNKNOWN) unknown = true;
-    }
-    return unknown ? UNKNOWN : true;
-  }
-  if ('any' in c) {
-    let unknown = false;
-    for (const x of c.any) {
-      const v = evalCondition(x, state, pack, cp);
-      if (v === true) return true;
-      if (v === UNKNOWN) unknown = true;
-    }
-    return unknown ? UNKNOWN : false;
-  }
-  if ('not' in c) {
-    const v = evalCondition(c.not, state, pack, cp);
-    return v === UNKNOWN ? UNKNOWN : !v;
-  }
-  if ('fact' in c) {
-    const f = factAt(state, c.fact.entity_id, c.fact.predicate, cp);
-    if (!f.known) return UNKNOWN;
-    return valuesEqual(f.value!, c.fact.value);
-  }
-  // occurred
-  const d = state.dispositions.get(c.occurred);
-  if (d) {
-    if (d.tick > cp.tick) return false;
-    // happened differently: it did happen, but whether what depends on it still follows is a judgement on
-    // the actual state (adjudicated with the model), not a deterministic yes/no from the original route
-    return d.disposition === 'occurred' ? true : d.disposition === 'diverged' ? UNKNOWN : false;
-  }
-  const ev = pack.events.get(c.occurred);
-  const idx = pack.timeIndex.find((t) => t.id === c.occurred);
-  if (!ev || !idx) return false; // unknown-time canon is never accomplished history
-  if (idx.lo > cp.tick) return false; // future
-  return UNKNOWN; // window reached/passed but unresolved
-}
-
-export function triLabel(v: Tri): 'TRUE' | 'FALSE' | 'UNKNOWN' {
-  return v === UNKNOWN ? 'UNKNOWN' : v ? 'TRUE' : 'FALSE';
 }

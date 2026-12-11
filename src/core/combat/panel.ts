@@ -1,7 +1,7 @@
 // 战斗 in the inspector: what its page shows (the fight now, the last rulings, each person's states, 对抗倾向 and links,
 // and the pack's setting: its basis and nodes) and the records its buttons make (the fight on or off, a state, a 对抗倾向).
 import type { Id, StoryTime } from '../domain/types';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { formatTick } from '../domain/time';
 import { uniq } from '../domain/util';
 import type { RecordDraft } from '../runtime/types';
@@ -63,11 +63,11 @@ const KIND_ORDER = ['concept', 'rule', 'danger', 'ability', 'precedent'];
 // (those still to come are spoilers), and whether it has 对抗倾向
 const WRITTEN = aspectWritten(['abilities', 'setting', 'combat_style'] as const);
 /** The entities written to have anything of 战斗 (abilities, links into the setting, 对抗倾向, what they are in a fight). */
-function combatEntities(idx: WorldIndex): Id[] {
+function combatEntities(idx: GameIndex): Id[] {
   return [...idx.pack.entities.keys(), ...idx.state.runtimeEntities.keys()].filter((id) => { const w = WRITTEN(idx, id); return !!(w.abilities?.length || w.setting?.length || w.combat_style?.length || idx.pack.combat.nodes.get(id)?.owner === id); });
 }
 
-export function combatView(idx: WorldIndex, spoilers: boolean, player: Id | null | undefined, origin: Origin, rulings: { tick: number; ruling: Ruling }[], query = '', focus: Id | null = null): CombatViewData {
+export function combatView(idx: GameIndex, spoilers: boolean, player: Id | null | undefined, origin: Origin, rulings: { tick: number; ruling: Ruling }[], query = '', focus: Id | null = null): CombatViewData {
   const L = idx.pack, s = idx.state, tick = s.clock.lo;
   const N = combatNodes(L, s);
   const name = (id: Id) => idx.entityName(id);
@@ -119,7 +119,7 @@ export function combatView(idx: WorldIndex, spoilers: boolean, player: Id | null
 
 /** The setting around one focus (see CombatViewData.setting). A precedent of an event still to come, and a node only
  *  people still to come are linked to, are spoilers. */
-function settingView(idx: WorldIndex, spoilers: boolean, listed: CombatViewData['people'], query: string, focusId: Id | null): CombatViewData['setting'] {
+function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['people'], query: string, focusId: Id | null): CombatViewData['setting'] {
   const L = idx.pack, s = idx.state, nodes = combatNodes(L, s);
   const name = (id: Id) => (idx.entityExists(id) ? idx.entityName(id) : nodes.get(id)?.name || id);
   const occurred = (e?: Id | null) => !!e && s.dispositions.get(e)?.disposition === 'occurred';
@@ -252,7 +252,7 @@ export type CombatChange =
   | { style: { entity: Id; style: { start: string; force: string; response: string; limit: string; stop: string } } };
 
 /** The record a panel change makes (null: nothing to record). */
-export function panelRecord(idx: WorldIndex, change: CombatChange, tick: number, player: Id | null): RecordDraft | null {
+export function panelRecord(idx: GameIndex, change: CombatChange, tick: number, player: Id | null): RecordDraft | null {
   const st: StoryTime = { lo: tick, hi: tick, precision: 'minute' };
   if ('fight' in change) {
     const now = fightNow(idx.state);

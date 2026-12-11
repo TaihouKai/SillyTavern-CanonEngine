@@ -3,7 +3,7 @@
 // recorded every turn.
 import type { Id, StatusChange, StoryTime } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { quoteInText, uniq } from '../domain/util';
 import type { RecordDraft } from '../runtime/types';
 import type { Ruling } from './judge';
@@ -30,7 +30,7 @@ export function combatReview(pack: LoadedPack, a: { leap: boolean; draft: boolea
 }
 
 /** The ruling as the reviewer gets it (evaluate input fight_ruling). */
-export function rulingForReview(index: WorldIndex, r: Ruling): unknown {
+export function rulingForReview(index: GameIndex, r: Ruling): unknown {
   return {
     exchanges: r.exchanges.map((x) => `${index.entityName(x.actor)}: ${x.text}`),
     states: r.statuses.map((s) => `${index.entityName(s.entity)}: ${s.removed ? 'no longer ' : ''}${s.text}${s.count != null ? ` (${s.count} left)` : ''}`),

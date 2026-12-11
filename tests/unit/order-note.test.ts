@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers';
 import { validatePackText } from '../../src/core/domain/pack';
-import { emptyState } from '../../src/core/domain/reducer';
+import { emptyState } from '../../src/core/domain/ledger';
 import { afterNote } from '../../src/core/runtime/context';
 import { layout, packGraph } from '../../src/core/ui/graph';
 

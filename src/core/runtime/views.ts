@@ -1,7 +1,7 @@
 // What the timeline window's 组织成员 and 常态 views show, worked out from a world index and the story time. The engine
 // calls these for the game in play; anything else holding a world (a pack's canon replayed to a time) calls them too.
 import type { AddressForm, Id, MindProfile, NatureVersion, RelationView } from '../domain/types';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { aspectReader, aspectWritten } from '../domain/aspects';
 import { factAt } from '../domain/reducer';
 import { effectTarget, effectToDelta } from '../domain/delta';
@@ -24,7 +24,7 @@ export interface NatureViewData {
 
 /** Organizations at `tick` (leader, members, status and how old it is) and the pack's membership changes; the ones
  *  still to come only with spoilers. */
-export function membershipView(idx: WorldIndex, tick: number, origin: Origin, spoilers: boolean): MembershipView {
+export function membershipView(idx: GameIndex, tick: number, origin: Origin, spoilers: boolean): MembershipView {
   const s = idx.state, pack = idx.pack;
   const members = memberships(idx, tick);
   const str = (id: Id, p: string) => { const f = factAt(s, id, p, { tick }); return f.known && typeof f.value === 'string' ? f.value : null; };
@@ -60,7 +60,7 @@ export function membershipView(idx: WorldIndex, tick: number, origin: Origin, sp
 // the 人物 page shows 常态 (every version, the one in force marked) and 思考方式
 const WRITTEN = aspectWritten(['nature', 'mind'] as const);
 const READ_NOW = aspectReader(['nature'] as const);
-export function natureView(idx: WorldIndex, spoilers: boolean, player?: Id | null, origin: Origin = null): NatureViewData {
+export function natureView(idx: GameIndex, spoilers: boolean, player?: Id | null, origin: Origin = null): NatureViewData {
   const s = idx.state;
   const title = (e?: Id | null) => (e ? idx.pack.events.get(e)?.title || e : null);
   const occurred = (e?: Id | null) => !!e && s.dispositions.get(e)?.disposition === 'occurred';
@@ -84,7 +84,7 @@ export interface RelationsViewData {
   rows: { a: string; b: string; player?: boolean; state: 'now' | 'later'; when: string | null; source?: 'pack' | 'persona' | 'play' | 'ui' | 'event'; bond: string; ended?: boolean; ab?: RelationSide; ba?: RelationSide; together?: string }[];
   hidden: number;
 }
-export function relationsView(idx: WorldIndex, spoilers: boolean, player?: Id | null, origin: Origin = null): RelationsViewData {
+export function relationsView(idx: GameIndex, spoilers: boolean, player?: Id | null, origin: Origin = null): RelationsViewData {
   const s = idx.state;
   const title = (e?: Id | null) => (e ? idx.pack.events.get(e)?.title || e : null);
   const keys = new Map<string, [Id, Id]>();
@@ -122,7 +122,7 @@ export interface NamesViewData {
   people: string[];
 }
 
-export function namesView(idx: WorldIndex, origin: Origin = null): NamesViewData {
+export function namesView(idx: GameIndex, origin: Origin = null): NamesViewData {
   const name = (id: Id) => idx.entityName(id);
   const now = idx.namesNow().filter((n) => idx.entityExists(n.id)).map((n) => ({
     words: n.words, id: n.id, name: name(n.id), source: n.source, quote: n.quote, why: n.why || '', since: formatTick(n.since, origin),

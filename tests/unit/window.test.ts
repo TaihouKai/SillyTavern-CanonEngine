@@ -1,11 +1,11 @@
 // W01-W02: a canon event with a long window (e.g. a whole day) is not settled offscreen the moment its window opens.
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/reducer';
+import { reduce } from '../../src/core/domain/ledger';
 import { buildBootstrap } from '../../src/core/domain/schedule';
 import type { LedgerRecord } from '../../src/core/domain/types';
 import { adjudicateInterval } from '../../src/core/runtime/adjudicator';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { demoRaw, load, T } from './helpers';
 
 function setup() {
@@ -38,7 +38,7 @@ describe('event windows', () => {
 
   it('W03 the GM is told which canon events are within their window but not happened yet', () => {
     const { L, s } = setup();
-    const index = new WorldIndex(L, s);
+    const index = new GameIndex(L, s);
     const retrieval = retrieve(index, { refs: [], claims: [], sceneEntityIds: [], causalSeedEntityIds: [], freeText: [], checkpointTick: T(3, 7, 37) });
     const p = buildPacket({ pack: L, index, retrieval, checkpointTick: T(3, 7, 37), origin: null, sceneLabel: '', playerScope: [], plan: null, forced: false, stagedNotes: [], opportunities: [], budgetChars: 60000, horizon: 0 } as any);
     expect(p.text).toMatch(/CANON EVENTS WITHIN THEIR WINDOW[\s\S]*Harbor|CANON EVENTS WITHIN THEIR WINDOW[\s\S]*festival/i);
@@ -52,7 +52,7 @@ describe('event windows', () => {
     const L = load(raw);
     const recs = buildBootstrap(L, T(2, 23)).records.map((r, i) => ({ ...r, sequence: i + 1, branchId: 'b', commitId: 'c' }) as LedgerRecord);
     const s = reduce(L, recs);
-    const index = new WorldIndex(L, s);
+    const index = new GameIndex(L, s);
     const retrieval = retrieve(index, { refs: [], claims: [], sceneEntityIds: [], causalSeedEntityIds: [], freeText: [], checkpointTick: T(3, 7, 37) });
     const p = buildPacket({ pack: L, index, retrieval, checkpointTick: T(3, 7, 37), origin: null, sceneLabel: '', playerScope: [], plan: null, forced: false, stagedNotes: [], opportunities: [], budgetChars: 60000, horizon: 0 } as any);
     expect(p.text).not.toMatch(/CANON EVENTS WITHIN THEIR WINDOW[\s\S]*festival/i);

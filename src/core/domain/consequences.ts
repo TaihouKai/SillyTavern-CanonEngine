@@ -3,7 +3,7 @@
 // A grudge is the consequence in which one holds something against one other and means to act on it (kind grudge:
 // hostile, by its holder, to its target). What a game makes of one that comes (a scene, a fight) is its host's.
 import type { ConsequenceChange, Id } from './types';
-import { factAt, type WorldState } from './reducer';
+import { factAt, type KernelState } from './reducer';
 
 /** One in force: the latest change of it, not over. since: when it began (the first change of this run of it). */
 export interface Coming extends ConsequenceChange { since: number; recordId: string }
@@ -13,8 +13,8 @@ export const grudgeId = (holder: Id, target?: Id | null, key?: string) => `${hol
 
 /** What is to come, in force at `tick`, in the order each first came up: the latest change of each (not over, not
  *  lapsed, not one whose doers are all dead). */
-export function comingAt(state: WorldState, tick: number = state.clock.lo): Coming[] {
-  const last = new Map<string, { c: WorldState['consequences'][number]; since: number }>();
+export function comingAt(state: KernelState, tick: number = state.clock.lo): Coming[] {
+  const last = new Map<string, { c: KernelState['consequences'][number]; since: number }>();
   for (const c of state.consequences) {
     if (c.tick > tick) continue;
     const k = `${c.kind ?? ''}|${c.id}`;
@@ -36,7 +36,7 @@ export interface Grudge { holder: Id; target: Id | null; why: string; quote: str
 
 /** The grudges in force at `tick`, earliest first. target: only those held against that one (a grudge recorded
  *  without a target counts for whoever is asked about). */
-export function grudgesNow(state: WorldState, tick: number = state.clock.lo, target?: Id): Grudge[] {
+export function grudgesNow(state: KernelState, tick: number = state.clock.lo, target?: Id): Grudge[] {
   return comingAt(state, tick).filter((c) => c.kind === 'grudge' && (target === undefined || !c.to.length || c.to[0] === target))
     .map((c) => ({ holder: c.by[0], target: c.to[0] ?? null, why: c.what, quote: c.quote || '', comes: c.comes, since: c.since, source: c.source || 'play', recordId: c.recordId,
       ...(c.key !== undefined ? { key: c.key } : {}), ...(c.because ? { because: c.because } : {}) }))

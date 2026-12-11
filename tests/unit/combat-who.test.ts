@@ -1,8 +1,8 @@
 // CW: what a player's message brings into a fight that the setting knows, though the message does not name it
 // (combat/who.ts): a described person of the world, a thing of the setting at work in it.
 import { describe, expect, it } from 'vitest';
-import { reduce } from '../../src/core/domain/reducer';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { reduce } from '../../src/core/domain/ledger';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { fightFromMessage, fightNow, identifyInFight, walkCombat, type FightOut } from '../../src/core/combat';
 import { whoCandidates } from '../../src/core/combat/who';
 import { ordinary } from './helpers';
@@ -31,7 +31,7 @@ const fight = (): FightOut => ({ state: 'starts', participants: ['union', 'medic
 describe('who and what the message brings into a fight', () => {
   it('CW1 a described newcomer the call names becomes that person; a thing at work joins the fight, and the walk starts from it', async () => {
     const L = pack();
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const f = fight();
     const p = port({ people: [{ name: 'medic woman', id: 'mira', why: 'a medic who stops bleeding' }], things: [{ seen: 1, id: 'cb-gas', why: 'the canister hisses open' }] });
     const { notes, names } = await identifyInFight({ port: p, index: idx, fight: f, text: TEXT, timeLabel: 'D0 09:00', lore: [], near: [], operationId: 't' });
@@ -54,7 +54,7 @@ describe('who and what the message brings into a fight', () => {
 
   it('CW1c what the newcomer just identified has comes with them, not as a thing of its own', async () => {
     const L = pack();
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const f = fight();
     f.things = [...f.things!, { quote: 'stops the bleeding', what: 'emergency care' }];
     const p = port({ people: [{ name: 'medic woman', id: 'mira', why: 'a medic' }], things: [{ seen: 1, id: 'cb-gas' }, { seen: 2, id: 'cb-emergency-care' }] });
@@ -66,7 +66,7 @@ describe('who and what the message brings into a fight', () => {
 
   it('CW1d a newcomer the reading already resolved is that person: once in the fight, never matched again', async () => {
     const L = pack();
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const known = [{ words: 'A woman in a medic coat', quote: 'A woman in a medic coat kneels', id: 'mira', source: 'player' as const }];
     const f = fight(); f.things = [];
     const p = port({ people: [{ name: 'medic woman', id: 'mira' }] });
@@ -86,7 +86,7 @@ describe('who and what the message brings into a fight', () => {
 
   it('CW1b everyone new_people brings in fights, however participants calls them', () => {
     const L = pack();
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const text = 'Seven or eight men with pipes and pistols step out and surround me; I set the leader gun alight.';
     const { records, warnings } = fightFromMessage({ state: 'starts', participants: ['union', 'the gang'], new_people: [{ name: 'gang leader', description: 'leads the ambush', quote: 'the leader gun' }], why: 'x' }, idx, text, [], { lo: T(0, 9), hi: T(0, 9), precision: 'minute' }, null);
     expect(records).toHaveLength(1);
@@ -97,7 +97,7 @@ describe('who and what the message brings into a fight', () => {
 
   it('CW2 an id not offered keeps the newcomer; a failed call leaves the fight as it was; nothing new: no call', async () => {
     const L = pack();
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const f = fight();
     const { notes } = await identifyInFight({ port: port({ people: [{ name: 'medic woman', id: 'council', why: '?' }], things: [{ seen: 1, id: 'cb-firearms' }] }), index: idx, fight: f, text: TEXT, timeLabel: 'D0 09:00', lore: [], near: [], operationId: 't' });
     expect(f.participants).toEqual(['union', 'medic woman']);
@@ -126,7 +126,7 @@ describe('who and what the message brings into a fight', () => {
     for (let i = 0; i < 10; i++) raw.entities.push(person(`thief${i}`, `a pickpocket thief who robs bags with a knife number ${i}`));
     raw.entities.push(person('twintail', 'a twin-tailed girl of the guard who teleports out of thin air and kicks'));
     const L = load(ordinary(raw));
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const got = whoCandidates(idx, ['a thief robs a bag with a knife', 'a twin-tailed girl teleports out of thin air and kicks'], [], Array.from({ length: 8 }, (_, i) => `near${i}`));
     expect(got).toContain('twintail');
     expect(got.filter((x) => x.startsWith('thief')).length).toBeGreaterThanOrEqual(4);
@@ -135,7 +135,7 @@ describe('who and what the message brings into a fight', () => {
 
   it('CW4 a newcomer whose words have an organization in them is a person, not the organization (live: 「扎着双马尾的风纪委员少女」 fought as 风纪委员)', async () => {
     const L = pack();
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const text = 'A guard of the Council steps in and blocks my blow.';
     const f: FightOut = { state: 'starts', participants: ['union', 'a guard of the Council'], new_people: [{ name: 'a guard of the Council', description: 'a guard', quote: 'A guard of the Council steps in' }], why: 'x' };
     const p = port({ people: [] });
@@ -149,7 +149,7 @@ describe('who and what the message brings into a fight', () => {
 
   it("CW5 outside a fight the message's described people are told apart too, and nothing is asked about things at work", async () => {
     const L = pack();
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const f: FightOut = { state: 'none', new_people: [{ name: 'medic woman', description: "a woman in a medic's coat", quote: "A woman in a medic's coat" }], things: [{ quote: 'a canister of tear gas hisses open', what: 'tear gas' }] };
     const p = port({ people: [{ name: 'medic woman', id: 'mira', why: 'a medic' }] });
     const { names } = await identifyInFight({ port: p, index: idx, fight: f, text: TEXT, timeLabel: 'D0 09:00', lore: [], near: [], operationId: 't' });
@@ -163,7 +163,7 @@ describe('who and what the message brings into a fight', () => {
   it("CW6 someone the story brought in earlier is a candidate for the message's words (live: the reply's 「寸头混混」 was not offered for 「那个寸头」, taken for someone of the setting)", async () => {
     const L = pack();
     const st = reduce(L, [{ recordId: 'r1', commitId: 'c', branchId: 'main', sequence: 1, kind: 'world_event', storyTime: { lo: T(0, 9), hi: T(0, 9), precision: 'minute' }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [], visibility: { mode: 'public', knower_ids: [] }, summary: '', evidenceKind: 'direct', runtimeEntities: [{ id: 'rt.crewcut.abc123', name: 'crew-cut thug', aliases: [], kind: 'person', description: 'a thug with a crew cut and a tool bag' }] } as LedgerRecord]);
-    const idx = new WorldIndex(L, st);
+    const idx = new GameIndex(L, st);
     const f: FightOut = { state: 'none', new_people: [{ name: 'the crew-cut one', description: 'the crew-cut one', quote: 'the crew-cut one' }] };
     const p = port({ people: [{ name: 'the crew-cut one', id: 'rt.crewcut.abc123', why: 'the thug from before' }] });
     const { names, notes } = await identifyInFight({ port: p, index: idx, fight: f, text: 'I ignore the crew-cut one.', timeLabel: 'D0 09:00', lore: [], near: ['rt.crewcut.abc123'], operationId: 't' });
@@ -177,7 +177,7 @@ describe('who and what the message brings into a fight', () => {
     raw.combat = { none: 'a quiet story' };
     for (const e of raw.entities) if (e.aspects) { delete e.aspects.combat_style; delete e.aspects.abilities; delete e.aspects.setting; delete e.aspects.fighting; }
     const L = load(raw);
-    const idx = new WorldIndex(L, reduce(L, []));
+    const idx = new GameIndex(L, reduce(L, []));
     const f: FightOut = { state: 'none', new_people: [{ name: 'medic woman', description: "a woman in a medic's coat", quote: "A woman in a medic's coat" }] };
     const p = port({ people: [{ name: 'medic woman', id: 'mira', why: 'a medic' }] });
     const { names } = await identifyInFight({ port: p, index: idx, fight: f, text: TEXT, timeLabel: 'D0 09:00', lore: [], near: [], operationId: 't' });

@@ -1,11 +1,12 @@
 // F01-F04: "强制完成" (the player forces a canon event to complete); U01-U02: GM context of where other characters stand.
 import { describe, expect, it } from 'vitest';
-import { factAt, reduce } from '../../src/core/domain/reducer';
+import { factAt } from '../../src/core/domain/reducer';
+import { reduce } from '../../src/core/domain/ledger';
 import { buildBootstrap, forcedCompletion, situationOf, upcomingRoute } from '../../src/core/domain/schedule';
 import type { LedgerRecord } from '../../src/core/domain/types';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
 import { replay } from '../../src/core/runtime/replay';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { demoRaw, load, T } from './helpers';
 
 function setup(start = T(2, 23)) {
@@ -63,7 +64,7 @@ describe('where other characters stand', () => {
   it('U02 upcoming non-HARD events of the next day are given to the GM as background, not as obligations', () => {
     const { L, s } = setup(T(3, 1));
     expect(upcomingRoute(L, s, T(3, 1), 24 * 60).map((u) => u.event.id)).toContain('harbor-festival');
-    const index = new WorldIndex(L, s);
+    const index = new GameIndex(L, s);
     const retrieval = retrieve(index, { refs: [], claims: [], sceneEntityIds: [], causalSeedEntityIds: [], freeText: [], checkpointTick: T(3, 1) });
     const p = buildPacket({ pack: L, index, retrieval, checkpointTick: T(3, 1), origin: null, sceneLabel: '', playerScope: [], plan: null, forced: false, stagedNotes: [], opportunities: [], budgetChars: 60000, horizon: 0 } as any);
     expect(p.text).toMatch(/WHERE OTHER CHARACTERS STAND[\s\S]*NOT what must happen[\s\S]*Do not steer/);

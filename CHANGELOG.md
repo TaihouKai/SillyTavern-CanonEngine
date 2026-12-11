@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.60.0 — 2026-12-12
+
+The general engine stands on its own code. Nothing changes in play: every request to a model and the state after every turn compare equal with 1.59.1 in the unit suite, and the interface stays `0.4.1`.
+
+- **The general engine no longer carries the original story.** Its build (`dist/canon-kernel.mjs`) held the history pack loader, the scheduling of original events, the combat state, 主动敌对 and every task's validator: 1.66 MB. It is built from 17 source files of its own now, 188 KB. The reducer is in two layers: the kernel's (facts, what happened, who knows what, relations, what is to come, names, the clock) and, on top of it, the game's ledger (the original story's events as settled, the player's decisions and contacts, fights, dangers, the scene's frame). The index is in two layers the same way. The build check fails when the kernel imports pack, session or module code again.
+- **A grudge is a consequence.** The kernel kept consequences beside the ledger and grudges in 主动敌对's part of the state. Both are one list of the ledger now: a grudge is the hostile consequence of its holder against its target, written the same way by the kernel's entries and by the SillyTavern extension, and read by the same function. A game saved before this has its grudges read as before.
+
 ## 1.59.1 — 2026-12-10
 
 General engine, interface `0.4.1`.

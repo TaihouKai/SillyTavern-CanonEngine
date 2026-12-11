@@ -10,7 +10,7 @@ import { HOLDER, factAt } from '../domain/reducer';
 /** A holder recorded longer ago than this (story minutes) yields to what a reply takes for granted. */
 const STALE_HOLDER_MINUTES = 1440;
 import { applyChange, deltaMeets, deltaText, outcomeDelta, withPackEnd } from '../domain/delta';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { toTick, formatTick } from '../domain/time';
 import type { TimeEvidence } from './scenetime';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
@@ -88,7 +88,7 @@ export function matchScope(pack: LoadedPack, contacts: { scopeKind: ScopeKind; s
 
 export interface GateInput {
   pack: LoadedPack;
-  index: WorldIndex; // committed prefix + staged overlay
+  index: GameIndex; // committed prefix + staged overlay
   text: string; // complete candidate (or complete revised reply)
   userText: string;
   userSource: { messageId: string; contentHash: string } | null;

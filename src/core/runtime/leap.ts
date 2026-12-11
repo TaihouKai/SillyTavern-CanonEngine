@@ -5,11 +5,11 @@
 import type { Id, Occurrence, StoryTime } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
 import { withOutcomes } from '../domain/delta';
-import type { WorldState } from '../domain/reducer';
+import type { WorldState } from '../domain/ledger';
 import { adjudicateDefault, causeOf, effectsToDeltas, occurrenceWindow } from '../domain/schedule';
 import { DAY, formatTick, parseDateLabel, parseTickLabel } from '../domain/time';
 import { newId, uniq } from '../domain/util';
-import { WorldIndex } from '../domain/world-query';
+import { GameIndex } from '../domain/game-index';
 import type { RecordDraft } from './types';
 import { VOICE_KINDS, VOICE_TEXT, type PlayerVoice } from './voice';
 import { orgsOf } from './integration';
@@ -150,7 +150,7 @@ export const LEAP_LINES_CHARS = 40000;
  *  the people, places and groups the player's message names or the player is linked to come with their summaries
  *  (the ones the message can touch); every other event is one line "id | when | title", in time order, as far as the
  *  budget goes (an event left out happens as in the original story, like any untouched one). */
-export function leapEventInput(index: WorldIndex, list: LeapEvent[], origin: { y: number; m: number; d: number } | null, focus: Set<Id> = new Set(), playerId: Id | null = null) {
+export function leapEventInput(index: GameIndex, list: LeapEvent[], origin: { y: number; m: number; d: number } | null, focus: Set<Id> = new Set(), playerId: Id | null = null) {
   const pack = index.pack;
   const when = (x: LeapEvent) => x.lo === x.hi ? formatTick(x.lo, origin) : `${formatTick(x.lo, origin)} – ${formatTick(x.hi, origin)}`;
   // the player's own organizations that take part (members facts at the event's time): the player is in it as a member
@@ -274,7 +274,7 @@ export function leapRecord(pack: LoadedPack, state: WorldState, ev: LeapEvent, d
 export const LEAP_VOICE: PlayerVoice = Object.fromEntries(VOICE_KINDS.map((k) => [k, true])) as PlayerVoice;
 
 export function leapSection(a: {
-  index: WorldIndex; from: number; to: number; origin: { y: number; m: number; d: number } | null; plan: CheckedLeapPlan; list: LeapEvent[];
+  index: GameIndex; from: number; to: number; origin: { y: number; m: number; d: number } | null; plan: CheckedLeapPlan; list: LeapEvent[];
   settled: number; voice: PlayerVoice;
   /** One chapter of a leap to this time: the next chapter is a later reply. */
   final?: number | null;
@@ -302,7 +302,7 @@ export function leapSection(a: {
 }
 
 /** Notes for the reviewer (staged offscreen history): the decided events and a count of the rest. */
-export function leapNotes(index: WorldIndex, plan: CheckedLeapPlan, list: LeapEvent[], records: RecordDraft[], origin: { y: number; m: number; d: number } | null): string[] {
+export function leapNotes(index: GameIndex, plan: CheckedLeapPlan, list: LeapEvent[], records: RecordDraft[], origin: { y: number; m: number; d: number } | null): string[] {
   const pack = index.pack;
   const decided = [...plan.decisions].map(([id, d]) => `${formatTick(list.find((x) => x.id === id)!.lo, origin)} ${pack.events.get(id)!.title}: ${d.decision} (time leap) — ${(d.part || d.account).slice(0, 200)}`);
   const other = records.filter((r) => r.packEventId && !plan.decisions.has(r.packEventId));

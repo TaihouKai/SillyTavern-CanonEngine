@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { validatePack, validatePackText, WORLD_INFO_ERROR } from '../../src/core/domain/pack';
 import { valuesEqual, normalizeValue } from '../../src/core/domain/values';
-import { reduce, evalCondition, factAt, triLabel, applyRecord } from '../../src/core/domain/reducer';
+import { factAt } from '../../src/core/domain/reducer';
+import { reduce, evalCondition, triLabel, applyRecord } from '../../src/core/domain/ledger';
 import { buildBootstrap, crossedCandidates, adjudicateDefault, occurrenceWindow, hardDeadlinesReached } from '../../src/core/domain/schedule';
 import { formatTick, toTick, parseDateLabel, parseOriginLabel, whenToStoryTime } from '../../src/core/domain/time';
 import { effectToDelta } from '../../src/core/domain/delta';

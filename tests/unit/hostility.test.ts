@@ -5,7 +5,7 @@ import { fightNow } from '../../src/core/combat';
 import { DANGER_CHANCE, LEVEL_FACTOR, grudgesNow, inHours, roll } from '../../src/core/hostility';
 import { validatePack } from '../../src/core/domain/pack';
 import { draftToRecord } from '../../src/core/runtime/replay';
-import { applyRecord, emptyState } from '../../src/core/domain/reducer';
+import { applyRecord, emptyState } from '../../src/core/domain/ledger';
 import type { CanonPack } from '../../src/core/domain/types';
 
 const PROFILE = { player: { name: 'Ash', aliases: [], summary: 'a dock worker who boxed as a youth', public_identity: 'works the piers' }, affiliations: [], places: [], resources: [], goals: [], relationships: [], knowers: [], uncertain: [] };

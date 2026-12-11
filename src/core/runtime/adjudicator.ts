@@ -4,9 +4,10 @@
 import type { FactDelta, FactValue, Id, Occurrence, StoryTime } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
 import { coerceClaimValue, valuesEqual } from '../domain/values';
-import { WorldIndex } from '../domain/world-query';
-import type { WorldState } from '../domain/reducer';
-import { applyRecord, factAt, reduce } from '../domain/reducer';
+import { GameIndex } from '../domain/game-index';
+import type { WorldState } from '../domain/ledger';
+import { factAt } from '../domain/reducer';
+import { applyRecord, reduce } from '../domain/ledger';
 import { deltaMeets } from '../domain/delta';
 import { adjudicateDefault, crossedCandidates, occurrenceWindow, type Candidate } from '../domain/schedule';
 import { formatTick, toTick } from '../domain/time';
@@ -97,7 +98,7 @@ export async function adjudicateInterval(args: {
     // cannot go as the original story has it (a HARD event finds its own way: the gate and the forced route).
     const inReply = c.lo > args.fromExclusive && c.hi <= args.toInclusive;
     const kept = inReply && c.event.classification !== 'HARD' && !args.leap ? c.event.entity_ids.filter((id) => args.companions?.includes(id)) : [];
-    const keptNote = kept.length ? [`${kept.map((id) => new WorldIndex(pack, scratch).entityName(id)).join(', ')} stayed with the player character the whole time from ${formatTick(args.fromExclusive)} to ${formatTick(args.toInclusive)} (with them at the start and at the end of the story's latest reply), so not at this event as the original story has it: it went otherwise without them, or did not happen.`] : [];
+    const keptNote = kept.length ? [`${kept.map((id) => new GameIndex(pack, scratch).entityName(id)).join(', ')} stayed with the player character the whole time from ${formatTick(args.fromExclusive)} to ${formatTick(args.toInclusive)} (with them at the start and at the end of the story's latest reply), so not at this event as the original story has it: it went otherwise without them, or did not happen.`] : [];
     // The original route assumes the original situation. When actual play has recently involved this
     // event's characters, what they know or do may no longer fit it: let the model judge from actual play
     // (falling back to the original route if it cannot).
@@ -282,7 +283,7 @@ async function modelAdjudicate(
   const asked = new Map<FactDelta, unknown>();
   // One bad effect no longer voids the whole judgement (live finding: "nana" for a character created in play,
   // whose id is rt.entity.…): an entity given by name is resolved; an effect that still does not fit is dropped.
-  const idx = new WorldIndex(pack, scratch);
+  const idx = new GameIndex(pack, scratch);
   const known = (id: string) => pack.entities.has(id) || scratch.runtimeEntities.has(id);
   const resolve = (id: unknown): string | null => {
     if (typeof id !== 'string' || !id) return null;

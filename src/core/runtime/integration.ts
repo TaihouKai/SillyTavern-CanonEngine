@@ -7,13 +7,17 @@
 import type { ContactInfo, EngagementInfo, FactDelta, Id, PackEvent, RelationChange, RelationView, RuntimeEntity, ScopeKind } from '../domain/types';
 import { PERCEIVE_KINDS } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
-import type { ContactEntry, EngagementEntry, RelationEntry, TieEntry, WorldState } from '../domain/reducer';
+import type { RelationEntry, TieEntry } from '../domain/reducer';
+import type { ContactEntry, EngagementEntry, WorldState } from '../domain/ledger';
 import { pairKey } from '../domain/values';
 import { cleanViews } from '../domain/address';
-import { evalCondition, factAt, triLabel } from '../domain/reducer';
+import { factAt } from '../domain/reducer';
+import { evalCondition, triLabel } from '../domain/ledger';
 import { agoLabel, formatTick, toTick } from '../domain/time';
 import { hashObject, newId, sha256, uniq } from '../domain/util';
-import { PLAYER_PREFIX, WorldIndex } from '../domain/world-query';
+import { PLAYER_PREFIX } from '../domain/world-query';
+import { GameIndex } from '../domain/game-index';
+import { WorldIndex } from '../domain/world-query';
 import { aspectReader, type Ability, type Aspects, type SettingLink } from '../domain/aspects';
 import { ENGINE_RELEASE } from './types';
 import type { AffiliationStatus, TieChange, IntegrationCache, Opportunity, PlayerNature, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
@@ -78,7 +82,7 @@ export function worldChangesOf(out: Pick<ProfileOut, 'world_changes'>, personaTe
  *  known character, and nobody knows secrets the Persona does not give them (user decision: allow the knowers an
  *  identity implies, keep the three levels apart, never make a canon character the player's superior on a guess).
  *  Ids of the player and their original organizations/places are kept from the previous revision by name. */
-export function buildProfile(out: ProfileOut, pack: LoadedPack, index: WorldIndex, persona: { name: string; description: string; source?: PlayerProfile['source'] }, prev: PlayerProfile | null): { profile: PlayerProfile; runtimeEntities: RuntimeEntity[] } {
+export function buildProfile(out: ProfileOut, pack: LoadedPack, index: GameIndex, persona: { name: string; description: string; source?: PlayerProfile['source'] }, prev: PlayerProfile | null): { profile: PlayerProfile; runtimeEntities: RuntimeEntity[] } {
   const notes: string[] = [];
   const runtimeEntities: RuntimeEntity[] = [];
   const known = (id: string | null | undefined) => (id && pack.entities.has(id) ? id : null);
@@ -335,12 +339,12 @@ export function personaRelations(p: PlayerProfile): RelationChange[] {
 }
 
 /** The profile with the player's relationships and who knows what about them as play has changed them. Relations with
- *  people are the player's relations in the world, read like anyone's (WorldIndex.relationNow: the Persona's start, then
+ *  people are the player's relations in the world, read like anyone's (GameIndex.relationNow: the Persona's start, then
  *  every relation change of play or the panel); the Persona's other ties (a group, an organization) stay as it gave
  *  them. Who knows about the player: the Persona gives the start, every player_tie record changes it from there, in
  *  record order — a knower knows more (only the user can make it less), one the user removed is gone. Decided by the
  *  code, so the GM and the analysis see one current list, not the Persona's words next to a story that has moved on. */
-export function playedProfile(index: WorldIndex, profile: PlayerProfile): PlayerProfile {
+export function playedProfile(index: GameIndex, profile: PlayerProfile): PlayerProfile {
   const me = profile.playerId;
   const latest = new Map<string, RelationEntry>();
   for (const c of index.state.relations) if (c.people.includes(me)) latest.set(pairKey(c.people[0], c.people[1]), c);
@@ -382,8 +386,8 @@ export function playerIds(p: PlayerProfile): Id[] {
  *  (the whole list, also after it is emptied), otherwise the people whose `affiliation` names it (both pack
  *  conventions; live check: 一方通行's affiliation with GROUP outlived GROUP's dissolution). Cached for the last
  *  index and time. */
-let membershipMemo: { index: WorldIndex; tick: number; facts: number; value: Map<Id, Id[]> } | null = null;
-export function memberships(index: WorldIndex, tick: number): Map<Id, Id[]> {
+let membershipMemo: { index: GameIndex; tick: number; facts: number; value: Map<Id, Id[]> } | null = null;
+export function memberships(index: GameIndex, tick: number): Map<Id, Id[]> {
   if (membershipMemo && membershipMemo.index === index && membershipMemo.tick === tick && membershipMemo.facts === index.state.facts.size) return membershipMemo.value;
   const sets = new Map<Id, Set<Id>>();
   const listed = new Set<Id>();
@@ -405,7 +409,7 @@ export function memberships(index: WorldIndex, tick: number): Map<Id, Id[]> {
   return value;
 }
 /** The organizations a person belongs to at a time. */
-export function orgsOf(index: WorldIndex, who: Id, tick: number): Id[] {
+export function orgsOf(index: GameIndex, who: Id, tick: number): Id[] {
   return [...memberships(index, tick)].filter(([, s]) => s.includes(who)).map(([org]) => org);
 }
 
@@ -415,9 +419,9 @@ export function orgsOf(index: WorldIndex, who: Id, tick: number): Id[] {
 export type OrgStanding = 'member' | 'joined_in_play' | 'left_in_play' | 'not_joined_yet' | 'former';
 export interface PlayerOrg { id: Id; name: string; role: string; secrecy: PlayerProfile['affiliations'][number]['secrecy']; persona: AffiliationStatus | null; standing: OrgStanding; leads: boolean }
 /** A Persona organization's or place's name in this game: the pack's (本局设定 may rename it), else as the Persona read. */
-export const nameIn = (index: WorldIndex, id: Id, stored: string) => (index.entityExists(id) ? index.entityName(id) : stored);
+export const nameIn = (index: GameIndex, id: Id, stored: string) => (index.entityExists(id) ? index.entityName(id) : stored);
 
-export function playerOrgs(index: WorldIndex, profile: PlayerProfile, tick: number): PlayerOrg[] {
+export function playerOrgs(index: GameIndex, profile: PlayerProfile, tick: number): PlayerOrg[] {
   const now = new Set(orgsOf(index, profile.playerId, tick));
   const leads = (id: Id) => factAt(index.state, id, 'leader', { tick }).value === profile.playerId;
   const out: PlayerOrg[] = profile.affiliations.map((a) => ({
@@ -440,7 +444,7 @@ const STANDING: Record<OrgStanding, string> = {
 const LEVEL = { exists: 'knows the organization exists (not that the player is in it)', identity: 'knows who the player is / their role', secrets: 'knows' } as const;
 
 /** An entity's facts now; `max` cuts a person's long list (their connections' lines stay short). */
-function factsLine(index: WorldIndex, id: Id, tick: number, max = 0): string {
+function factsLine(index: GameIndex, id: Id, tick: number, max = 0): string {
   if (!index.entityExists(id)) return '';
   const s = index.entityState(id, { tick });
   const text = s.facts.map((f) => `${f.predicate}=${f.display}`).join('; ');
@@ -460,7 +464,7 @@ export const LATELY_DAYS = 30;
  *  few), those with the given people always kept. Only the player's own: what their organizations or places did
  *  without them is not (live: ITEM's year-old kidnapping of a member, given as a new member's history, came back as
  *  "she has been missing since this morning"); that is `lately`. */
-export function playerHistory(index: WorldIndex, profile: PlayerProfile, tick: number, withIds: Id[] = [], limit = 30): { id: string; time: string; title: string; account: string; actors: string[] }[] {
+export function playerHistory(index: GameIndex, profile: PlayerProfile, tick: number, withIds: Id[] = [], limit = 30): { id: string; time: string; title: string; account: string; actors: string[] }[] {
   const occs = index.occurrencesForEntity(profile.playerId).map((id) => index.state.occurrences.get(id)!).filter(Boolean).sort((a, b) => a.time.lo - b.time.lo || a.seq - b.seq);
   // the ones with the given people are always kept; the rest are the most recent
   const withSet = new Set(withIds);
@@ -471,7 +475,7 @@ export function playerHistory(index: WorldIndex, profile: PlayerProfile, tick: n
 
 /** What the player's organizations and places went through lately without the player (the last LATELY_DAYS, the
  *  latest few each): background for the analysis, never the player's own history. */
-export function lately(index: WorldIndex, profile: PlayerProfile, tick: number, perEntity = 6) {
+export function lately(index: GameIndex, profile: PlayerProfile, tick: number, perEntity = 6) {
   const from = tick - LATELY_DAYS * 1440;
   const of = (id: Id) => index.occurrencesForEntity(id).map((x) => index.state.occurrences.get(x)!)
     .filter((o) => o && !o.undated && o.time.lo <= tick && o.time.hi >= from && ![...o.actors, ...o.affected].includes(profile.playerId))
@@ -484,7 +488,7 @@ export function lately(index: WorldIndex, profile: PlayerProfile, tick: number, 
 }
 
 /** People (and organizations) who share an actual occurrence with the player, most recent first. */
-export function playLinks(index: WorldIndex, profile: PlayerProfile, limit = 12): Id[] {
+export function playLinks(index: GameIndex, profile: PlayerProfile, limit = 12): Id[] {
   const seen = new Map<Id, number>();
   for (const oid of index.occurrencesForEntity(profile.playerId)) {
     const o = index.state.occurrences.get(oid);
@@ -496,7 +500,7 @@ export function playLinks(index: WorldIndex, profile: PlayerProfile, limit = 12)
 
 /** The player context shared by the HARD planner, the integrate task and (as text) the GM: the same projection,
  *  so no task treats the player as a bare name. */
-export function playerContext(index: WorldIndex, profile: PlayerProfile, tick: number, opts: { historyWith?: Id[]; historyLimit?: number } = {}) {
+export function playerContext(index: GameIndex, profile: PlayerProfile, tick: number, opts: { historyWith?: Id[]; historyLimit?: number } = {}) {
   profile = playedProfile(index, profile);
   const eng = engagementView(index.state, index.pack);
   return {
@@ -523,7 +527,7 @@ export function playerContext(index: WorldIndex, profile: PlayerProfile, tick: n
 
 /** What a plan depends on about the player: the profile revision, the player's decisions and the lasting state of
  *  the player's own entities (not every scene move). A change makes the HARD plan stale. */
-export function playerContextHash(index: WorldIndex, profile: PlayerProfile | null, persona: { name: string; description: string }): string {
+export function playerContextHash(index: GameIndex, profile: PlayerProfile | null, persona: { name: string; description: string }): string {
   if (!profile) return hashObject({ persona: personaHash(persona) });
   const facts: [string, unknown][] = [];
   for (const id of playerIds(profile)) for (const [k, list] of index.state.facts) {
@@ -698,7 +702,7 @@ export interface Candidate {
 /** Events the world may involve the player in: about to start (within the lead, or before a time jump's end), in
  *  their window, under way, the player's 关注 events, events of the player's known connections in the next days,
  *  and recently settled ones (for consequences only). Deterministic, so nothing near is missed. */
-export function integrationCandidates(index: WorldIndex, profile: PlayerProfile, tick: number, opts: { jumpTo?: number | null; focus?: Id[]; lead?: number } = {}): Candidate[] {
+export function integrationCandidates(index: GameIndex, profile: PlayerProfile, tick: number, opts: { jumpTo?: number | null; focus?: Id[]; lead?: number } = {}): Candidate[] {
   const pack = index.pack;
   const st = index.state;
   const end = Math.max(tick + (opts.lead ?? INTEGRATION_LEAD_MINUTES), opts.jumpTo ?? 0);
@@ -734,7 +738,7 @@ export function integrationCandidates(index: WorldIndex, profile: PlayerProfile,
   return out.filter((c) => kept.has(c)).sort((a, b) => (a.status === 'under_way' ? -1 : 0) - (b.status === 'under_way' ? -1 : 0) || a.lo - b.lo);
 }
 
-export function candidateInput(index: WorldIndex, c: Candidate, tick: number, blocked: EngagementEntry | null, profile: PlayerProfile | null = null) {
+export function candidateInput(index: GameIndex, c: Candidate, tick: number, blocked: EngagementEntry | null, profile: PlayerProfile | null = null) {
   const ev = c.event;
   const orgs = (id: Id) => { const o = index.entityKind(id) === 'person' ? orgsOf(index, id, Math.max(tick, c.lo)) : []; return o.length ? `, of ${o.map((x) => index.entityName(x)).join(', ')}` : ''; };
   const people = (ev.cast?.length ? ev.cast.map((m) => `${index.entityName(m.entity_id)} [${m.entity_id}${orgs(m.entity_id)}] from ${formatTick(toTick(m.at))} (${m.role})`) : ev.entity_ids.filter((x) => ['person', 'organization'].includes(index.entityKind(x))).map((x) => `${index.entityName(x)} [${x}${orgs(x)}]`));
@@ -774,7 +778,7 @@ export const JOB_FROM = 6 * 60, JOB_UNTIL = 18 * 60, JOB_DONE_BY = 20 * 60;
 
 /** A free day, strictly: no canon event touches the story day at all (none under way, none whose window overlaps
  *  any part of 00:00–23:59, whether it starts, ends or runs through it), and it is between JOB_FROM and JOB_UNTIL. */
-export function quietDay(index: WorldIndex, tick: number): boolean {
+export function quietDay(index: GameIndex, tick: number): boolean {
   const st = index.state;
   if (underWayEvents(st).size) return false;
   const dayStart = Math.floor(tick / 1440) * 1440, dayEnd = dayStart + 1439;
@@ -797,7 +801,7 @@ export function jobLapsed(state: WorldState, c: ContactEntry, tick: number): boo
 /** Check the suggestions: real actors and scopes, nothing settled or impossible revived, the player's decisions
  *  (no way around a refusal — only harm with an actual recorded cause gets through), no repeat of an unanswered
  *  contact or of one already made. Returns the valid ones and why the others were dropped. */
-export function checkOpportunities(out: IntegrateOut, index: WorldIndex, profile: PlayerProfile, candidates: Candidate[], tick: number, quiet = false): { valid: Opportunity[]; dropped: { id: string; reason: string }[] } {
+export function checkOpportunities(out: IntegrateOut, index: GameIndex, profile: PlayerProfile, candidates: Candidate[], tick: number, quiet = false): { valid: Opportunity[]; dropped: { id: string; reason: string }[] } {
   const pack = index.pack;
   const st = index.state;
   const eng = engagementView(st, pack);
@@ -880,7 +884,7 @@ export function checkOpportunities(out: IntegrateOut, index: WorldIndex, profile
 
 /** The organizations of the player's that take part in a candidate event (in its entities or cast), from the members
  *  facts at the event's time. */
-export function playerOrgsIn(index: WorldIndex, profile: PlayerProfile, c: Candidate, tick: number): Id[] {
+export function playerOrgsIn(index: GameIndex, profile: PlayerProfile, c: Candidate, tick: number): Id[] {
   const mine = orgsOf(index, profile.playerId, Math.max(tick, c.lo));
   const there = new Set([...c.event.entity_ids, ...(c.event.cast || []).map((m) => m.entity_id)]);
   return mine.filter((o) => there.has(o));
@@ -890,7 +894,7 @@ export function playerOrgsIn(index: WorldIndex, profile: PlayerProfile, c: Candi
  *  (decided here from the members facts, not left to the model), and those the analysis marks required with a
  *  reason. An organization event without a suggestion gets one: the organization calls the player in. Nothing the
  *  player turned down (the event, its arc, the organization) is required. */
-export function withRequired(valid: Opportunity[], index: WorldIndex, profile: PlayerProfile, candidates: Candidate[], tick: number): Opportunity[] {
+export function withRequired(valid: Opportunity[], index: GameIndex, profile: PlayerProfile, candidates: Candidate[], tick: number): Opportunity[] {
   const eng = engagementView(index.state, index.pack);
   const out = valid.map((o) => ({ ...o }));
   for (const c of candidates) {
@@ -925,7 +929,7 @@ export function withRequired(valid: Opportunity[], index: WorldIndex, profile: P
  *  its time not passed, its event not settled; about the event the player is in only when it reaches them directly
  *  (or they marked it 优先) — the others are never offered while it runs. Live: the list of contacts not yet made
  *  showed the one the GM had just written, until the next analysis. */
-export function liveSuggestions(cache: IntegrationCache | null, index: WorldIndex, tick: number, preferred: Set<string> = new Set()): (Opportunity & { current: boolean })[] {
+export function liveSuggestions(cache: IntegrationCache | null, index: GameIndex, tick: number, preferred: Set<string> = new Set()): (Opportunity & { current: boolean })[] {
   if (!cache) return [];
   const st = index.state;
   const since = st.contacts.filter((x) => x.tick >= cache.tick);
@@ -951,7 +955,7 @@ export function reached(st: WorldState, o: Pick<Opportunity, 'scopeKind' | 'scop
 /** The required contacts this reply must make: not made yet (no contact about the matter since it was suggested), its
  *  event not settled, not turned down since, and due — its event begins within INTEGRATION_LEAD_MINUTES (or the time
  *  jump crosses it). */
-export function dueRequired(cache: IntegrationCache | null, index: WorldIndex, tick: number, jumpTo: number | null = null, avoided: Set<string> = new Set()): Opportunity[] {
+export function dueRequired(cache: IntegrationCache | null, index: GameIndex, tick: number, jumpTo: number | null = null, avoided: Set<string> = new Set()): Opportunity[] {
   if (!cache) return [];
   const eng = engagementView(index.state, index.pack);
   const until = Math.max(tick + INTEGRATION_LEAD_MINUTES, jumpTo ?? 0);
@@ -967,7 +971,7 @@ export function dueRequired(cache: IntegrationCache | null, index: WorldIndex, t
   });
 }
 
-export function requiredSection(index: WorldIndex, list: Opportunity[], origin: { y: number; m: number; d: number } | null): string {
+export function requiredSection(index: GameIndex, list: Opportunity[], origin: { y: number; m: number; d: number } | null): string {
   if (!list.length) return '';
   const lines = list.map((o) => {
     const t = o.targetEventId ? index.pack.timeIndex.find((x) => x.id === o.targetEventId) : null;
@@ -988,14 +992,14 @@ export function underWayEvents(st: WorldState): Set<Id> {
 }
 
 /** A suggestion about an event under way (or its storyline): the player is already in it. */
-export function aboutUnderWay(o: Pick<Opportunity, 'targetEventId' | 'scopeKind' | 'scopeRef'>, index: WorldIndex, underWay: Set<Id>): boolean {
+export function aboutUnderWay(o: Pick<Opportunity, 'targetEventId' | 'scopeKind' | 'scopeRef'>, index: GameIndex, underWay: Set<Id>): boolean {
   if (o.targetEventId && underWay.has(o.targetEventId)) return true;
   if (o.scopeKind === 'event') return underWay.has(o.scopeRef);
   if (o.scopeKind === 'arc') return [...underWay].some((id) => index.pack.events.get(id)?.arc_id === o.scopeRef);
   return false;
 }
 
-export function selectOpportunity(cache: IntegrationCache | null, index: WorldIndex, tick: number, busy: boolean, preferred: Set<string> = new Set(), avoided: Set<string> = new Set()): Opportunity | null {
+export function selectOpportunity(cache: IntegrationCache | null, index: GameIndex, tick: number, busy: boolean, preferred: Set<string> = new Set(), avoided: Set<string> = new Set()): Opportunity | null {
   if (!cache) return null;
   const eng = engagementView(index.state, index.pack);
   const pending = unanswered(index.state, tick);
@@ -1021,7 +1025,7 @@ export function selectOpportunity(cache: IntegrationCache | null, index: WorldIn
 /** What the analysis depends on: the profile, the player's decisions and contacts, the candidate events and their
  *  state, the 关注 list, a time jump, the player's lasting state, and actual history linking the player to the
  *  candidates' people. Ordinary turns with none of these changing reuse the cached result. */
-export function integrationKey(index: WorldIndex, profile: PlayerProfile, candidates: Candidate[], focus: Id[], jumpTo: number | null, quiet = false): string {
+export function integrationKey(index: GameIndex, profile: PlayerProfile, candidates: Candidate[], focus: Id[], jumpTo: number | null, quiet = false): string {
   const people = new Set(candidates.flatMap((c) => c.event.entity_ids));
   const mine = new Set(playerIds(profile));
   const linkOccs = [...index.state.occurrences.values()].filter((o) => {
@@ -1043,13 +1047,13 @@ export function integrationKey(index: WorldIndex, profile: PlayerProfile, candid
 // what the player's presence reads of the player character: their abilities (as anyone's)
 const READ_PLAYER = aspectReader(['abilities'] as const);
 /** What the player character can do, one line each (name: gist). */
-export function playerAbilities(index: WorldIndex, playerId: Id): string[] {
+export function playerAbilities(index: GameIndex, playerId: Id): string[] {
   return READ_PLAYER(index, playerId).abilities.map((a) => `${a.name}: ${a.gist}`.slice(0, 200));
 }
 
 /** Several player characters: the lead's section as it is, then each of the others' under a heading of its own,
  *  after a note that the rules about "the player character" hold for each. */
-export function presenceSections(index: WorldIndex, profiles: PlayerProfile[], tick: number): string {
+export function presenceSections(index: GameIndex, profiles: PlayerProfile[], tick: number): string {
   const [lead, ...others] = profiles;
   if (!others.length) return presenceSection(index, lead, tick);
   const head = `PLAYER CHARACTERS: this game has ${profiles.length} player characters: ${profiles.map((p) => `${p.personaName} [${p.playerId}]`).join(', ')}. Everything said of "the player character" — in these sections and in the rules — holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one has seen or been told (what one learns, the others do not know until told in the story). They are separate people of the world, to each other and to everyone else; each is met, known and treated by what the world knows of that one.`;
@@ -1061,7 +1065,7 @@ export function presenceSections(index: WorldIndex, profiles: PlayerProfile[], t
   return [head, presenceSection(index, lead, tick), ...rest].join(String.fromCharCode(10, 10));
 }
 
-export function presenceSection(index: WorldIndex, profile: PlayerProfile, tick: number): string {
+export function presenceSection(index: GameIndex, profile: PlayerProfile, tick: number): string {
   profile = playedProfile(index, profile);
   const lines = [`PLAYER IN THIS WORLD (from the player's Persona and actual play — the Persona describes the player at the start of this game, and what happened in play since overrides it; the public identity is what anyone may know — famous things (a rank or title, a known ability, a reputation) even strangers, personal details only people who would plausibly know them; beyond it, people know about the player only as listed):`];
   lines.push(`- ${profile.personaName} [${profile.playerId}] (the player character): ${profile.summary || '(no summary)'}${profile.publicIdentity ? ` Public identity: ${profile.publicIdentity}` : ''}${factsLine(index, profile.playerId, tick)}`);
@@ -1092,11 +1096,11 @@ export function decisionsSection(lines: string[]): string {
 }
 
 /** Who brings a suggestion: its actors, and for a small matter the minor people it introduces. */
-export function opportunityBy(index: WorldIndex, o: Opportunity): string[] {
+export function opportunityBy(index: GameIndex, o: Opportunity): string[] {
   return [...o.actors.map((a) => index.entityName(a)), ...(o.newcomers || [])];
 }
 
-export function worldReactionSection(index: WorldIndex, o: Opportunity, origin: { y: number; m: number; d: number } | null): string {
+export function worldReactionSection(index: GameIndex, o: Opportunity, origin: { y: number; m: number; d: number } | null): string {
   const who = opportunityBy(index, o).join(', ');
   const when = o.earliest !== null ? ` It can happen from ${formatTick(o.earliest, origin)}${o.latest !== null ? ` until ${formatTick(o.latest, origin)}` : ''}; if this reply ends before then, it has not happened yet.` : '';
   const head = o.sideJob
@@ -1106,7 +1110,7 @@ export function worldReactionSection(index: WorldIndex, o: Opportunity, origin: 
 }
 
 /** Records for the player's decisions from an extract_user statement (scope checked against the pack/state). */
-export function engagementRecord(s0: { stance?: string | null; scope_kind?: string | null; scope_ref?: string | null; scope_label?: string | null; until?: { day: number; minute: number } | null; quote: string; summary: string }, index: WorldIndex, tick: number, src: RecordDraft['sourceRefs']): RecordDraft | null {
+export function engagementRecord(s0: { stance?: string | null; scope_kind?: string | null; scope_ref?: string | null; scope_label?: string | null; until?: { day: number; minute: number } | null; quote: string; summary: string }, index: GameIndex, tick: number, src: RecordDraft['sourceRefs']): RecordDraft | null {
   let s = s0;
   const stance = s.stance as EngagementInfo['stance'];
   if (!stance || !['declined', 'deferred', 'accepted', 'joined', 'limited', 'ooc_suppress', 'reopened', 'answered', 'refused'].includes(stance)) return null;
@@ -1139,7 +1143,7 @@ export interface RecognitionGroup { key: string; who: string; level: 'public' | 
 
 /** The groups and people who know about the player: public recognition first, then the knowers (who know more than
  *  the public identity). "exists" knowers do not know the player and are left out. */
-export function recognitionGroups(index: WorldIndex, profile: PlayerProfile): RecognitionGroup[] {
+export function recognitionGroups(index: GameIndex, profile: PlayerProfile): RecognitionGroup[] {
   profile = playedProfile(index, profile);
   const out: RecognitionGroup[] = [];
   for (const r of profile.recognizedBy || []) out.push({ key: r.who, who: r.who, level: 'public', about: r.as, personId: null, orgId: r.orgId, places: r.places, everywhere: r.everywhere });
@@ -1158,7 +1162,7 @@ export function recognitionGroups(index: WorldIndex, profile: PlayerProfile): Re
 
 /** Which of them are in the scene, and why: known everywhere; a listed person present; members of their organization
  *  present; at one of their places; or the analysis saw them there (reported: group keys). */
-export function presentGroups(index: WorldIndex, profile: PlayerProfile, tick: number, sceneIds: Id[], reported: string[]): { g: RecognitionGroup; why: string[] }[] {
+export function presentGroups(index: GameIndex, profile: PlayerProfile, tick: number, sceneIds: Id[], reported: string[]): { g: RecognitionGroup; why: string[] }[] {
   const scene = new Set(sceneIds.filter((x) => x !== profile.playerId));
   const members = memberships(index, tick);
   const out: { g: RecognitionGroup; why: string[] }[] = [];
@@ -1211,7 +1215,7 @@ export const companionDue = (c: Pick<CompanionEvent, 'lo' | 'hi' | 'exact'>): { 
   c.exact ? { at: c.lo, loose: false } : { at: c.hi, loose: true };
 
 /** Canon events starting within the horizon (or open now and not begun) that people in the scene take part in. */
-export function companionEvents(index: WorldIndex, sceneIds: Id[], playerId: Id | null, tick: number): CompanionEvent[] {
+export function companionEvents(index: GameIndex, sceneIds: Id[], playerId: Id | null, tick: number): CompanionEvent[] {
   const st = index.state;
   const pack = index.pack;
   const people = uniq(sceneIds).filter((x) => x !== playerId && index.entityKind(x) === 'person');
@@ -1235,7 +1239,7 @@ export function companionEvents(index: WorldIndex, sceneIds: Id[], playerId: Id 
 
 export const foreknowKey = (c: CompanionEvent) => `${c.event.id}|${c.personId}`;
 
-export function companionSection(index: WorldIndex, list: CompanionEvent[], known: Record<string, { knows: boolean; how: string }>, tick: number, origin: { y: number; m: number; d: number } | null, causeOf: (ev: PackEvent) => string): string {
+export function companionSection(index: GameIndex, list: CompanionEvent[], known: Record<string, { knows: boolean; how: string }>, tick: number, origin: { y: number; m: number; d: number } | null, causeOf: (ev: PackEvent) => string): string {
   if (!list.length) return '';
   const lines = list.map((c) => {
     const who = index.entityName(c.personId);

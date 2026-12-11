@@ -5,15 +5,16 @@ import type { LoadedPack } from '../domain/pack';
 import { pairKey } from '../domain/values';
 import { addressLine } from '../domain/address';
 import { aspectReader } from '../domain/aspects';
-import { WorldIndex, type HistoryRecordView, type EntityStateView, type CanonStatusView } from '../domain/world-query';
+import { type HistoryRecordView, type EntityStateView, type CanonStatusView } from '../domain/world-query';
+import { GameIndex } from '../domain/game-index';
 import { eventTimeText, formatStoryTime, formatTick, startsText, toTick } from '../domain/time';
 import { causeOf, pendingHard, upcomingRoute } from '../domain/schedule';
 import { summaryLines } from '../domain/summary';
-import { evalCondition, triLabel } from '../domain/reducer';
+import { evalCondition, triLabel } from '../domain/ledger';
 import { EngineError, sceneRoot, sha256 } from '../domain/util';
 import type { CoverageEntry, PlanRevision } from './types';
 import { MAIN_FRAME, conversionText, frameName, localTime } from '../domain/frames';
-import type { WorldState } from '../domain/reducer';
+import type { WorldState } from '../domain/ledger';
 
 /** Whether the pack gives an event's time (not only the day or part of the day it falls in). */
 const exactOf = (pack: LoadedPack, id: Id) => pack.timeIndex.find((t) => t.id === id)?.exact ?? true;
@@ -74,7 +75,7 @@ function add<K>(m: Map<K, Set<'causal' | 'mentioned' | 'scene'>>, k: K, t: 'caus
  *  The whole chain back to the start of play grew with every turn; the nearest causes carry the "why". */
 const CAUSE_DEPTH = 2;
 
-export function retrieve(index: WorldIndex, spec: RetrievalSpec): Retrieval {
+export function retrieve(index: GameIndex, spec: RetrievalSpec): Retrieval {
   const occurrences: Retrieval['occurrences'] = new Map();
   const entities: Retrieval['entities'] = new Map();
   const canonEvents = new Set<Id>();
@@ -166,7 +167,7 @@ export function retrieve(index: WorldIndex, spec: RetrievalSpec): Retrieval {
 
 export interface PacketInput {
   pack: LoadedPack;
-  index: WorldIndex;
+  index: GameIndex;
   retrieval: Retrieval;
   checkpointTick: number;
   origin: { y: number; m: number; d: number } | null;
@@ -266,7 +267,7 @@ function stateLine(s: EntityStateView, compact: boolean, listed: Set<string>): s
 
 /** Canonical events shown under way in play whose result is not settled (as long as offscreen catch-up leaves
  *  them to the story: up to a day past their window). */
-function underWayEvents(index: WorldIndex, tick: number): { id: Id; title: string; summary: string; lo: number; hi: number; beats: string[]; cls: string }[] {
+function underWayEvents(index: GameIndex, tick: number): { id: Id; title: string; summary: string; lo: number; hi: number; beats: string[]; cls: string }[] {
   const ids = new Set([...index.state.occurrences.values()].map((o) => o.inProgressOf).filter(Boolean) as Id[]);
   const out: ReturnType<typeof underWayEvents> = [];
   for (const id of ids) {
@@ -281,13 +282,13 @@ function underWayEvents(index: WorldIndex, tick: number): { id: Id; title: strin
 
 /** When a cast member first appears in the beats of an event under way (actual play), if they have. Live: 食蜂 walked
  *  into 177 at 16:10 in the story, the pack's cast said 17:00, and the GM held her back "until 17:00". */
-function arrivedInPlay(index: WorldIndex, eventId: Id, entityId: Id): number | null {
+function arrivedInPlay(index: GameIndex, eventId: Id, entityId: Id): number | null {
   const beats = index.inProgressBeats(eventId).filter((o) => o.actors.includes(entityId) || o.affected.includes(entityId));
   return beats.length ? Math.min(...beats.map((o) => o.time.lo)) : null;
 }
 /** An event's cast at fixed times: who is already there at `tick` and who arrives later; someone the story already
  *  brought in is there since then, whatever the pack's time. */
-function castLine(ev: PackEvent | undefined, index: WorldIndex, tick: number, origin: PacketInput['origin']): string {
+function castLine(ev: PackEvent | undefined, index: GameIndex, tick: number, origin: PacketInput['origin']): string {
   if (!ev?.cast?.length) return '';
   const parts = [...ev.cast].sort((a, b) => toTick(a.at) - toTick(b.at)).map((c) => {
     const at = toTick(c.at);
@@ -301,7 +302,7 @@ function castLine(ev: PackEvent | undefined, index: WorldIndex, tick: number, or
  *  preconditions), each with the link's note and that event's own cause. Live: the GM saw 食蜂突袭177支部 alone and read
  *  her goal as "make 初春 forget the photos"; the reason — she is hiding 10032 from 木原幻生 — sat in the 10032 event,
  *  which (already happened) showed only as a status. */
-function whyLine(ev: PackEvent | undefined, index: WorldIndex): string {
+function whyLine(ev: PackEvent | undefined, index: GameIndex): string {
   if (!ev) return '';
   const pack = index.pack;
   const preconds = (c: any): string[] => !c ? [] : 'all' in c ? c.all.flatMap(preconds) : 'any' in c ? c.any.flatMap(preconds) : 'occurred' in c ? [c.occurred] : [];
@@ -326,7 +327,7 @@ function routeText(ev: PackEvent | undefined, text: string, present: Set<Id>, zh
   return '\n' + summaryLines(ev.sections, zh, present).map((l) => `    ${l}`).join('\n');
 }
 /** Who is at an event under way now: its cast whose time has come or who appear in its beats, and the beats' actors. */
-function presentAt(index: WorldIndex, eventId: Id, tick: number): Set<Id> {
+function presentAt(index: GameIndex, eventId: Id, tick: number): Set<Id> {
   const ev = index.pack.events.get(eventId);
   const beats = index.inProgressBeats(eventId);
   return new Set([...(ev?.cast || []).filter((c) => toTick(c.at) <= tick).map((c) => c.entity_id), ...beats.flatMap((o) => o.actors)]);
@@ -343,7 +344,7 @@ const NATURE_HEAD = 'HOW THEY ARE (常态: the standing nature of people here �
 // the player is read here like anyone, not in a section of their own that each feature has to remember.
 // what the game master's context reads of people: 常态 and 思考方式
 const READ = aspectReader(['nature', 'mind'] as const);
-function natureSection(index: WorldIndex, retrieval: Retrieval, perception?: PacketInput['perception']): string {
+function natureSection(index: GameIndex, retrieval: Retrieval, perception?: PacketInput['perception']): string {
   const rank = (t: Set<string>) => (t.has('scene') ? 0 : t.has('mentioned') ? 1 : 2);
   const player = perception?.player;
   // several player characters: each is read as one
@@ -377,9 +378,9 @@ const RELATION_HEAD = 'RELATIONSHIPS (how the people here stand with each other 
 // each with how often and when it is used, apart from the rest of the relation so they are not lost in it.
 const ADDRESS_HEAD = 'FORMS OF ADDRESS (how one person here addresses or refers to another where it is not simply by name; use them in what they say, and think, about that person: always — the only form they use for them, never another; usually — their common form; sometimes — only in the situation given. Toward anyone not listed here, people use the name as the story would; a form listed is that person\'s own, not the others\' who know the same one. The player character\'s forms are the Persona\'s and the player\'s own words: with none listed, they too use the name.)';
 /** The relations among the people here (in the scene, the player character included, or named in the text), as
- *  WorldIndex.relationNow has them: pairs both in the scene first (those without the player first: the player has
+ *  GameIndex.relationNow has them: pairs both in the scene first (those without the player first: the player has
  *  their own lines too), then in the scene with one named, then two named. */
-export function relationSection(index: WorldIndex, retrieval: Retrieval, origin: PacketInput['origin'], player?: Id, playerText = '', present?: Id[]): string {
+export function relationSection(index: GameIndex, retrieval: Retrieval, origin: PacketInput['origin'], player?: Id, playerText = '', present?: Id[]): string {
   const isPerson = (id: Id) => index.entityKind(id) === 'person';
   // who is with the player: the last reply's present when known (live: the scene list of a reply named 24 entities —
   // everyone it mentioned — and filled the list with people elsewhere), else the retrieval's scene
@@ -394,7 +395,7 @@ export function relationSection(index: WorldIndex, retrieval: Retrieval, origin:
   // out while the player's pairs with each were in. Everyone here counts; the pairs in the scene come first.
   const here = [...scene, ...mentioned];
   const seen = new Set<string>();
-  const pairs: { tier: number; rel: NonNullable<ReturnType<WorldIndex['relationNow']>> }[] = [];
+  const pairs: { tier: number; rel: NonNullable<ReturnType<GameIndex['relationNow']>> }[] = [];
   here.forEach((a, i) => here.slice(i + 1).forEach((b) => {
     const k = pairKey(a, b);
     if (seen.has(k)) return;
@@ -412,14 +413,14 @@ export function relationSection(index: WorldIndex, retrieval: Retrieval, origin:
   return RELATION_HEAD + '\n' + shown.map(({ rel }) => {
     const [a, b] = rel.people;
     const from = rel.source === 'pack' ? '' : rel.source === 'persona' ? ' (from the Persona)' : ` (changed in this game, ${formatTick(rel.since!, origin)})`;
-    // (one whole line: what play changed is merged into the relation it changed — WorldIndex.relationNow)
+    // (one whole line: what play changed is merged into the relation it changed — GameIndex.relationNow)
     const views = rel.views.filter((v) => v.sees).map((v) => `${name(v.who)} → ${name(v.who === a ? b : a)}: ${v.sees}`);
     return `- ${name(a)} [${a}] ↔ ${name(b)} [${b}]: ${rel.ended ? 'ENDED: ' : ''}${rel.bond}${from}${views.length ? ' | ' + views.join(' | ') : ''}${rel.together ? ` | together: ${rel.together}` : ''}`;
   }).join('\n') + (address.length ? `\n\n${ADDRESS_HEAD}\n${address.join('\n')}` : '');
 }
 
 /** People here with a 思考方式, the people in the scene first, then those the text mentions. */
-export function mindPeople(index: WorldIndex, retrieval: Retrieval): { id: Id; mind: MindProfile }[] {
+export function mindPeople(index: GameIndex, retrieval: Retrieval): { id: Id; mind: MindProfile }[] {
   const rank = (t: Set<string>) => (t.has('scene') ? 0 : t.has('mentioned') ? 1 : 2);
   return [...retrieval.entities].filter(([id, t]) => rank(t) < 2 && index.entityKind(id) === 'person')
     .sort((a, b) => rank(a[1]) - rank(b[1]))
@@ -435,7 +436,7 @@ export const MIND_FIELDS = [['approach', 'approach'], ['thinks_hard_about', 'thi
  *  effort they put into thinking before they act, not only in tone ("Tyson would think hard with a gun to his head,
  *  but normally he would not"). */
 const MIND_HEAD = 'HOW THEY THINK (思考方式: how much effort each puts into thinking before acting, how well they reason when they do, how they go about a problem). Play each by it in what they say and do, not only in their tone: someone who rarely thinks before acting goes with instinct and does not reason like a scholar unless what pushes them is happening; someone always thinking keeps their own angle, reads what others let slip, and does not say every conclusion. Patterns, not story.';
-function mindSection(index: WorldIndex, retrieval: Retrieval): string {
+function mindSection(index: GameIndex, retrieval: Retrieval): string {
   const people = mindPeople(index, retrieval);
   if (!people.length) return '';
   return MIND_HEAD + '\n' + people.map(({ id, mind }) => {
@@ -452,7 +453,7 @@ const SURFACE: Record<'say' | 'show' | 'keep', string> = { say: 'says', show: 's
 // hard to follow, saying everything is not clever. Each read says how it comes out this reply.
 const MINDS_HEAD = 'CHARACTER PLANS (角色盘算: worked out for this reply as these people would think it; private — never print it or narrate it as such). Write their words and actions from it. "says" comes out in their words — the conclusion, not the reasoning, unless they mean to show it — for the purpose given; "shows" comes out as something visible (an action, a look, a pause, a question only someone who has worked it out would ask), not as narrated thought; "keeps to themselves" does not come out in this reply, neither in their words nor in narration of their thoughts. A plan is their intention: what the player character does can still change how it goes.';
 /** The GM's CHARACTER PLANS section from the mind task's output ('' when it planned nobody it was asked about). */
-export function mindsSection(index: WorldIndex, ids: Id[], out: MindOut): string {
+export function mindsSection(index: GameIndex, ids: Id[], out: MindOut): string {
   const lines = out.minds.filter((m) => ids.includes(m.id)).map((m) => {
     const reads = (['say', 'show', 'keep'] as const).map((k) => {
       const r = m.reads.filter((x) => x.surface === k);

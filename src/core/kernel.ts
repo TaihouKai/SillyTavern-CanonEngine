@@ -5,7 +5,7 @@
 // This file is a public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md): what it exports is the kernel's interface,
 // versioned by API_VERSION. Everything it imports is internal and may change.
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './domain/world';
-import { applyRecord, emptyState, factAt, factHistory, type OccurrenceEntry, type Transition, type WorldState } from './domain/reducer';
+import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './domain/reducer';
 import { WorldIndex } from './domain/world-query';
 import { comingAt, grudgeId, grudgesNow } from './domain/consequences';
 import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Until } from './domain/types';
@@ -81,7 +81,7 @@ export type Entry = {
 export interface State {
   readonly world: World;
   /** Internal form (not part of the interface). */
-  readonly _state: WorldState;
+  readonly _state: KernelState;
   readonly _index: WorldIndex;
 }
 
@@ -228,8 +228,8 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
 
 /** The state the entries give in this world. */
 export function reduce(world: World, entries: readonly Entry[]): State {
-  const s = emptyState(world);
-  for (const r of toRecords(entries, world)) applyRecord(s, r);
+  const s = emptyKernelState(world);
+  for (const r of toRecords(entries, world)) applyKernel(s, r);
   return { world, _state: s, _index: new WorldIndex(world, s) };
 }
 

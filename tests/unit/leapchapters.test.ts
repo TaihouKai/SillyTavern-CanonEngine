@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
 import { validatePackText } from '../../src/core/domain/pack';
-import { emptyState } from '../../src/core/domain/reducer';
+import { emptyState } from '../../src/core/domain/ledger';
 import { LEAP_CHAPTERS_MAX, LEAP_DETAILED_MAX, leapChapters, leapEvents, parseLeap } from '../../src/core/runtime/leap';
 
 const demoText = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');

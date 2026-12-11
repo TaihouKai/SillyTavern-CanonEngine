@@ -2,12 +2,13 @@
 import type { Id } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
 import { valuesEqual } from '../domain/values';
-import type { WorldState } from '../domain/reducer';
-import { evalCondition, factAt, triLabel } from '../domain/reducer';
+import type { WorldState } from '../domain/ledger';
+import { factAt } from '../domain/reducer';
+import { evalCondition, triLabel } from '../domain/ledger';
 import { causeOf, pendingHard, explainCondition, upcomingRoute } from '../domain/schedule';
 import { eventTimeText, formatTick, toTick } from '../domain/time';
 import { newId } from '../domain/util';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { callStructured, type ModelPort } from './model';
 import { PROMPTS } from './prompts';
 import { afterNote } from './context';
@@ -101,7 +102,7 @@ export function normalizePlanEffects(out: PlanOutput, pack: LoadedPack, scope: P
   return notes;
 }
 
-export function validatePlan(out: PlanOutput, pack: LoadedPack, index: WorldIndex, scope: PlanScope, clockTick: number, allowForced: boolean): string[] {
+export function validatePlan(out: PlanOutput, pack: LoadedPack, index: GameIndex, scope: PlanScope, clockTick: number, allowForced: boolean): string[] {
   const errs: string[] = [];
   if (out.mode === 'FORCED_CONVERGENCE' && !allowForced) errs.push('forced convergence was not authorized by the controller');
   for (const d of scope.detailed) if (!out.protected_anchor_ids.includes(d)) errs.push(`plan does not protect HARD anchor ${d}`);
@@ -204,7 +205,7 @@ export function diagnoseForced(pack: LoadedPack, state: WorldState, scope: PlanS
 export interface PlanningResult { plan: PlanRevision | null; forced: boolean; attempts: number; errors: string[]; inadequacy: string }
 
 export async function runPlanning(args: {
-  port: ModelPort; pack: LoadedPack; index: WorldIndex; state: WorldState; clockTick: number; worldRevision: number; prefixHash: string;
+  port: ModelPort; pack: LoadedPack; index: GameIndex; state: WorldState; clockTick: number; worldRevision: number; prefixHash: string;
   affected: Id[]; maxOrdinary: number; allowForcedAttempt: boolean; signal?: AbortSignal; operationId: string; readyWindow: number;
   facts: string; log?: (l: unknown) => void; impactForced?: boolean;
   /** The player character as the world knows them now (P0): identity, organizations, places, who knows what, lasting

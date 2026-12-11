@@ -2,7 +2,7 @@
 // player (why, since when, when they come), the dangers where the player is now, the dangers that came; and the
 // player's corrections (take a grudge away, add one), each a record like any other.
 import type { Id, StoryTime } from '../domain/types';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import { formatTick } from '../domain/time';
 import type { RecordDraft } from '../runtime/types';
 import { hostilityRecord } from './record';
@@ -17,7 +17,7 @@ export interface HostilityViewData {
   came: { name: string; when: string; place: string }[];
 }
 
-export function hostilityView(idx: WorldIndex, origin: { y: number; m: number; d: number } | null, where: Id[]): HostilityViewData {
+export function hostilityView(idx: GameIndex, origin: { y: number; m: number; d: number } | null, where: Id[]): HostilityViewData {
   const st = idx.state;
   const tick = st.clock.lo;
   const anyHour = dangersAt(idx.pack, st, where, -1, true);
@@ -32,7 +32,7 @@ export function hostilityView(idx: WorldIndex, origin: { y: number; m: number; d
 /** A correction from the panel: take a grudge away, or add one (someone by name, why). */
 export type HostilityChange = { end: Id } | { add: { name: string; why: string } };
 
-export function hostilityPanelRecord(idx: WorldIndex, change: HostilityChange, tick: number, player: Id | null): RecordDraft | null {
+export function hostilityPanelRecord(idx: GameIndex, change: HostilityChange, tick: number, player: Id | null): RecordDraft | null {
   const st: StoryTime = { lo: tick, hi: tick, precision: 'minute' };
   if ('end' in change) {
     const g = grudgesNow(idx.state, tick).find((x) => x.holder === change.end);

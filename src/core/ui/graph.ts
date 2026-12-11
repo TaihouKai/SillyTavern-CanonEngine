@@ -2,7 +2,7 @@
 // Pure SVG (no external libraries). Layout: a real time axis left→right (each box spans its event's
 // start to end), swim lanes by classification (HARD / SOFT / FREE / 本局事件), greedy row packing inside lanes.
 import type { LoadedPack } from '../domain/pack';
-import type { WorldState } from '../domain/reducer';
+import type { WorldState } from '../domain/ledger';
 import { formatTick, formatStoryTime, occurrenceTime } from '../domain/time';
 import { localTime } from '../domain/frames';
 import { summaryLines } from '../domain/summary';

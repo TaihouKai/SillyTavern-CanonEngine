@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { makeEngine, tick, at, occ, deferred, D } from './fake';
 import { factAt } from '../../src/core/domain/reducer';
 import { retrieve, buildPacket } from '../../src/core/runtime/context';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { ROOT } from './helpers';
 
 const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'unrelated-history.canon.json'), 'utf8'));
@@ -352,6 +352,6 @@ describe('W: actual history and world state', () => {
     for (const id of ids) expect(p.text).toContain(id);
     expect(p.truncatedOptional).toBe(true); // optional material is reduced first
     expect(() => buildPacket({ ...args, budgetChars: 500 })).toThrow(/exceeds the configured budget/);
-    expect(new WorldIndex(x.engine.pack(), index.state)).toBeTruthy();
+    expect(new GameIndex(x.engine.pack(), index.state)).toBeTruthy();
   });
 });

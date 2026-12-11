@@ -7,7 +7,7 @@ import { makeEngine, tick } from './fake';
 import { ROOT, ordinary } from './helpers';
 import { lintPack, validatePackText } from '../../src/core/domain/pack';
 import { buildBootstrap } from '../../src/core/domain/schedule';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { replay } from '../../src/core/runtime/replay';
 import { candidateInput, integrationCandidates, memberships, orgsOf } from '../../src/core/runtime/integration';
 import { keyMatches, loreFor, type LoreEntry } from '../../src/core/runtime/lore';
@@ -40,7 +40,7 @@ function world(text: string, at: number) {
   const r = validatePackText(text);
   if (!r.loaded) throw new Error(JSON.stringify(r.errors));
   const rr = replay({ pack: r.loaded, branchId: 'b', bootstrap: buildBootstrap(r.loaded, at).records, manual: [], entries: [], store: {} } as any);
-  return new WorldIndex(r.loaded, rr.state);
+  return new GameIndex(r.loaded, rr.state);
 }
 const profile = (rel: Partial<PlayerProfile> = {}): PlayerProfile => ({
   personaName: 'Ash', personaText: '', personaHash: '', source: 'standard_persona', playerId: 'player', summary: '', publicIdentity: '',

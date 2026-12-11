@@ -1,10 +1,9 @@
 // Actual-history retrieval (causal OR mentioned) and independent entity/scene state queries.
 // Lookups never traverse the Hard graph and never depend on anchor relevance.
 import type { AddressChange, FactValue, Id, LedgerRecord, Occurrence, RelationChange, RelationStage, RelationView, StoryTime } from './types';
-import type { LoadedPack } from './pack';
 import type { World } from './world';
 import { normalizeName, pairKey } from './values';
-import type { Checkpoint, OccurrenceEntry, WorldState } from './reducer';
+import type { Checkpoint, KernelState, OccurrenceEntry } from './reducer';
 import { factAt, factKey, factHistory } from './reducer';
 import { formatStoryTime, formatTick, occurrenceTime } from './time';
 import { deltaText } from './delta';
@@ -137,27 +136,23 @@ export class WorldIndex {
   static displayOrigin: { y: number; m: number; d: number } | null = null;
   /** The world the state is about. */
   readonly world: World;
-  /** The same, as a history pack with its timeline (empty for a world made without one): what the parts that work
-   *  on an original story read. */
-  readonly pack: LoadedPack;
-  readonly state: WorldState;
+  readonly state: KernelState;
   private byEntity = new Map<Id, Set<string>>();
   private reverseCauses = new Map<string, Set<string>>();
-  private phraseIndex = new Map<string, Set<string>>();
+  protected phraseIndex = new Map<string, Set<string>>();
   private docTokens = new Map<string, Map<string, number>>();
   private df = new Map<string, number>();
   private runtimeAlias = new Map<string, Id[]>();
-  /** The player character (the latest Persona read's), or null before one. With several player characters: the lead. */
+  /** Those a person plays, the lead first (the session's: a name one of them shares with someone else is theirs);
+   *  none in a ledger without players. playerId: the lead, or null. */
   readonly playerId: Id | null;
-  /** Every player character, the lead first. */
   readonly playerIds: Id[];
   /** Whether this is a player character. */
   isPlayer(id: Id | null | undefined): boolean { return !!id && this.playerIds.includes(id); }
   private names: { now: Map<string, NameNow>; denied: Map<string, NameDenied> };
 
-  constructor(world: World, state: WorldState) {
+  constructor(world: World, state: KernelState, played: Id[] = []) {
     this.world = world;
-    this.pack = world as LoadedPack;
     this.state = state;
     for (const o of state.occurrences.values()) this.indexOccurrence(o);
     for (const re of state.runtimeEntities.values()) {
@@ -167,14 +162,8 @@ export class WorldIndex {
         this.runtimeAlias.set(k, [...(this.runtimeAlias.get(k) || []), re.id]);
       }
     }
-    const seeds = [...state.records].reverse().filter((r) => r.kind === 'persona_seed' && (r.runtimeEntities || []).some((e) => e.id.startsWith(PLAYER_PREFIX)));
-    const pc = (r: LedgerRecord) => r.runtimeEntities!.find((e) => e.id.startsWith(PLAYER_PREFIX))!.id;
-    const seed = seeds.find((r) => !r.protagonist);
-    this.playerId = seed ? pc(seed) : null;
-    // the other player characters: the latest seed of each key
-    const others = new Map<string, Id>();
-    for (const r of seeds) if (r.protagonist && !others.has(r.protagonist)) others.set(r.protagonist, pc(r));
-    this.playerIds = [...(this.playerId ? [this.playerId] : []), ...[...others.values()].reverse().filter((id) => id !== this.playerId)];
+    this.playerIds = played;
+    this.playerId = played[0] ?? null;
     this.names = namesAt(this.namedOnly(), state.clock.lo);
   }
 
@@ -228,7 +217,7 @@ export class WorldIndex {
    *  none: all): the stages in order, each once its from_event has occurred (the first, from_event null, from the
    *  start). An event of a stage that went differently or did not happen breaks the line: the original stages after
    *  it no longer simply follow (broken). index -1: no stage reached. */
-  private canonLine(k: string, beforeSeq = Infinity): { index: number; since: number | null; broken: boolean } {
+  protected canonLine(k: string, beforeSeq = Infinity): { index: number; since: number | null; broken: boolean } {
     const r = this.world.relations.get(k);
     let index = -1, since: number | null = null;
     if (!r) return { index, since, broken: false };
@@ -245,7 +234,7 @@ export class WorldIndex {
 
   /** This game's changes of a pair, in record order (one that answered an event whose result was since replaced is
    *  no longer one). */
-  private relationChanges(k: string) {
+  protected relationChanges(k: string) {
     return this.state.relations.filter((c) => pairKey(c.people[0], c.people[1]) === k
       && (!c.event || this.state.dispositions.get(c.event)?.recordId === c.eventRecord));
   }
@@ -270,29 +259,6 @@ export class WorldIndex {
     for (const c of changes) body = mergeRelation(body, c);
     const last = changes[changes.length - 1];
     return body ? { people: r?.people || last.people, ...body, since: last.tick, source: last.source } : null;
-  }
-
-  /** The pairs whose relation these settled events of the pack change in a way this game has to work out: an event
-   *  where a pair's original stage starts went differently, or it happened but the pair no longer follows the original
-   *  stages (this game changed them, or an earlier stage's event went otherwise). Where the pair still follows them,
-   *  the stage simply holds (relationNow); an event that did not happen changes nothing. */
-  relationsDue(eventIds: Iterable<Id>): RelationDue[] {
-    const out: RelationDue[] = [];
-    for (const e of new Set(eventIds)) {
-      const d = this.state.dispositions.get(e);
-      if (!d || d.disposition === 'omitted') continue;
-      for (const k of this.pack.relationsAt.get(e) || []) {
-        const r = this.world.relations.get(k)!;
-        const i = r.stages.findIndex((s) => s.from_event === e);
-        const changes = this.relationChanges(k);
-        if (changes.some((c) => c.event === e)) continue;
-        if (d.disposition === 'occurred' && !changes.length && !this.canonLine(k).broken) continue;
-        const now = this.relationNow(r.people[0], r.people[1]);
-        const s = r.stages[i];
-        out.push({ people: r.people, eventId: e, eventRecordId: d.recordId, change: s.why?.trim() || `they come to know each other: ${s.bond}`, address: addressDelta(i > 0 ? r.stages[i - 1] : null, s), now: now ? { bond: now.bond, views: now.views, ...(now.together ? { together: now.together } : {}), ...(now.ended ? { ended: true } : {}) } : null });
-      }
-    }
-    return out;
   }
 
   /** Everyone someone has a relation with now (pack pairs and the changes play made), by id. */
@@ -438,15 +404,6 @@ export class WorldIndex {
     return scores.sort((a, b) => b.score - a.score).slice(0, k);
   }
 
-  resolveEventPhrase(phrase: string): { occurrenceIds: string[]; packEventIds: Id[] } {
-    const k = normalizeName(phrase);
-    const occ = new Set(this.phraseIndex.get(k) || []);
-    const packEventIds = [...(this.pack.eventTitleIndex.get(k) || [])];
-    if (!occ.size) for (const h of this.semanticSearch(phrase, 3, 2.0)) occ.add(h.occurrenceId);
-    for (const pe of packEventIds) for (const o of this.state.occurrences.values()) if (o.packEventId === pe) occ.add(o.occurrenceId);
-    return { occurrenceIds: [...occ], packEventIds };
-  }
-
   occurrencesForEntity(id: Id): string[] {
     return [...(this.byEntity.get(id) || [])];
   }
@@ -519,49 +476,6 @@ export class WorldIndex {
       evidence: (rec?.sourceRefs || []).flatMap((s) => s.spans.map((sp) => ({ messageId: s.messageId, quote: sp.quote }))),
       packEventId: o.packEventId,
     };
-  }
-
-  /** Beats that show a canonical event under way without settling its result. */
-  inProgressBeats(eventId: Id): Occurrence[] {
-    if (this.state.dispositions.has(eventId)) return [];
-    return [...this.state.occurrences.values()].filter((o) => o.inProgressOf === eventId).sort((a, b) => a.time.lo - b.time.lo);
-  }
-
-  /** After story: later developments of a settled event that its result does not include yet (重新分析 merges them). */
-  afterStory(eventId: Id): Occurrence[] {
-    const d = this.state.dispositions.get(eventId);
-    if (!d) return [];
-    const merged = new Set((d.occurrenceId && this.state.occurrences.get(d.occurrenceId)?.linkedFrom) || []);
-    return [...this.state.occurrences.values()].filter((o) => o.afterOf === eventId && !merged.has(o.occurrenceId)).sort((a, b) => a.time.lo - b.time.lo);
-  }
-
-  canonStatus(eventId: Id, nowTick: number): CanonStatusView | null {
-    const ev = this.pack.events.get(eventId);
-    if (!ev) return null;
-    const d = this.state.dispositions.get(eventId);
-    const t = this.pack.timeIndex.find((x) => x.id === eventId);
-    let status: CanonStatusView['status'];
-    let note = '';
-    if (d) {
-      status = d.disposition;
-      note = d.reason || '';
-      const after = this.afterStory(eventId);
-      if (after.length) note = `${note}${note ? '; ' : ''}after story (later developments): ${after.map((o) => o.title).join('; ')}`.slice(0, 600);
-    } else if (!t) {
-      status = 'unscheduled';
-      note = 'unknown-time background reference; never automatically scheduled or treated as accomplished';
-    } else if (t.lo > nowTick) {
-      status = 'future';
-      note = 'not yet due; NOT accomplished history';
-    } else if (t.hi >= nowTick) {
-      status = 'pending';
-      const beats = this.inProgressBeats(eventId);
-      note = beats.length ? `UNDER WAY in this branch (${beats.map((o) => o.title).join('; ')}); its result is not settled yet` : 'window open; not yet occurred in this branch';
-    } else {
-      status = 'unresolved';
-      note = 'window passed without a recorded disposition; it is closed from actual play at the next story-time advance';
-    }
-    return { packEventId: eventId, title: ev.title, classification: ev.classification, status, note };
   }
 
   entityState(entityId: Id, cp?: Checkpoint, depth = 0): EntityStateView {

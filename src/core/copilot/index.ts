@@ -14,7 +14,7 @@ import { factAt } from '../domain/reducer';
 import { pendingHard } from '../domain/schedule';
 import type { FactDelta, FactValue, Id, Occurrence } from '../domain/types';
 import { newId, uniq } from '../domain/util';
-import type { WorldIndex } from '../domain/world-query';
+import type { GameIndex } from '../domain/game-index';
 import type { RecordDraft } from '../runtime/types';
 
 export interface CopilotOut {
@@ -52,7 +52,7 @@ export function copilotSystem(guide: string): string {
   return `${FRAME_HEAD}\nTASK (the player's own instructions for you):\n${guide.trim()}\n${FRAME_TAIL}`;
 }
 
-const show = (index: WorldIndex, pack: LoadedPack, pred: Id, v: FactValue | undefined): string => {
+const show = (index: GameIndex, pack: LoadedPack, pred: Id, v: FactValue | undefined): string => {
   if (v === undefined) return '—';
   const t = pack.predicates.get(pred)?.value_type;
   const one = (x: unknown) => ((t === 'entity_ref' || t === 'entity_set') && typeof x === 'string' && index.entityExists(x) ? index.entityName(x) : String(x));
@@ -61,7 +61,7 @@ const show = (index: WorldIndex, pack: LoadedPack, pred: Id, v: FactValue | unde
 
 /** Is the proposal about real things? Returns the changes it makes (none for a proposal with an error: a proposal is
  *  taken whole or not at all). */
-export function checkProposal(index: WorldIndex, out: CopilotOut): { deltas: FactDelta[]; lines: CorrectionLine[]; errors: string[] } {
+export function checkProposal(index: GameIndex, out: CopilotOut): { deltas: FactDelta[]; lines: CorrectionLine[]; errors: string[] } {
   const pack = index.pack;
   const errors: string[] = [];
   const deltas: FactDelta[] = [];

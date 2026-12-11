@@ -19,7 +19,8 @@ export { membershipView, natureView, type MembershipView, type NatureViewData } 
 // history packs and the world
 export { validatePackText, lintPack, type LoadedPack, type LintIssue, type PackValidationResult } from './domain/pack';
 export { buildBootstrap } from './domain/schedule';
-export { reduce, type WorldState } from './domain/reducer';
+export { reduce, type WorldState } from './domain/ledger';
+export { GameIndex } from './domain/game-index';
 export { WorldIndex } from './domain/world-query';
 export { aspectReader, aspectWritten, ASPECTS, type Ability, type Aspects, type AspectKey, type SettingLink, type Fighting } from './domain/aspects';
 export { formatTick, fromTick, parseTickLabel, parseDateLabel, parseOriginLabel } from './domain/time';

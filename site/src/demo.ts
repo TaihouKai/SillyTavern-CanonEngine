@@ -3,7 +3,7 @@
 // bootstrap a new game runs), and the timeline window — the extension's own — shows the result, with its 组织成员
 // and 常态 views. Nothing here reads the pack's format by itself, so the site follows the engine when packs change.
 import { statsOf, type PackStats } from './stats';
-import { validatePackText, buildBootstrap, reduce, WorldIndex, parseOriginLabel, formatTick, GraphPanel, packGraph, currentGraph, setLang, t, membershipView, natureView, type LoadedPack, type WorldState, type LedgerRecord, type NatureViewData } from '../../src/core';
+import { validatePackText, buildBootstrap, reduce, GameIndex, WorldIndex, parseOriginLabel, formatTick, GraphPanel, packGraph, currentGraph, setLang, t, membershipView, natureView, type LoadedPack, type WorldState, type LedgerRecord, type NatureViewData } from '../../src/core';
 
 export type DemoStats = PackStats;
 export interface Demo {
@@ -28,10 +28,10 @@ export async function startDemo(url: string, host: HTMLElement, controls: HTMLEl
   WorldIndex.displayOrigin = origin;
 
   // the canon replayed to a story time, as a game started then would have it
-  const worldAt = (tick: number): { state: WorldState; idx: WorldIndex } => {
+  const worldAt = (tick: number): { state: WorldState; idx: GameIndex } => {
     const boot = buildBootstrap(L, tick);
     const state = reduce(L, boot.records.map((x, i) => ({ ...x, sequence: i + 1, branchId: 'demo', commitId: 'demo' }) as LedgerRecord));
-    return { state, idx: new WorldIndex(L, state) };
+    return { state, idx: new GameIndex(L, state) };
   };
 
   // the slider runs from the first dated arc after the prehistory to the end of the pack

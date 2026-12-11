@@ -5,7 +5,8 @@
 import type { CombatNode, ConsequenceChange, Id, LedgerRecord } from '../domain/types';
 import { grudgeId } from '../domain/consequences';
 import type { LoadedPack } from '../domain/pack';
-import { factAt, type WorldState } from '../domain/reducer';
+import { factAt } from '../domain/reducer';
+import { type WorldState } from '../domain/ledger';
 import { aspectReader, aspectWritten } from '../domain/aspects';
 
 // what 主动敌对 reads of a place or organization: its links into the setting (the dangers met there)

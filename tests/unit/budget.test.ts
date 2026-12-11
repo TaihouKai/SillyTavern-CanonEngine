@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { validatePack } from '../../src/core/domain/pack';
 import { buildBootstrap } from '../../src/core/domain/schedule';
 import { replay } from '../../src/core/runtime/replay';
-import { WorldIndex } from '../../src/core/domain/world-query';
+import { GameIndex } from '../../src/core/domain/game-index';
 import { retrieve, buildPacket } from '../../src/core/runtime/context';
 
 function setup() {
   const L = validatePack(JSON.parse(readFileSync('examples/demo/demo.canon.json', 'utf8'))).loaded!;
   const start = L.coverage.start + 60;
   const rr = replay({ pack: L, branchId: 'b', bootstrap: buildBootstrap(L, start).records, entries: [], store: {} });
-  const index = new WorldIndex(L, rr.state);
+  const index = new GameIndex(L, rr.state);
   const ids = [...L.entities.keys()];
   const r = retrieve(index, { refs: [], claims: [], sceneEntityIds: ids, causalSeedEntityIds: [], freeText: [], checkpointTick: start });
   const args: any = { pack: L, index, retrieval: r, checkpointTick: start, origin: null, sceneLabel: '', playerScope: [], plan: null, forced: false, stagedNotes: [], opportunities: [], budgetChars: 1e7, horizon: 360 };
