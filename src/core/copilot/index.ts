@@ -9,7 +9,7 @@
 //   - "Accept as it stands": the message the engine stopped at is taken as it is; where it disagrees with the books,
 //     the message's version is recorded.
 import type { LoadedPack } from '../domain/pack';
-import { coerceClaimValue, valuesEqual } from '../domain/pack';
+import { coerceClaimValue, valuesEqual } from '../domain/values';
 import { factAt } from '../domain/reducer';
 import { pendingHard } from '../domain/schedule';
 import type { FactDelta, FactValue, Id, Occurrence } from '../domain/types';

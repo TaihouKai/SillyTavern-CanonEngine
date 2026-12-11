@@ -2,12 +2,13 @@
 // start, where the clock starts. Nothing here knows of an original story: a history pack is one source of a world
 // (pack.ts builds one, with its timeline beside it); createWorld builds one from a plain definition, and an empty
 // definition is a world too (entities and facts then come with the records).
-import type { CombatIndex } from '../combat/graph';
-import type { FrameIndex } from './frames';
+import { indexCombat, type CombatIndex } from '../combat/graph';
+import { indexFrames, type FrameIndex } from './frames';
 import type { Aspects } from './aspects';
 import type { CanonPack, Id, PackCombat, PackEntity, PackFrame, PackPredicate, PackRelation } from './types';
-import { buildLoaded } from './pack';
-import { EngineError } from './util';
+import { toTick } from './time';
+import { EngineError, hashObject } from './util';
+import { normalizeName, pairKey } from './values';
 
 export interface World {
   /** Identity of the definition: two worlds with the same hash are the same world. */
@@ -88,6 +89,29 @@ export function createWorld(def: WorldDef = {}): World {
     ...(def.relations?.length ? { relations: def.relations.map((r) => ({ people: r.people, stages: r.stages, source_refs: [] })) } : {}),
     combat: def.setting || { none: '' },
   };
-  // (indexed like a pack with an empty timeline: the parts of the engine that work on an original story find none)
-  return buildLoaded(pack, []);
+  // (identity: the definition as a history pack with an empty timeline would write it)
+  return { ...indexWorld(pack), hash: hashObject(pack), markers: new Map() };
+}
+
+/** The indexes of a world written as a history pack writes one (a pack's world part; createWorld's definition). */
+export function indexWorld(pack: CanonPack): Omit<World, 'hash' | 'markers'> {
+  const aliasIndex = new Map<string, Id[]>();
+  for (const e of pack.entities) {
+    for (const a of [e.name, e.id, ...e.aliases]) {
+      const k = normalizeName(a);
+      if (!k) continue;
+      const list = aliasIndex.get(k) || [];
+      if (!list.includes(e.id)) list.push(e.id);
+      aliasIndex.set(k, list);
+    }
+  }
+  const relations = new Map<string, PackRelation>();
+  const relationsOf = new Map<Id, string[]>();
+  for (const r of pack.relations || []) {
+    const k = pairKey(r.people[0], r.people[1]);
+    relations.set(k, r);
+    for (const id of r.people) relationsOf.set(id, [...(relationsOf.get(id) || []), k]);
+  }
+  return { language: pack.language, start: toTick(pack.coverage.start), predicates: new Map(pack.predicates.map((p) => [p.id, p])), entities: new Map(pack.entities.map((e) => [e.id, e])), aliasIndex,
+    frames: indexFrames(pack), relations, relationsOf, combat: indexCombat(pack) };
 }

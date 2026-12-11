@@ -1,7 +1,7 @@
 // Fact changes: canonical effects, outcomes and record deltas. add/remove change a fact by what joins or leaves it
 // (see Effect); the reducer applies them to the fact as it stands at the record's time.
 import type { Effect, FactDelta, FactValue, Id, Outcome } from './types';
-import { normalizeValue, valuesEqual } from './pack';
+import { normalizeValue, valuesEqual } from './values';
 
 /** The fact an effect writes. */
 export const effectTarget = (ef: Effect): { entity_id: Id; predicate: Id } =>

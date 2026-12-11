@@ -1,6 +1,7 @@
 // P01-P18: deterministic pack, clock and reducer behaviour.
 import { describe, expect, it } from 'vitest';
-import { validatePack, validatePackText, valuesEqual, normalizeValue, WORLD_INFO_ERROR } from '../../src/core/domain/pack';
+import { validatePack, validatePackText, WORLD_INFO_ERROR } from '../../src/core/domain/pack';
+import { valuesEqual, normalizeValue } from '../../src/core/domain/values';
 import { reduce, evalCondition, factAt, triLabel, applyRecord } from '../../src/core/domain/reducer';
 import { buildBootstrap, crossedCandidates, adjudicateDefault, occurrenceWindow, hardDeadlinesReached } from '../../src/core/domain/schedule';
 import { formatTick, toTick, parseDateLabel, parseOriginLabel, whenToStoryTime } from '../../src/core/domain/time';

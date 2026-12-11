@@ -1,7 +1,7 @@
 // Deterministic replay of the selected transcript over the pinned pack + binding seed.
 // Unchanged, still-valid prefixes replay without model calls.
 import type { LoadedPack } from '../domain/pack';
-import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/pack';
+import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/values';
 import type { LedgerRecord } from '../domain/types';
 import type { WorldState } from '../domain/reducer';
 import { applyRecord, emptyState, evalCondition, factAt, triLabel } from '../domain/reducer';

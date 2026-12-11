@@ -5,7 +5,8 @@ import type { LoadedPack } from '../domain/pack';
 import type { WorldState } from '../domain/reducer';
 import { factAt } from '../domain/reducer';
 import { eventsOfNow } from '../domain/schedule';
-import { eventTime, normalizeName } from '../domain/pack';
+import { eventTime } from '../domain/pack';
+import { normalizeName } from '../domain/values';
 import { aspectReader, runtimeAbilities } from '../domain/aspects';
 
 // what 战斗 reads of an entity: its abilities, its links into the setting, its 对抗倾向 (what an organization or

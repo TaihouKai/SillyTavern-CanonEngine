@@ -8,7 +8,7 @@ import type { ContactInfo, EngagementInfo, FactDelta, Id, PackEvent, RelationCha
 import { PERCEIVE_KINDS } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
 import type { ContactEntry, EngagementEntry, RelationEntry, TieEntry, WorldState } from '../domain/reducer';
-import { pairKey } from '../domain/pack';
+import { pairKey } from '../domain/values';
 import { cleanViews } from '../domain/address';
 import { evalCondition, factAt, triLabel } from '../domain/reducer';
 import { agoLabel, formatTick, toTick } from '../domain/time';

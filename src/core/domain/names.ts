@@ -4,7 +4,7 @@
 // the next (live, again and again: the fight knew 「金发混混」 as 滨面 and the reply made him a new person; what the
 // player asserted of 「金发混混」 was the words, nobody; the reply's 「爱丽丝」, the player character, was 爱丽丝·异典).
 import type { Id, LedgerRecord, NameBinding } from './types';
-import { normalizeName } from './pack';
+import { normalizeName } from './values';
 
 /** How long words that describe someone mean them without being used for them again: the story has left them by then
  *  (another blond thug next week is someone else). The player's own word in the panel holds until taken away. */

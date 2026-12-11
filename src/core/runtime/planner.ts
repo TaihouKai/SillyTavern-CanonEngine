@@ -1,7 +1,7 @@
 // Rolling planner, impact assessment and finite forced-convergence control.
 import type { Id } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
-import { valuesEqual } from '../domain/pack';
+import { valuesEqual } from '../domain/values';
 import type { WorldState } from '../domain/reducer';
 import { evalCondition, factAt, triLabel } from '../domain/reducer';
 import { causeOf, pendingHard, explainCondition, upcomingRoute } from '../domain/schedule';

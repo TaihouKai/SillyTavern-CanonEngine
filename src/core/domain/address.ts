@@ -2,7 +2,7 @@
 // in code, from what a model, the Persona or a person wrote: the terms cleaned, one form a term, and "always" (the
 // only form used) kept consistent with the rest of the list.
 import type { AddressChange, AddressForm, AddressUse, Id, RelationViewChange } from './types';
-import { normalizeName } from './pack';
+import { normalizeName } from './values';
 
 export const ADDRESS_USES: readonly AddressUse[] = ['always', 'usually', 'sometimes'];
 const ADDRESS_CHANGES: readonly AddressChange['use'][] = [...ADDRESS_USES, 'dropped'];

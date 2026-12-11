@@ -6,7 +6,7 @@ import { applyHostility, emptyHostilityState, type HostilityState } from '../hos
 import { UNKNOWN } from './types';
 import type { LoadedPack } from './pack';
 import type { World } from './world';
-import { normalizeValue, valuesEqual } from './pack';
+import { normalizeValue, valuesEqual } from './values';
 import { applyChange } from './delta';
 import { applyNames, type NameEntry } from './names';
 

@@ -3,7 +3,7 @@
 import type { AddressChange, FactValue, Id, LedgerRecord, Occurrence, RelationChange, RelationStage, RelationView, StoryTime } from './types';
 import type { LoadedPack } from './pack';
 import type { World } from './world';
-import { normalizeName, pairKey } from './pack';
+import { normalizeName, pairKey } from './values';
 import type { Checkpoint, OccurrenceEntry, WorldState } from './reducer';
 import { factAt, factKey, factHistory } from './reducer';
 import { formatStoryTime, formatTick, occurrenceTime } from './time';

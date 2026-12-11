@@ -8,7 +8,7 @@
 // a focused call says which of them are meant (combat_who). A stranger the player made up stays a stranger.
 import type { Id, NameBinding } from '../domain/types';
 import { bindingFrom, describes } from '../domain/names';
-import { normalizeName } from '../domain/pack';
+import { normalizeName } from '../domain/values';
 import type { WorldIndex } from '../domain/world-query';
 import { quoteInText, uniq } from '../domain/util';
 import type { LoreEntry } from '../runtime/lore';

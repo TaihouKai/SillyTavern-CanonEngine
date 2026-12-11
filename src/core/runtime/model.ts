@@ -29,7 +29,7 @@ import copilotSchema from '../../../schemas/runtime/copilot.schema.json';
 const TASK_SCHEMAS: Record<string, Record<string, any>> = {
   extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, ends: endsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema, copilot: copilotSchema,
 };
-import { EngineError } from '../domain/util';
+import { EngineError, extractJson } from '../domain/util';
 
 export type TaskName = 'extract_user' | 'discover' | 'evaluate' | 'adjudicate' | 'impact' | 'plan' | 'digest' | 'profile' | 'integrate' | 'foreknow' | 'leap' | 'world_check' | 'mind' | 'affiliations' | 'ends' | 'relate' | 'combat' | 'combat_fill' | 'combat_who' | 'persona_abilities' | 'world_changes' | 'world_confirm' | 'copilot';
 
@@ -114,36 +114,6 @@ const validators: Record<TaskName, ((d: unknown) => boolean) & { errors?: { inst
   world_confirm: V.world_confirm,
   copilot: V.copilot,
 };
-
-/** Extract the first balanced JSON object from model text (handles code fences / prose around it). */
-export function extractJson(text: string): unknown {
-  const s = String(text ?? '').replace(/^﻿/, '');
-  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidates = fence ? [fence[1], s] : [s];
-  for (const c of candidates) {
-    const start = c.indexOf('{');
-    if (start < 0) continue;
-    let depth = 0, inStr = false, esc = false;
-    for (let i = start; i < c.length; i++) {
-      const ch = c[i];
-      if (inStr) {
-        if (esc) esc = false;
-        else if (ch === '\\') esc = true;
-        else if (ch === '"') inStr = false;
-        continue;
-      }
-      if (ch === '"') inStr = true;
-      else if (ch === '{') depth++;
-      else if (ch === '}') {
-        depth--;
-        if (depth === 0) {
-          try { return JSON.parse(c.slice(start, i + 1)); } catch { break; }
-        }
-      }
-    }
-  }
-  throw new Error('no parseable JSON object in model output');
-}
 
 /** A reply cut off mid-JSON: keep every complete item and close the open brackets. Null if nothing usable. */
 export function salvageTruncatedJson(text: string): unknown | null {

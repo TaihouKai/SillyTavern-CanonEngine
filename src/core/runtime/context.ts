@@ -2,7 +2,7 @@
 // bounded GM context packet. The model receives record CONTENT, never bare ids.
 import type { Id, MindProfile, NatureVersion, PackEvent, PerceiveKind, RelationView } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
-import { pairKey } from '../domain/pack';
+import { pairKey } from '../domain/values';
 import { addressLine } from '../domain/address';
 import { aspectReader } from '../domain/aspects';
 import { WorldIndex, type HistoryRecordView, type EntityStateView, type CanonStatusView } from '../domain/world-query';

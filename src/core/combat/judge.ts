@@ -12,7 +12,7 @@ import { deltaMeets } from '../domain/delta';
 import { factAt } from '../domain/reducer';
 import { nearHard, pendingHard } from '../domain/schedule';
 import { ABILITY_PARTS } from '../domain/types';
-import { normalizeName, valuesEqual } from '../domain/pack';
+import { normalizeName, valuesEqual } from '../domain/values';
 import type { WorldIndex } from '../domain/world-query';
 import { quoteInText, uniq } from '../domain/util';
 import { keyMatch, type LoreEntry } from '../runtime/lore';

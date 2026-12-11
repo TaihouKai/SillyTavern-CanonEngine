@@ -3,7 +3,7 @@
 // actual state requires it). Results stay staged until the triggering reply is accepted.
 import type { FactDelta, FactValue, Id, Occurrence, StoryTime } from '../domain/types';
 import type { LoadedPack } from '../domain/pack';
-import { coerceClaimValue, valuesEqual } from '../domain/pack';
+import { coerceClaimValue, valuesEqual } from '../domain/values';
 import { WorldIndex } from '../domain/world-query';
 import type { WorldState } from '../domain/reducer';
 import { applyRecord, factAt, reduce } from '../domain/reducer';

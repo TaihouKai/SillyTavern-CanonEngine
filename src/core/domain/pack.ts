@@ -5,12 +5,13 @@ import { EXACT_PRECISIONS } from './types';
 import { applyChange, effectTarget, effectToDelta } from './delta';
 import { toTick, whenToStoryTime } from './time';
 import { SUMMARY_LABELS, renderSummary, type EventSummary } from './summary';
-import { deepClone, hashObject, stableStringify } from './util';
+import { deepClone, hashObject } from './util';
+import { normalizeName, normalizeValue, pairKey, valuesEqual } from './values';
 import { MAIN_FRAME, indexFrames, parseLocal, type FrameIndex } from './frames';
 import { ADDRESS_USES, cleanAddress } from './address';
 import { indexCombat, lintCombat, type CombatIndex } from '../combat/graph';
 import { lintAspects } from './aspects';
-import type { World } from './world';
+import { indexWorld, type World } from './world';
 
 export interface LintIssue { level: 'error' | 'warning'; path: string; message: string }
 
@@ -33,22 +34,6 @@ export interface LoadedPack extends World {
    *  event. */
   relationsAt: Map<Id, string[]>;
   warnings: LintIssue[];
-}
-
-/** One key for a pair of people, whichever comes first. */
-export const pairKey = (a: Id, b: Id) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-
-export function normalizeName(s: string): string {
-  return String(s).normalize('NFKC').toLowerCase().replace(/[\s·・._\-'"“”‘’「」『』]+/g, '');
-}
-
-/** Entity sets compare and hash order-independently. */
-export function normalizeValue(v: FactValue): FactValue {
-  return Array.isArray(v) ? [...v].sort() : v;
-}
-
-export function valuesEqual(a: FactValue, b: FactValue): boolean {
-  return stableStringify(normalizeValue(a)) === stableStringify(normalizeValue(b));
 }
 
 function looksLikeWorldInfo(raw: unknown): boolean {
@@ -579,8 +564,6 @@ function lintFrames(pack: CanonPack, entities: Map<string, CanonPack['entities']
 
 /** The indexes of a pack (no checks: validatePack makes those for a pack someone wrote). */
 export function buildLoaded(pack: CanonPack, warnings: LintIssue[]): LoadedPack {
-  const predicates = new Map(pack.predicates.map((p) => [p.id, p]));
-  const entities = new Map(pack.entities.map((e) => [e.id, e]));
   const events = new Map(pack.events.map((e) => [e.id, e]));
   const timeIndex: LoadedPack['timeIndex'] = [];
   const unknownTimeEvents: Id[] = [];
@@ -599,16 +582,6 @@ export function buildLoaded(pack: CanonPack, warnings: LintIssue[]): LoadedPack 
     edgesFrom.set(e.from, [...(edgesFrom.get(e.from) || []), e]);
     edgesTo.set(e.to, [...(edgesTo.get(e.to) || []), e]);
   }
-  const aliasIndex = new Map<string, Id[]>();
-  for (const e of pack.entities) {
-    for (const a of [e.name, e.id, ...e.aliases]) {
-      const k = normalizeName(a);
-      if (!k) continue;
-      const list = aliasIndex.get(k) || [];
-      if (!list.includes(e.id)) list.push(e.id);
-      aliasIndex.set(k, list);
-    }
-  }
   const eventTitleIndex = new Map<string, Id[]>();
   for (const e of pack.events) {
     for (const t of [e.title, e.id]) {
@@ -625,40 +598,28 @@ export function buildLoaded(pack: CanonPack, warnings: LintIssue[]): LoadedPack 
     e.canonical_effects.forEach((ef) => { if (ef.op === 'set') normFact(ef.fact); else if (ef.op !== 'unset') normFact(ef); });
   });
   return {
+    ...indexWorld(pack),
     pack,
     hash: hashObject(normalized),
-    language: pack.language,
-    start: toTick(pack.coverage.start),
     markers: new Map(timeIndex.map((t) => [t.id, t.hi])),
-    predicates,
-    entities,
     events,
     timeIndex,
     unknownTimeEvents,
     hardEvents: pack.events.filter((e) => e.classification === 'HARD').map((e) => e.id),
     edgesFrom,
     edgesTo,
-    aliasIndex,
     eventTitleIndex,
     coverage: { start: toTick(pack.coverage.start), end: toTick(pack.coverage.end) },
-    frames: indexFrames(pack),
-    ...indexRelations(pack),
-    combat: indexCombat(pack),
+    relationsAt: relationsAt(pack),
     warnings,
   };
 }
 
-function indexRelations(pack: CanonPack): Pick<LoadedPack, 'relations' | 'relationsOf' | 'relationsAt'> {
-  const relations = new Map<string, PackRelation>();
-  const relationsOf = new Map<Id, string[]>();
-  const relationsAt = new Map<Id, string[]>();
-  for (const r of pack.relations || []) {
-    const k = pairKey(r.people[0], r.people[1]);
-    relations.set(k, r);
-    for (const id of r.people) relationsOf.set(id, [...(relationsOf.get(id) || []), k]);
-    for (const s of r.stages) if (s.from_event) relationsAt.set(s.from_event, [...(relationsAt.get(s.from_event) || []), k]);
-  }
-  return { relations, relationsOf, relationsAt };
+/** The pairs with a stage of their relation starting at each event. */
+function relationsAt(pack: CanonPack): LoadedPack['relationsAt'] {
+  const out = new Map<Id, string[]>();
+  for (const r of pack.relations || []) for (const st of r.stages) if (st.from_event) out.set(st.from_event, [...(out.get(st.from_event) || []), pairKey(r.people[0], r.people[1])]);
+  return out;
 }
 
 /** Reload a pinned snapshot (already validated at bind time). Throws if it no longer validates. */
@@ -671,39 +632,4 @@ export function loadPinnedPack(pack: CanonPack): LoadedPack {
   const r = validatePack(pack);
   if (!r.ok || !r.loaded) throw new Error('Pinned pack snapshot failed validation: ' + r.errors.map((e) => `${e.path} ${e.message}`).join('; '));
   return r.loaded;
-}
-
-/**
- * Whether a model-reported value for a typed predicate can be compared deterministically with the
- * stored fact. Booleans, numbers and entity references can; strings only when the predicate has a
- * closed vocabulary that contains the claimed value. Free-text values ("正常运转" vs "active") are
- * paraphrases, not contradictions, and are left to the semantic reviewer.
- */
-/** A claimed value in the predicate's own type: models sometimes write a boolean or number as text
- *  (live finding: "true" compared with true was reported as a contradiction). */
-export function coerceClaimValue(pack: LoadedPack, predicate: Id, value: FactValue): FactValue {
-  const p = pack.predicates.get(predicate);
-  if (!p || typeof value !== 'string') return value;
-  const t = value.trim().toLowerCase();
-  if (p.value_type === 'boolean' && (t === 'true' || t === 'false')) return t === 'true';
-  if (p.value_type === 'number' && t !== '' && Number.isFinite(Number(t))) return Number(t);
-  return value;
-}
-
-/** A claimed value agrees with the actual one: equal, the same free-text value with a detail added
- *  (claim "受损", actual "受损（公园被火雨砸出坑）"), or for a set, everyone the claim names is in it (narration that
- *  names some members does not say there are no others). */
-export function claimMatches(actual: FactValue, claimed: FactValue): boolean {
-  if (valuesEqual(actual, claimed)) return true;
-  if (Array.isArray(actual) && Array.isArray(claimed)) return claimed.every((x) => actual.some((y) => valuesEqual(y as FactValue, x as FactValue)));
-  if (typeof actual !== 'string' || typeof claimed !== 'string') return false;
-  const base = (s: string) => s.replace(/[（(][^）)]*[）)]/g, '').split(/[，,；;：:]/)[0].trim();
-  return base(actual) !== '' && base(actual) === base(claimed);
-}
-
-export function claimComparable(pack: LoadedPack, predicate: Id, value: unknown): boolean {
-  const p = pack.predicates.get(predicate);
-  if (!p) return false;
-  if (p.value_type !== 'string') return true;
-  return Array.isArray(p.allowed_values) && p.allowed_values.length > 0 && (p.allowed_values as unknown[]).includes(value);
 }

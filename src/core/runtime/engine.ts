@@ -5,7 +5,7 @@ import type { Persona } from './host';
 import type { AddressForm, FactDelta, FactValue, Id, LedgerRecord, MindProfile, NameBinding, NatureVersion, StoryTime, Until } from '../domain/types';
 import { NAMED_KINDS, bindingFrom, describes } from '../domain/names';
 import { loadPinnedPack, validatePack, validatePackText, type LoadedPack, type LintIssue } from '../domain/pack';
-import { normalizeName, valuesEqual } from '../domain/pack';
+import { normalizeName, valuesEqual } from '../domain/values';
 import { renderSummary, type EventSummary } from '../domain/summary';
 import { cleanViews } from '../domain/address';
 import { buildBootstrap, causeOf, eventsOfNow, isDue, pendingHard, forcedCompletion, linkedCompletion, focusedLive } from '../domain/schedule';

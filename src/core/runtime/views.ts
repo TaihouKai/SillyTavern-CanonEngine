@@ -7,7 +7,7 @@ import { factAt } from '../domain/reducer';
 import { effectTarget, effectToDelta } from '../domain/delta';
 import { agoLabel, formatTick } from '../domain/time';
 import { memberships } from './integration';
-import { pairKey } from '../domain/pack';
+import { pairKey } from '../domain/values';
 import { SCENE_GAP } from '../domain/names';
 
 type Origin = { y: number; m: number; d: number } | null;

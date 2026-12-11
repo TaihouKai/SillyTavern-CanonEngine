@@ -4,7 +4,7 @@
 import type { ContactInfo, FactDelta, FactValue, Id, NameBinding, Occurrence, RuntimeEntity, ScopeKind, SourceRef, StoryTime, Until } from '../domain/types';
 import { NAMED_KINDS, bindingFrom, describes } from '../domain/names';
 import type { LoadedPack } from '../domain/pack';
-import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/pack';
+import { claimComparable, claimMatches, valuesEqual, coerceClaimValue } from '../domain/values';
 import { cleanForms, cleanViews } from '../domain/address';
 import { HOLDER, factAt } from '../domain/reducer';
 /** A holder recorded longer ago than this (story minutes) yields to what a reply takes for granted. */
@@ -22,7 +22,7 @@ import { withUntil } from './ends';
 import { opportunityBy, reached } from './integration';
 import { voiceAllows, type PlayerVoice } from './voice';
 import { MAIN_FRAME } from '../domain/frames';
-import { normalizeName } from '../domain/pack';
+import { normalizeName } from '../domain/values';
 import type { CoverageEntry, Opportunity, PlanRevision, PlayerAction, RecordDraft, StateClaim } from './types';
 
 export interface EvalOutput extends CombatEvalOut, HostilityEvalOut {

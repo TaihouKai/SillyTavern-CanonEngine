@@ -198,3 +198,33 @@ export function sceneRoot(occs: Map<string, { continues?: string }>, id: string)
     cur = next;
   }
 }
+
+/** Extract the first balanced JSON object from model text (handles code fences / prose around it). */
+export function extractJson(text: string): unknown {
+  const s = String(text ?? '').replace(/^﻿/, '');
+  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidates = fence ? [fence[1], s] : [s];
+  for (const c of candidates) {
+    const start = c.indexOf('{');
+    if (start < 0) continue;
+    let depth = 0, inStr = false, esc = false;
+    for (let i = start; i < c.length; i++) {
+      const ch = c[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          try { return JSON.parse(c.slice(start, i + 1)); } catch { break; }
+        }
+      }
+    }
+  }
+  throw new Error('no parseable JSON object in model output');
+}

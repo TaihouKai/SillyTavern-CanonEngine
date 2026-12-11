@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as V from '../../src/core/generated/validators.js';
 import { validatePack } from '../../src/core/domain/pack';
-import { extractJson } from '../../src/core/runtime/model';
+import { extractJson } from '../../src/core/domain/util';
 import { demoRaw, ROOT } from './helpers';
 
 describe('model response schemas', () => {
