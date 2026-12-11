@@ -1,7 +1,9 @@
-// 主动敌对 as this game has it: who holds a grudge against the player (from play and the panel) and the dangers of
+// 主动敌对 as this game has it: who holds a grudge against the player (from play and the panel: consequences of the
+// ledger, kind grudge) and the dangers of
 // the setting that came to the player, replayed in record order; and the dangers that belong where the player is.
 // Pure: pack + replayed state in, answers out.
-import type { CombatNode, GrudgeChange, Id, LedgerRecord } from '../domain/types';
+import type { CombatNode, ConsequenceChange, Id, LedgerRecord } from '../domain/types';
+import { grudgeId } from '../domain/consequences';
 import type { LoadedPack } from '../domain/pack';
 import { factAt, type WorldState } from '../domain/reducer';
 import { aspectReader, aspectWritten } from '../domain/aspects';
@@ -14,17 +16,22 @@ const WRITTEN = aspectWritten(['setting'] as const);
 export type Replayed<T> = T & { recordId: string; seq: number; tick: number };
 
 /** This game's hostility changes (WorldState.hostility). */
-export interface HostilityState { grudges: Replayed<GrudgeChange>[]; dangers: Replayed<{ node: Id; place: Id | null }>[] }
+export interface HostilityState { dangers: Replayed<{ node: Id; place: Id | null }>[] }
 
-export const emptyHostilityState = (): HostilityState => ({ grudges: [], dangers: [] });
+export const emptyHostilityState = (): HostilityState => ({ dangers: [] });
 
 export function applyHostility(hs: HostilityState, rec: LedgerRecord, tick: number): void {
   const at = { recordId: rec.recordId, seq: rec.sequence, tick };
-  for (const g of rec.grudges || []) hs.grudges.push({ ...g, ...at });
   if (rec.danger) hs.dangers.push({ ...rec.danger, ...at });
 }
 
-export { grudgesNow, type Grudge } from '../domain/grudges';
+export { grudgesNow, type Grudge } from '../domain/consequences';
+
+/** A grudge against a player character as this module changes it: taken up, given a new time, or over. */
+export interface GrudgeChange { holder: Id; /** with several player characters, the one it is held against */ target?: Id; why: string; quote: string; comes: number; ended?: 'avenged' | 'reconciled' | 'ui'; source: 'play' | 'ui' }
+/** The change as the ledger has it: a hostile consequence by the holder to the target. */
+export const grudgeChange = (g: GrudgeChange): ConsequenceChange => ({ id: grudgeId(g.holder, g.target), kind: 'grudge', what: g.why, by: [g.holder], to: g.target === undefined ? [] : [g.target], comes: g.comes, hostile: true,
+  ...(g.ended ? { over: true, ended: g.ended } : {}), quote: g.quote, source: g.source });
 
 /** Minutes of the day ("HH:MM"). */
 const hm = (x: string) => { const [h, m] = x.split(':').map(Number); return h * 60 + m; };

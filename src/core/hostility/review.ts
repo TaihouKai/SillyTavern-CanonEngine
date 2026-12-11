@@ -1,14 +1,14 @@
 // 主动敌对 in the review of a reply: grudges the reply (or the player's message) shows someone taking up against the
 // player, grudges it settles, a grudge acted on (a fight with its holder began: decided by code), and whether what was
 // due came (a grudge or a danger the GM was told to bring): when it did not, the reply is sent back.
-import type { GrudgeChange, Id, StoryTime } from '../domain/types';
+import type { Id, StoryTime } from '../domain/types';
 import type { WorldIndex } from '../domain/world-query';
 import { quoteInText, uniq } from '../domain/util';
 import { factAt } from '../domain/reducer';
 import { fightNow } from '../combat';
 import type { RecordDraft } from '../runtime/types';
 import { hostilityRecord } from './record';
-import { grudgesNow } from './state';
+import { grudgeChange, grudgesNow, type GrudgeChange } from './state';
 import type { HostileDue } from './turn';
 
 /** The review's part (evaluate): grudges taken up and settled in this reply. */
@@ -131,7 +131,7 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
   const records: RecordDraft[] = [];
   if (changes.length || danger || fight) {
     const summary = [...changes.map((c) => `${name(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : many ? `grudge against ${name(c.target!)}` : 'grudge against the player'}`), ...(danger ? [`danger: ${a.index.pack.combat.nodes.get(danger.node)?.name || danger.node}`] : []), ...(fight ? ['a fight begins'] : [])].join('; ');
-    records.push(hostilityRecord(a.sceneEnd, [], summary, { grudges: uniqChanges(changes), ...(danger ? { danger } : {}), ...(fight && fight.participants.length >= 2 ? { fight } : {}) }));
+    records.push(hostilityRecord(a.sceneEnd, [], summary, { ...(changes.length ? { consequences: uniqChanges(changes).map(grudgeChange) } : {}), ...(danger ? { danger } : {}), ...(fight && fight.participants.length >= 2 ? { fight } : {}) }));
   }
   return { records, violations, warnings };
 }

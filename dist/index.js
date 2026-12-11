@@ -32083,35 +32083,63 @@ function walkCombat(L, state, starts, opts) {
   return { nodes, cut, chars };
 }
 
-// src/core/domain/grudges.ts
-function grudgesNow(state, tick = state.clock.lo, target) {
+// src/core/domain/consequences.ts
+var grudgeId = (holder, target, key2) => `${holder}|${target ?? ""}${key2 === void 0 ? "" : `|${key2}`}`;
+function comingAt(state, tick = state.clock.lo) {
   const last2 = /* @__PURE__ */ new Map();
-  for (const g of state.hostility.grudges) {
-    if (g.tick > tick) continue;
-    if (target !== void 0 && g.target !== void 0 && g.target !== target) continue;
-    const key2 = `${g.holder}|${g.target ?? ""}${g.key === void 0 ? "" : `|${g.key}`}`;
-    const prev = last2.get(key2);
-    last2.set(key2, { g, since: prev && !prev.g.ended ? prev.since : g.tick });
+  for (const c of state.consequences) {
+    if (c.tick > tick) continue;
+    const k = `${c.kind ?? ""}|${c.id}`;
+    const prev = last2.get(k);
+    last2.set(k, { c, since: prev && !prev.c.over ? prev.since : c.tick });
   }
+  const dead = (id) => {
+    const a = factAt(state, id, "alive", { tick });
+    return a.known && a.value === false;
+  };
   const out = [];
-  for (const { g, since } of last2.values()) {
-    if (g.ended) continue;
-    const alive = factAt(state, g.holder, "alive", { tick });
-    if (alive.known && alive.value === false) continue;
-    out.push({ holder: g.holder, target: g.target ?? null, why: g.why, quote: g.quote, comes: g.comes, since, source: g.source, recordId: g.recordId, ...g.key !== void 0 ? { key: g.key } : {}, ...g.because ? { because: g.because } : {} });
+  for (const { c, since } of last2.values()) {
+    if (c.over || c.lapses !== void 0 && tick >= c.lapses || c.by.length && c.by.every(dead)) continue;
+    const { seq: _s, tick: _t, ...change } = c;
+    out.push({ ...change, since });
   }
-  return out.sort((a, b) => a.comes - b.comes);
+  return out;
+}
+function grudgesNow(state, tick = state.clock.lo, target) {
+  return comingAt(state, tick).filter((c) => c.kind === "grudge" && (target === void 0 || !c.to.length || c.to[0] === target)).map((c) => ({
+    holder: c.by[0],
+    target: c.to[0] ?? null,
+    why: c.what,
+    quote: c.quote || "",
+    comes: c.comes,
+    since: c.since,
+    source: c.source || "play",
+    recordId: c.recordId,
+    ...c.key !== void 0 ? { key: c.key } : {},
+    ...c.because ? { because: c.because } : {}
+  })).sort((a, b) => a.comes - b.comes);
 }
 
 // src/core/hostility/state.ts
 var READ2 = aspectReader(["setting"]);
 var WRITTEN = aspectWritten(["setting"]);
-var emptyHostilityState = () => ({ grudges: [], dangers: [] });
+var emptyHostilityState = () => ({ dangers: [] });
 function applyHostility(hs, rec, tick) {
   const at = { recordId: rec.recordId, seq: rec.sequence, tick };
-  for (const g of rec.grudges || []) hs.grudges.push({ ...g, ...at });
   if (rec.danger) hs.dangers.push({ ...rec.danger, ...at });
 }
+var grudgeChange = (g) => ({
+  id: grudgeId(g.holder, g.target),
+  kind: "grudge",
+  what: g.why,
+  by: [g.holder],
+  to: g.target === void 0 ? [] : [g.target],
+  comes: g.comes,
+  hostile: true,
+  ...g.ended ? { over: true, ended: g.ended } : {},
+  quote: g.quote,
+  source: g.source
+});
 var hm = (x) => {
   const [h, m] = x.split(":").map(Number);
   return h * 60 + m;
@@ -32155,6 +32183,7 @@ function emptyState(pack2) {
     ties: [],
     relations: [],
     combat: emptyCombatState(),
+    consequences: [],
     hostility: emptyHostilityState(),
     runtimeEntities: /* @__PURE__ */ new Map(),
     names: [],
@@ -32202,6 +32231,7 @@ function applyRecord(state, rec) {
   if (rec.tie) state.ties.push({ ...rec.tie, recordId: rec.recordId, seq: rec.sequence, tick });
   for (const r of rec.relations || []) state.relations.push({ ...r, recordId: rec.recordId, seq: rec.sequence, tick });
   applyCombat(state.combat, rec, tick);
+  for (const c of rec.consequences || []) state.consequences.push({ ...c, recordId: rec.recordId, seq: rec.sequence, tick });
   applyHostility(state.hostility, rec, tick);
   for (const re of rec.runtimeEntities || []) if (!state.runtimeEntities.has(re.id) || rec.kind === "persona_seed") state.runtimeEntities.set(re.id, { ...re, recordId: rec.recordId });
   for (const r of rec.renames || []) {
@@ -40493,634 +40523,6 @@ function leapNotes(index, plan2, list, records, origin) {
   return [...decided, ...shown.slice(0, 40), ...rest > 0 ? [`${rest} other canon events of the leap occurred offscreen along their original routes`] : []];
 }
 
-// src/core/runtime/replay.ts
-var baseKey = (e) => `${e.messageId}:${e.variantId}:${e.contentHash}`;
-function interpretationsFor(store, key2) {
-  const v = store[key2];
-  if (!v) return [];
-  return Array.isArray(v) ? v : [v];
-}
-function stateHash(s) {
-  const facts = [];
-  for (const [k, list] of s.facts) {
-    const last2 = list[list.length - 1];
-    facts.push([k, last2 ? last2.op === "set" ? last2.value : null : null]);
-  }
-  facts.sort((a, b) => a[0] < b[0] ? -1 : 1);
-  return hashObject({
-    facts,
-    d: [...s.dispositions].map(([k, v]) => [k, v.disposition]).sort(),
-    o: [...s.occurrences.keys()].length,
-    c: s.clock,
-    x: [...s.declines.keys()].sort(),
-    // narrative integration: decisions and contacts change what later replies may do
-    ...s.engagements.length ? { e: s.engagements.map((g) => `${g.scopeKind}:${g.scopeRef}:${g.stance}`) } : {},
-    ...s.contacts.length ? { k: s.contacts.length } : {},
-    // time frames: the frame the scene is in changes what the next replies are told
-    ...s.sceneFrame ? { f: s.sceneFrame.frameId } : {}
-  });
-}
-function entryIdentity(e) {
-  return `${e.role}|${e.messageId}|${e.variantId}|${e.contentHash}`;
-}
-function fingerprintPrefix(entries) {
-  const out = [];
-  let h = "root";
-  for (const e of entries) {
-    h = sha256(h + "\n" + entryIdentity(e));
-    out.push(h);
-  }
-  return out;
-}
-function interpretationEntities(i) {
-  const s = /* @__PURE__ */ new Set([...i.sceneEntities, ...i.named || []]);
-  for (const c of i.stateClaims) s.add(c.entity_id);
-  for (const r of i.records) {
-    for (const d of r.factsSetOrUnset) s.add(d.entity_id);
-    for (const o of r.occurrences || []) [...o.actors, ...o.affected, ...o.locations].forEach((x) => s.add(x));
-  }
-  return s;
-}
-function scopeOf(state, i) {
-  const out = {};
-  for (const e of [...interpretationEntities(i)].sort()) out[e] = state.told.get(e) || "";
-  return out;
-}
-function scopeHolds(state, i) {
-  if (i.role !== "gm" || !i.basisScope) return true;
-  for (const e in i.basisScope) if ((state.told.get(e) || "") !== i.basisScope[e]) return false;
-  return true;
-}
-function sameBasis(a, b) {
-  return a.basisStateHash === b.basisStateHash && stableStringify(a.basisScope || null) === stableStringify(b.basisScope || null);
-}
-function validateDependencies(interp, entries, uptoIndex) {
-  const reasons = [];
-  const byId = new Map(entries.slice(0, uptoIndex).map((e) => [e.messageId, e]));
-  for (const d of interp.dependsOn) {
-    const e = byId.get(d.messageId);
-    if (!e) reasons.push(`depends on message ${d.messageId}, which is no longer in the selected transcript`);
-    else if (e.contentHash !== d.contentHash) reasons.push(`depends on message ${d.messageId}, whose content changed`);
-  }
-  for (const a of interp.playerActions) {
-    if (!a.authorizedBy) continue;
-    const e = byId.get(a.authorizedBy.messageId);
-    if (!e || !quoteInText(a.authorizedBy.quote, e.text)) reasons.push(`player action "${a.quote}" is no longer authorized by the user's text`);
-  }
-  return reasons;
-}
-function validateAgainstPrefix(interp, state, pack2, entries, uptoIndex) {
-  const reasons = [];
-  const prior = entries.slice(0, uptoIndex);
-  const byId = new Map(prior.map((e) => [e.messageId, e]));
-  for (const d of interp.dependsOn) {
-    const e = byId.get(d.messageId);
-    if (!e) reasons.push(`depends on message ${d.messageId}, which is no longer in the selected transcript`);
-    else if (e.contentHash !== d.contentHash) reasons.push(`depends on message ${d.messageId}, whose content changed`);
-  }
-  for (const a of interp.playerActions) {
-    if (!a.authorizedBy) continue;
-    const e = byId.get(a.authorizedBy.messageId);
-    if (!e || !quoteInText(a.authorizedBy.quote, e.text)) reasons.push(`player action "${a.quote}" is no longer authorized by the user's text`);
-  }
-  const now = state.clock.lo;
-  for (const c of interp.stateClaims) {
-    const f = factAt(state, c.entity_id, c.predicate, { tick: Number.MAX_SAFE_INTEGER });
-    const cv = coerceClaimValue(pack2, c.predicate, c.value);
-    if (f.known && !claimMatches(f.value, cv) && claimComparable(pack2, c.predicate, cv)) reasons.push(`presupposes ${c.entity_id}.${c.predicate}=${JSON.stringify(c.value)} but actual state is ${JSON.stringify(f.value)} ("${c.quote}")`);
-  }
-  for (const r of interp.records) {
-    if (r.packEventId && r.disposition && state.dispositions.has(r.packEventId)) reasons.push(`canonical event ${r.packEventId} already has a disposition in the new prefix`);
-  }
-  for (const b of interp.offscreenBasis) {
-    if (b.mode !== "deterministic") continue;
-    const ev = pack2.events.get(b.eventId);
-    if (!ev) {
-      reasons.push(`unknown event ${b.eventId}`);
-      continue;
-    }
-    const rec = interp.records.find((r) => r.packEventId === b.eventId);
-    const tick = rec ? rec.storyTime.lo : now;
-    const v = triLabel(evalCondition(ev.canonical_preconditions, state, pack2, { tick }));
-    if (v !== b.precondition) reasons.push(`offscreen adjudication of ${b.eventId} assumed preconditions ${b.precondition} but they are now ${v}`);
-  }
-  if (interp.sceneEnd && !interp.flashback && interp.sceneEnd.hi < now) reasons.push("scene ends before the current committed story time");
-  return reasons;
-}
-function draftToRecord(d, seq, branchId, commitId) {
-  return { ...d, sequence: seq, branchId, commitId };
-}
-function replay(input) {
-  const { pack: pack2, branchId, bootstrap, entries, store } = input;
-  const state = emptyState(pack2);
-  let seq = 0;
-  const ledger = [];
-  for (const b of bootstrap) {
-    const rec = draftToRecord(b, ++seq, branchId, "bootstrap");
-    applyRecord(state, rec);
-    ledger.push(rec);
-  }
-  const manual = input.manual || [];
-  const present = new Set(entries.filter((e) => e.role !== "system").map((e) => e.messageId));
-  const applyManual = (pred) => {
-    for (const m of manual) if (pred(m)) {
-      const rec = draftToRecord(m.record, ++seq, branchId, "manual");
-      applyRecord(state, rec);
-      ledger.push(rec);
-    }
-  };
-  applyManual((m) => m.afterMessageId === null);
-  const prefixHashes = fingerprintPrefix(entries);
-  const stateHashes = [];
-  const applied = [];
-  for (let i = 0; i < entries.length; i++) {
-    const e = entries[i];
-    const sh = stateHash(state);
-    stateHashes.push(sh);
-    if (e.role === "system") continue;
-    const key2 = baseKey(e);
-    const cands = interpretationsFor(store, key2);
-    if (!cands.length) {
-      return finish({ index: i, entry: e, status: "missing", reasons: ["no interpretation for this message variant"], candidates: [] });
-    }
-    let chosen = cands.find((c) => c.basisStateHash === sh && scopeHolds(state, c) && !validateDependencies(c, entries, i).length);
-    if (chosen && chosen.conflict) {
-      return finish({ index: i, entry: e, status: "conflict", reasons: [chosen.conflict.reason], candidates: cands });
-    }
-    if (!chosen) {
-      const reasons = [];
-      for (const c of cands) {
-        if (c.conflict) continue;
-        const r = validateAgainstPrefix(c, state, pack2, entries, i);
-        if (!scopeHolds(state, c)) r.push("references entities whose history changed earlier in the transcript");
-        if (!r.length) {
-          chosen = c;
-          break;
-        }
-        reasons.push(...r);
-      }
-      if (!chosen) return finish({ index: i, entry: e, status: "needs_reeval", reasons: [...new Set(reasons)], candidates: cands });
-    }
-    for (const d of chosen.records) {
-      const rec = draftToRecord(d, ++seq, branchId, chosen.commitId);
-      rec.sourceRefs = rec.sourceRefs.length ? rec.sourceRefs : [{ messageId: e.messageId, variantId: e.variantId, contentHash: e.contentHash, spans: [] }];
-      applyRecord(state, rec);
-      ledger.push(rec);
-    }
-    if (chosen.role === "gm" && !chosen.basisScope) chosen.basisScope = scopeOf(state, chosen);
-    for (const x of interpretationEntities(chosen)) state.told.set(x, quickHash((state.told.get(x) || "") + "\n" + e.contentHash));
-    applied.push({ index: i, key: key2, interp: chosen });
-    applyManual((m) => m.afterMessageId === e.messageId);
-  }
-  applyManual((m) => m.afterMessageId !== null && !present.has(m.afterMessageId));
-  return finish(null);
-  function finish(issue) {
-    return {
-      state,
-      ledger,
-      prefixHashes,
-      stateHashes,
-      applied,
-      issue,
-      fingerprint: prefixHashes[prefixHashes.length - 1] || "root"
-    };
-  }
-}
-function earliestChange(oldM, newM) {
-  const n = Math.min(oldM.length, newM.length);
-  for (let i = 0; i < n; i++) {
-    const a = oldM[i], b = newM[i];
-    if (a.messageId !== b.messageId || a.variantId !== b.variantId || a.contentHash !== b.contentHash) return i;
-  }
-  if (oldM.length !== newM.length) return n;
-  return -1;
-}
-
-// src/core/runtime/context.ts
-var exactOf = (pack2, id) => pack2.timeIndex.find((t2) => t2.id === id)?.exact ?? true;
-var afterNote = (pack2, state, id) => {
-  if (exactOf(pack2, id)) return "";
-  const prev = (pack2.edgesTo.get(id) || []).filter((e) => (e.relation === "enables" || e.relation === "precedes") && !state.dispositions.has(e.from)).map((e) => pack2.events.get(e.from)?.title).filter(Boolean);
-  return prev.length ? ` (after ${prev.map((t2) => `"${t2}"`).join(", ")})` : "";
-};
-function add(m, k, t2) {
-  if (!m.has(k)) m.set(k, /* @__PURE__ */ new Set());
-  m.get(k).add(t2);
-}
-var CAUSE_DEPTH = 2;
-function retrieve(index, spec) {
-  const occurrences = /* @__PURE__ */ new Map();
-  const entities = /* @__PURE__ */ new Map();
-  const canonEvents = /* @__PURE__ */ new Set();
-  const entries = [];
-  const ambiguous = [];
-  const cp = { tick: spec.checkpointTick };
-  const pullEntity = (id, trigger, quote) => {
-    add(entities, id, trigger);
-    for (const o of index.supportingOccurrences(id, cp)) {
-      add(occurrences, o, trigger === "scene" ? "scene" : "causal");
-      for (const c of index.causalClosure([o], { maxDepth: CAUSE_DEPTH })) add(occurrences, c, "causal");
-    }
-    const st = index.entityState(id, cp);
-    for (const p of st.parents) {
-      add(entities, p.parentId, "scene");
-      for (const o of index.supportingOccurrences(p.parentId, cp)) add(occurrences, o, "causal");
-    }
-    if (quote) {
-      const own = new Set(index.occurrencesForEntity(id));
-      for (const h of index.semanticSearch(quote, 6, 1)) if (own.has(h.occurrenceId)) add(occurrences, h.occurrenceId, "mentioned");
-    }
-  };
-  for (const r of spec.refs) {
-    const entry = {
-      refId: r.id,
-      quote: r.quote,
-      kind: r.kind,
-      assertion: r.assertion,
-      resolved: { entityIds: [], occurrenceIds: [], packEventIds: [] },
-      disposition: "unresolved",
-      triggers: ["mentioned"],
-      lookups: { occurrenceIds: [], entityIds: [], canonEventIds: [], unknowns: [] },
-      checked: false
-    };
-    const candIds = (r.candidates || []).filter((c) => index.entityExists(c) || index.state.occurrences.has(c) || index.pack.events.has(c));
-    const entityIds = new Set(candIds.filter((c) => index.entityExists(c)));
-    const occIds = new Set(candIds.filter((c) => index.state.occurrences.has(c)));
-    const packIds = new Set(candIds.filter((c) => index.pack.events.has(c)));
-    const ent = index.whoIs(r.phrase, { text: `${r.quote} ${spec.freeText.join(" ")}` });
-    if (r.kind !== "event") ent.forEach((x) => entityIds.add(x));
-    if (r.kind === "event" || r.temporal === "past" || r.temporal === "flashback" || r.kind === "other") {
-      const ev = index.resolveEventPhrase(r.phrase + " " + r.quote);
-      ev.occurrenceIds.forEach((x) => occIds.add(x));
-      ev.packEventIds.forEach((x) => packIds.add(x));
-    }
-    if (!entityIds.size && !occIds.size && r.kind !== "event") {
-      const ev = index.resolveEventPhrase(r.phrase + " " + r.quote);
-      for (const o of ev.occurrenceIds) {
-        occIds.add(o);
-        const oc = index.state.occurrences.get(o);
-        for (const a of [...oc.affected, ...oc.actors]) if (index.entityKind(a) === (r.kind === "person" ? "person" : index.entityKind(a))) entityIds.add(a);
-      }
-    }
-    if (ent.length > 1 && entityIds.size > 1 && !candIds.length) ambiguous.push(`${r.phrase}: ${[...entityIds].join(" | ")}`);
-    entry.resolved = { entityIds: [...entityIds], occurrenceIds: [...occIds], packEventIds: [...packIds] };
-    entry.disposition = entityIds.size + occIds.size + packIds.size === 0 ? r.kind === "event" ? "unresolved" : "new" : entityIds.size > 1 && !candIds.length ? "ambiguous" : "resolved";
-    for (const id of entityIds) pullEntity(id, "mentioned", r.quote);
-    for (const o of occIds) {
-      add(occurrences, o, "mentioned");
-      for (const c of index.causalClosure([o], { maxDepth: CAUSE_DEPTH + 1 })) if (c !== o) add(occurrences, c, "causal");
-    }
-    for (const p of packIds) canonEvents.add(p);
-    entry.lookups.entityIds = [...entityIds];
-    entry.lookups.occurrenceIds = [...occIds];
-    entry.lookups.canonEventIds = [...packIds];
-    for (const id of entityIds) for (const u of index.entityState(id, cp).unknown) entry.lookups.unknowns.push(`${id}.${u}`);
-    entries.push(entry);
-  }
-  for (const id of spec.sceneEntityIds) if (index.entityExists(id)) pullEntity(id, "scene");
-  for (const id of spec.causalSeedEntityIds) if (index.entityExists(id)) pullEntity(id, "causal");
-  for (const t2 of spec.freeText) {
-    if (!t2) continue;
-    for (const h of index.semanticSearch(t2, 4, 2.5)) {
-      add(occurrences, h.occurrenceId, "causal");
-      for (const c of index.causalClosure([h.occurrenceId], { maxDepth: CAUSE_DEPTH })) add(occurrences, c, "causal");
-    }
-    for (const m of index.scanEntities(t2)) pullEntity(m.id, "mentioned", t2.slice(0, 400));
-  }
-  for (const c of spec.claims) {
-    for (const ph of c.entityPhrases) for (const id of index.whoIs(ph, { text: `${c.quote} ${spec.freeText.join(" ")}` })) pullEntity(id, "scene", c.quote);
-    if (c.expected && index.entityExists(c.expected.entity_id)) pullEntity(c.expected.entity_id, "scene", c.quote);
-  }
-  return { entries, occurrences, entities, canonEvents, claims: spec.claims, ambiguous };
-}
-var clip = (s) => s.length > 160 ? s.slice(0, 157) + "\u2026" : s;
-var START_SOON_MINUTES = 120;
-var minutesAway = (m) => m >= 1440 ? `${Math.floor(m / 1440)} d ${Math.floor(m % 1440 / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
-function histLine(h, triggers, compact) {
-  const acc = compact && h.account.length > 220 ? h.account.slice(0, 217) + "\u2026" : h.account;
-  const parts = [`- [${h.occurrenceId}] ${h.time} \u2014 ${h.title}: ${acc}`];
-  if (h.actors.length) parts.push(`  actors: ${h.actors.join(", ")}`);
-  if (h.outcome.length) parts.push(`  actual outcome: ${h.outcome.join("; ")}`);
-  if (h.causes.length) parts.push(`  caused by: ${h.causes.map((c) => `${c.title} [${c.occurrenceId}]`).join("; ")}`);
-  if (h.laterChanges.length) parts.push(`  later changes: ${(compact ? h.laterChanges.map(clip) : h.laterChanges).join("; ")}`);
-  parts.push(`  origin: ${h.origin}; visibility: ${h.visibility}`);
-  if (!compact && h.evidence.length) parts.push(`  evidence: ${h.evidence.slice(0, 2).map((e) => `"${e.quote.slice(0, 120)}"`).join(" ")}`);
-  return parts.join("\n");
-}
-function sceneHistLine(hs, triggers, compact) {
-  const ids = new Set(hs.map((h) => h.occurrenceId));
-  const all = (f) => [...new Set(hs.flatMap(f))];
-  const parts = [`- [${hs.map((h) => h.occurrenceId).join(", ")}] one scene, ${hs[0].time} \u2192 ${hs[hs.length - 1].time} \u2014 ${hs[0].title}:`];
-  for (const h of hs) parts.push(`  \xB7 ${h.time} ${h.title}: ${compact && h.account.length > 220 ? h.account.slice(0, 217) + "\u2026" : h.account}`);
-  const actors = all((h) => h.actors), outcome = all((h) => h.outcome), later = all((h) => h.laterChanges);
-  const causes = all((h) => h.causes.filter((c) => !ids.has(c.occurrenceId)).map((c) => `${c.title} [${c.occurrenceId}]`));
-  if (actors.length) parts.push(`  actors: ${actors.join(", ")}`);
-  if (outcome.length) parts.push(`  actual outcome: ${outcome.join("; ")}`);
-  if (causes.length) parts.push(`  caused by: ${causes.join("; ")}`);
-  if (later.length) parts.push(`  later changes: ${(compact ? later.map(clip) : later).join("; ")}`);
-  parts.push(`  origin: ${all((h) => [h.origin]).join("/")}; visibility: ${all((h) => [h.visibility]).join("/")}`);
-  return parts.join("\n");
-}
-function stateLine(s, compact, listed) {
-  const f = s.facts.length ? s.facts.map((x) => `${x.predicate}=${x.display} (since ${x.since}${!compact && x.support && !listed.has(x.supportRecordId || "") ? `; ${x.support}` : ""})`).join("; ") : "no established facts";
-  const lines = [`- ${s.name} [${s.entityId}] (${s.kind}): ${f}.`];
-  if (s.uncertain.length) lines.push(`  uncertain timing: ${s.uncertain.join("; ")}`);
-  for (const p of s.parents) lines.push(`  inside ${p.parentName} [${p.parentId}] via ${p.predicate}: ${p.parentFacts.join("; ") || "no facts"}`);
-  return lines.join("\n");
-}
-function underWayEvents2(index, tick) {
-  const ids = new Set([...index.state.occurrences.values()].map((o) => o.inProgressOf).filter(Boolean));
-  const out = [];
-  for (const id of ids) {
-    const ev = index.pack.events.get(id);
-    const t2 = index.pack.timeIndex.find((x) => x.id === id);
-    const beats = index.inProgressBeats(id);
-    if (!ev || !t2 || !beats.length || tick > t2.hi + 1440) continue;
-    out.push({ id, title: ev.title, summary: ev.summary, lo: t2.lo, hi: t2.hi, beats: beats.map((o) => clip(o.account)), cls: ev.classification });
-  }
-  return out.slice(0, 4);
-}
-function arrivedInPlay(index, eventId, entityId) {
-  const beats = index.inProgressBeats(eventId).filter((o) => o.actors.includes(entityId) || o.affected.includes(entityId));
-  return beats.length ? Math.min(...beats.map((o) => o.time.lo)) : null;
-}
-function castLine(ev, index, tick, origin) {
-  if (!ev?.cast?.length) return "";
-  const parts = [...ev.cast].sort((a, b) => toTick(a.at) - toTick(b.at)).map((c) => {
-    const at = toTick(c.at);
-    const inPlay = arrivedInPlay(index, ev.id, c.entity_id);
-    if (inPlay !== null && inPlay <= tick && inPlay < at) return `${index.entityName(c.entity_id)} already here since ${formatTick(inPlay, origin)} (actual play; the pack's time no longer applies) (${c.role})`;
-    return `${index.entityName(c.entity_id)} ${at <= tick ? "there since" : "arrives"} ${formatTick(at, origin)} (${c.role})`;
-  });
-  return `
-  cast: ${parts.join("; ")}`;
-}
-function whyLine(ev, index) {
-  if (!ev) return "";
-  const pack2 = index.pack;
-  const preconds = (c) => !c ? [] : "all" in c ? c.all.flatMap(preconds) : "any" in c ? c.any.flatMap(preconds) : "occurred" in c ? [c.occurred] : [];
-  const links = pack2.pack.edges.filter((e) => e.to === ev.id && (e.relation === "enables" || e.relation === "motivates"));
-  const ids = [.../* @__PURE__ */ new Set([...links.map((e) => e.from), ...preconds(ev.canonical_preconditions)])].filter((id) => pack2.events.has(id)).slice(0, 3);
-  if (!ids.length) return "";
-  const parts = ids.map((id) => {
-    const up = pack2.events.get(id);
-    const note = links.find((e) => e.from === id)?.note;
-    return `${up.title}${note ? ` \u2014 ${note}` : ""} (its cause: ${causeOf(up)})`;
-  });
-  return `
-  why (original story): ${parts.join("; ")}`;
-}
-var CLASS_RULE = "HOW FAR THE ORIGINAL ROUTE OF A CANON EVENT BINDS, by its class: FREE \u2014 reference only; play decides its course. SOFT \u2014 the original route is the default course: its characters keep the goals they have in it (what they came to do) and pursue them the way it describes. Change how they pursue them, or what results, only where a concrete cause in actual play requires it \u2014 something the player character did or said in the story, or a recorded fact or event (someone dead, held captive, already gone) \u2014 and then they adapt in character toward the same goal; they do not drop it. Your own guess at what a character might think, fear or prefer is not such a cause. HARD \u2014 the required outcome must happen (HARD OBLIGATIONS).";
-function routeText(ev, text, present, zh) {
-  if (!ev?.sections) return ` ${text}`;
-  return "\n" + summaryLines(ev.sections, zh, present).map((l) => `    ${l}`).join("\n");
-}
-function presentAt(index, eventId, tick) {
-  const ev = index.pack.events.get(eventId);
-  const beats = index.inProgressBeats(eventId);
-  return /* @__PURE__ */ new Set([...(ev?.cast || []).filter((c) => toTick(c.at) <= tick).map((c) => c.entity_id), ...beats.flatMap((o) => o.actors)]);
-}
-var routeLabel = (cls) => cls === "SOFT" ? "Original route (SOFT: the default course)" : "Original route (FREE: reference)";
-var CAST_RULE = "CAST of an event (fixed times, like the event's own): each listed person is at the event from that time. Whoever's time has come is there \u2014 show them when the player character is there or arrives, even if the scene so far is about someone else. Whoever's time is later turns up at that time, whatever the player has done meanwhile (fighting or talking with someone else does not keep them away); only actual history that makes it impossible (dead, held captive) does. If your reply ends before someone's time, they have not arrived yet; do not move the clock to reach or avoid an arrival. What they do once there follows from actual play; the role says why they are there.";
-var NATURE_MAX = 6;
-var NATURE_HEAD = 'HOW THEY ARE (\u5E38\u6001: the standing nature of people here \u2014 how their power, condition or body shows in everyday behaviour, as of now in this branch). Background, not story: let it show in what they do and notice when the scene gives it room \u2014 a habit, a reflex, a passive use \u2014 without making it a topic, and without the same display every reply. Nothing in it happened; it is how they are. What a person learns through their own power (reading minds, sensing) is how they know it, not "knowing what they could not know".';
-var READ3 = aspectReader(["nature", "mind"]);
-function natureSection(index, retrieval, perception) {
-  const rank = (t2) => t2.has("scene") ? 0 : t2.has("mentioned") ? 1 : 2;
-  const player = perception?.player;
-  const isP = (id) => id === player || !!player && index.playerIds.includes(id);
-  const others = player ? index.playerIds.filter((id) => id !== player) : [];
-  const ids = [...player ? [player, ...others] : [], ...[...retrieval.entities].filter(([id, t2]) => !isP(id) && rank(t2) < 2 && index.entityKind(id) === "person").sort((a, b) => rank(a[1]) - rank(b[1])).map(([id]) => id)];
-  const people = ids.map((id) => ({ id, now: READ3(index, id).nature })).filter((p) => p.now).slice(0, NATURE_MAX);
-  if (!people.length) return "";
-  const perceives = (p) => !!p.now.version.perceives?.kinds.length;
-  return NATURE_HEAD + "\n" + people.map(({ id, now }) => {
-    const v = now.version;
-    const parts = ["habits", "uses", "others", "limits"].filter((k) => v[k]?.trim()).map((k) => `${k}: ${v[k].trim()}`);
-    if (v.perceives?.kinds.length) parts.push(`perceives: ${v.perceives.kinds.map((k) => PERCEIVE_TEXT[k]).join(", ")}${v.perceives.how ? ` (${v.perceives.how})` : ""}`);
-    return `- ${index.entityName(id)} [${id}]${isP(id) ? ` (${id === player ? "the" : "a"} player character: ${PC_NATURE})` : ""}: ${parts.join(" | ")}`;
-  }).join("\n") + perceptionRule(people.filter((p) => !isP(p.id) && perceives(p)).map((p) => index.entityName(p.id)), perception) + (people.some((p) => isP(p.id) && perceives(p)) ? `
-${PC_PERCEIVES}` : "");
-}
-var PC_NATURE = "signs that show by themselves may be written like a reaction; a deliberate use only as the player-character rules allow";
-var PC_PERCEIVES = "THE PLAYER CHARACTER PERCEIVES: what their power reaches is not hidden from them \u2014 other people's secrets included, whatever KNOWLEDGE BOUNDARIES say about who knows \u2014 whenever the scene puts someone within its conditions: show it as what they perceive (what comes by itself as a sign, what the player has them look for when they use it), never as a decision or conclusion of theirs. A shield or a power against it in someone's \u5E38\u6001 holds as it says.";
-var RELATION_MAX = 12;
-var RELATION_HEAD = "RELATIONSHIPS (how the people here stand with each other now, in this game: each line is the whole relation as it stands, with everything the Persona and play changed in it). Play them toward each other by it \u2014 what they think of each other and how they are together shows in what they say and do, not explained. A relationship has several sides at once (rivals who trust each other still needle each other): play all of them, not only the first words of the line. It is how they are, not story to bring up. The player character's own side is what the Persona and play established: never decide the player character's feelings or words from it. Two people with no line here have no established relationship.";
-var ADDRESS_HEAD = "FORMS OF ADDRESS (how one person here addresses or refers to another where it is not simply by name; use them in what they say, and think, about that person: always \u2014 the only form they use for them, never another; usually \u2014 their common form; sometimes \u2014 only in the situation given. Toward anyone not listed here, people use the name as the story would; a form listed is that person's own, not the others' who know the same one. The player character's forms are the Persona's and the player's own words: with none listed, they too use the name.)";
-function relationSection(index, retrieval, origin, player, playerText = "", present) {
-  const isPerson = (id) => index.entityKind(id) === "person";
-  const scene = [.../* @__PURE__ */ new Set([...player ? [player] : [], ...present ? present.filter(isPerson) : [...retrieval.entities].filter(([id, t2]) => t2.has("scene") && isPerson(id)).map(([id]) => id)])];
-  const named = /* @__PURE__ */ new Set([...index.scanEntities(playerText).map((m) => m.id), ...retrieval.entries.filter((e) => e.resolved.entityIds.length === 1).map((e) => e.resolved.entityIds[0])]);
-  const mentioned = [...named].filter((id) => isPerson(id) && id !== player && !scene.includes(id));
-  const here = [...scene, ...mentioned];
-  const seen = /* @__PURE__ */ new Set();
-  const pairs = [];
-  here.forEach((a, i) => here.slice(i + 1).forEach((b) => {
-    const k = pairKey(a, b);
-    if (seen.has(k)) return;
-    seen.add(k);
-    const rel = index.relationNow(a, b);
-    const inScene = (x) => scene.includes(x);
-    if (rel) pairs.push({ tier: inScene(a) && inScene(b) ? a === player || b === player ? 1 : 0 : inScene(a) || inScene(b) ? 2 : 3, rel });
-  }));
-  if (!pairs.length) return "";
-  pairs.sort((x, y) => x.tier - y.tier);
-  const name2 = (id) => index.entityName(id);
-  const shown = pairs.slice(0, RELATION_MAX);
-  const address = shown.flatMap(({ rel }) => rel.ended ? [] : rel.views.filter((v) => v.address?.length).map((v) => `- ${name2(v.who)} \u2192 ${name2(rel.people.find((x) => x !== v.who))}: ${addressLine(v.address)}`));
-  return RELATION_HEAD + "\n" + shown.map(({ rel }) => {
-    const [a, b] = rel.people;
-    const from = rel.source === "pack" ? "" : rel.source === "persona" ? " (from the Persona)" : ` (changed in this game, ${formatTick(rel.since, origin)})`;
-    const views = rel.views.filter((v) => v.sees).map((v) => `${name2(v.who)} \u2192 ${name2(v.who === a ? b : a)}: ${v.sees}`);
-    return `- ${name2(a)} [${a}] \u2194 ${name2(b)} [${b}]: ${rel.ended ? "ENDED: " : ""}${rel.bond}${from}${views.length ? " | " + views.join(" | ") : ""}${rel.together ? ` | together: ${rel.together}` : ""}`;
-  }).join("\n") + (address.length ? `
-
-${ADDRESS_HEAD}
-${address.join("\n")}` : "");
-}
-function mindPeople(index, retrieval) {
-  const rank = (t2) => t2.has("scene") ? 0 : t2.has("mentioned") ? 1 : 2;
-  return [...retrieval.entities].filter(([id, t2]) => rank(t2) < 2 && index.entityKind(id) === "person").sort((a, b) => rank(a[1]) - rank(b[1])).map(([id]) => ({ id, mind: READ3(index, id).mind })).filter((p) => p.mind).slice(0, NATURE_MAX);
-}
-var DELIBERATION_TEXT = {
-  rarely: "rarely thinks before acting (acts on instinct and feeling; thinks a problem through only when pushed)",
-  situational: "thinks when the stakes or their interest call for it",
-  habitual: "always thinking (reads the situation, plans, keeps their own angle)"
-};
-var MIND_FIELDS = [["approach", "approach"], ["thinks_hard_about", "thinks hard about"], ["pushed", "pushed to think by"], ["notices", "notices"], ["blind", "misjudges"], ["speaks", "in speech"]];
-var MIND_HEAD = "HOW THEY THINK (\u601D\u8003\u65B9\u5F0F: how much effort each puts into thinking before acting, how well they reason when they do, how they go about a problem). Play each by it in what they say and do, not only in their tone: someone who rarely thinks before acting goes with instinct and does not reason like a scholar unless what pushes them is happening; someone always thinking keeps their own angle, reads what others let slip, and does not say every conclusion. Patterns, not story.";
-function mindSection(index, retrieval) {
-  const people = mindPeople(index, retrieval);
-  if (!people.length) return "";
-  return MIND_HEAD + "\n" + people.map(({ id, mind: mind2 }) => {
-    const parts = [`${DELIBERATION_TEXT[mind2.deliberation]}; reasoning when they do: ${mind2.sharpness}`, ...MIND_FIELDS.filter(([k]) => mind2[k]?.trim()).map(([k, label]) => `${label}: ${mind2[k].trim()}`)];
-    return `- ${index.entityName(id)} [${id}]: ${parts.join(" | ")}`;
-  }).join("\n");
-}
-var MIND_PLAN_MAX = 3;
-var SURFACE = { say: "says", show: "shows", keep: "keeps to themselves" };
-var MINDS_HEAD = 'CHARACTER PLANS (\u89D2\u8272\u76D8\u7B97: worked out for this reply as these people would think it; private \u2014 never print it or narrate it as such). Write their words and actions from it. "says" comes out in their words \u2014 the conclusion, not the reasoning, unless they mean to show it \u2014 for the purpose given; "shows" comes out as something visible (an action, a look, a pause, a question only someone who has worked it out would ask), not as narrated thought; "keeps to themselves" does not come out in this reply, neither in their words nor in narration of their thoughts. A plan is their intention: what the player character does can still change how it goes.';
-function mindsSection(index, ids, out) {
-  const lines = out.minds.filter((m) => ids.includes(m.id)).map((m) => {
-    const reads = ["say", "show", "keep"].map((k) => {
-      const r = m.reads.filter((x) => x.surface === k);
-      return r.length ? `${SURFACE[k]}: ${r.map((x) => `${x.what.trim()}${x.sure === "low" ? " (a guess)" : ""}${k === "say" && x.purpose?.trim() ? ` \u2014 to ${x.purpose.trim()}` : ""}`).join("; ")}` : "";
-    }).filter(Boolean);
-    return `- ${index.entityName(m.id)} [${m.id}]: wants: ${m.wants.trim()} | move: ${m.move.trim()}${reads.length ? " | " + reads.join(" | ") : ""}${m.next?.trim() ? ` | if others react: ${m.next.trim()}` : ""}`;
-  });
-  return lines.length ? MINDS_HEAD + "\n" + lines.join("\n") : "";
-}
-var PERCEIVE_TEXT = { thoughts: "what someone is thinking", memories: "someone's memories", emotions: "someone's feelings", hidden: "what is behind cover", whereabouts: "where someone is", lies: "whether someone lies", past: "what happened at a place or to an object" };
-function perceptionRule(who, p) {
-  if (!who.length || !p) return "";
-  const names = who.join(", ");
-  if (!p.open) return `
-POWERS THAT PERCEIVE (${names}): the player has chosen that other people's powers do not reach the player character's secrets (from the Persona or from play). ${names} may perceive anything else as their power allows, but never those secrets.`;
-  return `
-POWERS THAT PERCEIVE (${names}): what such a power reaches is not hidden from its holder \u2014 secrets included, the player character's (from the Persona or from play) as much as anyone's \u2014 whenever the scene puts it within the power's conditions. Secrecy says who knows now, not what can happen: someone who perceives a secret learns it, as by seeing or overhearing. Do not steer the player character's thoughts toward a secret or away from it to protect it; they think what the scene makes them think, and what is on their mind is what a mind reader reads. This is the world finding out, not the player character revealing it.${p.defenses ? ` The Persona shields the player character: ${p.defenses} \u2014 that holds against these powers as it says.` : ""}`;
-}
-function canonLine(c) {
-  return `- ${c.title} [${c.packEventId}] (${c.classification}): ${c.status.toUpperCase()} \u2014 ${c.note}`;
-}
-function sceneFrameOf(state) {
-  return state.sceneFrame?.frameId || MAIN_FRAME;
-}
-function eventFrameTag(pack2, eventId, tick) {
-  const f = pack2.frames.frames.get(pack2.frames.eventFrame.get(eventId) || "");
-  return f ? ` [in ${f.name}; local ${localTime(f, tick)}]` : "";
-}
-var MAIN_LABEL = "the main frame";
-function framesSection(pack2, state, tick, origin, eventIds) {
-  const fx = pack2.frames;
-  if (!fx.frames.size) return "";
-  const now = sceneFrameOf(state);
-  const ids = [.../* @__PURE__ */ new Set([now, ...eventIds.map((e) => fx.eventFrame.get(e)).filter(Boolean)])].filter((f) => f !== MAIN_FRAME && fx.frames.has(f)).slice(0, 5);
-  const lines = ids.map((id) => {
-    const f = fx.frames.get(id);
-    return `- ${f.name} [${id}]: local time now ${localTime(f, tick)} (${conversionText(f, tick, origin)}).${f.description ? " " + f.description : ""}`;
-  });
-  const here = now === MAIN_FRAME ? `in ${frameName(fx, MAIN_FRAME, MAIN_LABEL)} (the main clock's own time)` : `in ${fx.frames.get(now).name}: local time now ${localTime(fx.frames.get(now), tick)}`;
-  return `TIME FRAMES: every story time in this context is on the main clock (${frameName(fx, MAIN_FRAME, MAIN_LABEL)}), which only moves forward. Some places keep their own local time${lines.length ? ":\n" + lines.join("\n") : " (none in play right now)."}
-The scene is ${here}. In a frame, clocks, calendars and dates the characters see show its local time. Going to or leaving a frame (time travel, crossing to another world) takes the main-clock time the story shows; the main clock never jumps to the local date.`;
-}
-function buildPacket(inp, compact = false) {
-  const { pack: pack2, index, retrieval, checkpointTick } = inp;
-  const cpLabel = formatTick(checkpointTick, inp.origin);
-  const required = [];
-  const optional = [];
-  required.push(`[CANON ENGINE CONTEXT \u2014 persisted engine data for this request. Categories are distinct; do not print them.]`);
-  required.push(`CLOCK & SCENE: committed story time ${formatStoryTime(index.state.clock, inp.origin)}. ${inp.sceneLabel}`);
-  if (inp.leap && !inp.review) required.push(inp.leap);
-  if (checkpointTick > pack2.coverage.end) required.push(`PACK COVERAGE ENDED at ${formatTick(pack2.coverage.end, inp.origin)}: there is no further scheduled canon. Do not invent canonical events; continue only from actual history and the user's choices.`);
-  const occIds = [...retrieval.occurrences.keys()].filter((id) => index.state.occurrences.has(id));
-  occIds.sort((a, b) => index.state.occurrences.get(a).time.lo - index.state.occurrences.get(b).time.lo);
-  const groups = /* @__PURE__ */ new Map();
-  for (const id of occIds) {
-    const root = sceneRoot(index.state.occurrences, id);
-    groups.set(root, [...groups.get(root) || [], id]);
-  }
-  const hist = [...groups.values()].map((ids) => ids.length === 1 ? histLine(index.historyView(ids[0], inp.origin), retrieval.occurrences.get(ids[0]), compact) : sceneHistLine(ids.map((id) => index.historyView(id, inp.origin)), ids.map((id) => retrieval.occurrences.get(id)), compact));
-  required.push("ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n" + (hist.length ? hist.join("\n") : "- (no matching actual occurrences)"));
-  const ents = [...retrieval.entities.keys()].filter((id) => index.entityExists(id));
-  const views = ents.map((id) => index.entityState(id, { tick: checkpointTick }));
-  const listed = new Set(occIds.map((id) => index.state.occurrences.get(id).recordId));
-  const bare = views.filter((v) => !v.facts.length && !v.uncertain.length && !v.parents.length);
-  const states = views.filter((v) => !bare.includes(v)).map((v) => stateLine(v, compact, listed));
-  if (bare.length) states.push(`- no established facts: ${bare.map((v) => `${v.name} [${v.entityId}]`).join(", ")}`);
-  required.push(`ENTITY / SCENE STATE at checkpoint ${cpLabel} (applies to every depicted entity, including incidental route stops; no other supported change through ${cpLabel}; a property not listed for an entity is UNKNOWN \u2014 not established, do not assume normality):
-` + (states.length ? states.join("\n") : "- (no referenced entities)"));
-  const nature = natureSection(index, retrieval, inp.perception);
-  if (nature) required.push(nature);
-  const relations = relationSection(index, retrieval, inp.origin, inp.perception?.player, inp.playerScope.join(" "), inp.present);
-  if (relations) required.push(relations);
-  const mind2 = inp.review ? "" : mindSection(index, retrieval);
-  if (mind2) required.push(mind2);
-  if (inp.minds && !inp.review) required.push(inp.minds);
-  if (inp.combat) required.push(inp.combat);
-  if (inp.states) required.push(inp.states);
-  if (inp.presence) required.push(inp.presence);
-  if (inp.recognition) required.push(inp.recognition);
-  if (inp.companions && !inp.review) required.push(inp.companions);
-  if (inp.decisions) required.push(inp.decisions);
-  const canon = [...retrieval.canonEvents].map((id) => index.canonStatus(id, checkpointTick)).filter(Boolean);
-  if (canon.length) required.push("REFERENCED CANON EVENTS \u2014 status in THIS branch (pending/future/omitted are NOT accomplished):\n" + canon.map(canonLine).join("\n"));
-  const jump = inp.timeJumpTo && inp.timeJumpTo > checkpointTick ? inp.timeJumpTo - checkpointTick : 0;
-  const starting = upcomingRoute(pack2, index.state, checkpointTick, Math.max(START_SOON_MINUTES, jump), jump > START_SOON_MINUTES ? 10 : 6);
-  if (starting.length && !inp.review) {
-    const head = jump > START_SOON_MINUTES ? `CANON EVENTS ABOUT TO START \u2014 the player's message jumps story time to ${formatTick(inp.timeJumpTo, inp.origin)}; these start before then (NOT happened yet). Each begins at its time during the jump \u2014 the world does not wait: reflect the ones the player character would witness, be woken or interrupted by, or plausibly hear about; the others happen out of sight and you do not mention them. Keep the jump the player asked for: do not cut it short or stretch it to reach or avoid an event; how far their original routes bind depends on their class (rule below)` : `CANON EVENTS ABOUT TO START (within ${START_SOON_MINUTES / 60} hours of story time; NOT happened yet). If the story time of your reply reaches an event's start, it begins then \u2014 the world does not wait: show its start where the player character is present or would plausibly notice; otherwise it begins out of sight and you do not mention it. Do not speed up or slow down time to reach or avoid it; how far its original route binds depends on its class (rule below)`;
-    required.push(`${head}:
-` + starting.map((u) => `- ${u.event.title} [${u.event.id}] (${u.event.classification}) ${startsText({ ...u, exact: exactOf(pack2, u.event.id) }, inp.origin)}${afterNote(pack2, index.state, u.event.id)}${eventFrameTag(pack2, u.event.id, u.lo)}${exactOf(pack2, u.event.id) ? ` (in ${minutesAway(u.lo - checkpointTick)})` : ""}: ${causeOf(u.event)}${castLine(u.event, index, checkpointTick, inp.origin)}`).join("\n"));
-  }
-  const underWay = underWayEvents2(index, checkpointTick);
-  if (underWay.length) required.push("CANON EVENTS UNDER WAY in this branch (started in the story, result NOT settled yet; continue from where they stand; how far the original route binds depends on the class \u2014 rule below):\n" + underWay.map((u) => `- ${u.title} [${u.id}] (${u.cls}; window ${formatTick(u.lo, inp.origin)} \u2013 ${formatTick(u.hi, inp.origin)}${eventFrameTag(pack2, u.id, checkpointTick)}): so far \u2014 ${u.beats.join(" \u2192 ")}. ${routeLabel(u.cls)}:${routeText(index.pack.events.get(u.id), u.summary, presentAt(index, u.id, checkpointTick), /^zh/i.test(index.pack.pack.language))}${whyLine(index.pack.events.get(u.id), index)}${castLine(index.pack.events.get(u.id), index, checkpointTick, inp.origin)}`).join("\n"));
-  const devs = [...index.state.dispositions].filter(([, d]) => d.disposition !== "occurred").map(([id, d]) => `- ${pack2.events.get(id)?.title} [${id}] (${pack2.events.get(id)?.classification}): ${d.disposition} \u2014 ${d.reason || ""}`);
-  if (devs.length) required.push("DEVIATIONS (original outcomes superseded by actual play; do not restore them):\n" + devs.join("\n"));
-  const hard = pendingHard(pack2, index.state);
-  const horizonEnd = checkpointTick + inp.horizon;
-  const dueSoon = hard.filter((h) => h.lo <= horizonEnd);
-  const later = hard.filter((h) => h.lo > horizonEnd);
-  const hardLines = dueSoon.map((h) => `- [${h.event.id}] ${formatTick(h.lo, inp.origin)}${h.hi !== h.lo ? " \u2013 " + formatTick(h.hi, inp.origin) : ""}${exactOf(pack2, h.event.id) ? "" : " (some time in this span; its exact time is not known)"}${afterNote(pack2, index.state, h.event.id)}${eventFrameTag(pack2, h.event.id, h.lo)}: ${h.event.required_description} REQUIRED OUTCOMES: ${h.event.outcomes.map((o) => `${o.entity_id}.${o.predicate}=${JSON.stringify(o.value)}`).join(", ")}${h.hi <= checkpointTick ? " **DUE NOW**" : ""}${castLine(h.event, index, checkpointTick, inp.origin)}`);
-  if (!inp.review) required.push("FUTURE OBLIGATIONS (HARD; fixed content/outcome/time; route may change):\n" + (hardLines.length ? hardLines.join("\n") : "- none within the current horizon") + (later.length ? `
-- later HARD obligations exist (${later.length}); do not contradict them.` : ""));
-  if (inp.forced) required.push("MODE: FORCED CONVERGENCE authorized by the controller \u2014 extraordinary world intervention may be depicted as a new event. It cannot erase history or choose the player's actions.");
-  if (inp.plan) {
-    const ready = inp.plan.steps.filter((s) => s.status === "ready" || s.status === "proposed").slice(0, 6);
-    if (ready.length) required.push("PROPOSED ACTIONS (intentions, NOT accomplished; NPCs know only what they plausibly know; if the user's message skips past a window, that action happened off-screen during the skip):\n" + ready.map((s) => `- [${s.step_id}] ${formatTick(s.earliest)}\u2013${formatTick(s.latest)} ${s.actors.map((a) => index.entityName(a)).join(", ")}: ${s.action} (${s.means}; ${s.visibility})`).join("\n"));
-  }
-  if (inp.stagedNotes.length) required.push("STAGED THIS OPERATION (validated but uncommitted):\n" + inp.stagedNotes.map((s) => "- " + s).join("\n"));
-  const restricted = occIds.map((id) => index.state.occurrences.get(id)).filter((o) => o.visibility.mode !== "public");
-  if (restricted.length) required.push(`KNOWLEDGE BOUNDARIES (world truth vs who knows it): ${restricted.length} record(s) above are not public and are known only to the knowers listed with them (none listed: no established knowledge holder). Physical consequences remain visible; do not disclose the hidden cause to the player or other NPCs${inp.perception?.player && READ3(index, inp.perception.player).nature?.version.perceives?.kinds.length ? " \u2014 except as a power that perceives reaches it (HOW THEY ARE)" : ""}.`);
-  if (retrieval.ambiguous.length) required.push("AMBIGUOUS REFERENCES (do not guess; keep ambiguity in narration):\n" + retrieval.ambiguous.map((a) => "- " + a).join("\n"));
-  if (inp.requiredContacts && !inp.review) required.push(inp.requiredContacts);
-  if (inp.hostile && !inp.review) required.push(inp.hostile);
-  if (inp.privateScene && !inp.review) required.push(inp.privateScene);
-  if (inp.worldLore && !inp.review) required.push(inp.worldLore);
-  if (inp.reaction && !inp.review) required.push(inp.reaction);
-  if (!inp.review) required.push("PLAYER SCOPE (exact current player input; do not add actions/consent/dialogue beyond it):\n" + (inp.playerScope.length ? inp.playerScope.map((s) => "- " + s).join("\n") : "- (no new player input in this operation)"));
-  if (inp.focus?.length) optional.push('PLAYER WANTS TO EXPERIENCE (\u5173\u6CE8; for these events only this overrides "do not steer"): give the player character natural in-world chances to be present or involved when each one starts \u2014 an invitation, a rumor or news that reaches them, an errand or a chance meeting that brings them there, characters who would plausibly involve them. Lead up to it plausibly; do not force its course or result, do not act or decide for the player, and accept a decline:\n' + inp.focus.join("\n"));
-  if (inp.opportunities.length) optional.push("PARTICIPATION OPPORTUNITIES (offer in-world only if plausible; never force; a decline is respected):\n" + inp.opportunities.map((s) => "- " + s).join("\n"));
-  const canonRef = dueSoon.slice(0, 3).map((h) => `- ${h.event.title}: original route \u2014 ${h.event.summary}`);
-  if (canonRef.length) optional.push("CANON REFERENCE (original routes; reference only, NOT facts):\n" + canonRef.join("\n"));
-  const openEvents = pack2.timeIndex.filter((t2) => t2.lo <= checkpointTick && t2.hi > checkpointTick && !index.state.dispositions.has(t2.id) && pack2.events.get(t2.id)?.classification !== "HARD" && !underWay.some((u) => u.id === t2.id) && triLabel(evalCondition(pack2.events.get(t2.id).canonical_preconditions, index.state, pack2, { tick: checkpointTick })) !== "FALSE").slice(0, 4);
-  const open = openEvents.map((t2) => {
-    const e = pack2.events.get(t2.id);
-    return `- ${e.title} (${e.classification}; ${formatTick(t2.lo, inp.origin)} \u2013 ${formatTick(t2.hi, inp.origin)}${afterNote(pack2, index.state, e.id)}${eventFrameTag(pack2, e.id, checkpointTick)}): ${e.summary.length > 160 ? e.summary.slice(0, 157) + "\u2026" : e.summary}${whyLine(e, index)}${castLine(e, index, checkpointTick, inp.origin)}`;
-  });
-  const soon = upcomingRoute(pack2, index.state, checkpointTick, 24 * 60).filter((u) => !starting.some((x) => x.event.id === u.event.id)).map((u) => `- ${eventTimeText({ ...u, exact: exactOf(pack2, u.event.id) }, inp.origin)}${afterNote(pack2, index.state, u.event.id)}${eventFrameTag(pack2, u.event.id, u.lo)} ${u.event.title}: ${causeOf(u.event)}`);
-  if (soon.length) optional.push("WHERE OTHER CHARACTERS STAND (background only; from the original story of the next 24 hours; what these characters currently know, want and are doing \u2014 NOT what must happen). Use it only so that characters act on their own knowledge and motives: nobody notices, learns or pursues something earlier than this implies. Do not steer toward these events or foreshadow them (a WORLD REACTION given above is the one way the world may reach the player, and the COMPANIONS section says how the people with the player handle theirs); the player may change them, and actual play wins over this:\n" + soon.join("\n"));
-  const openCast = openEvents.some((t2) => pack2.events.get(t2.id).cast?.length);
-  if (open.length) (openCast && !inp.review ? required : optional).push("CANON EVENTS WITHIN THEIR WINDOW (not happened yet in this branch; if the story does not reach them they are settled offscreen when the window ends; NOT facts; how far the original route binds depends on the class \u2014 rule below):\n" + open.join("\n"));
-  if (!inp.review && (underWay.length || starting.some((u) => u.event.classification !== "HARD") || open.length)) required.push(CLASS_RULE);
-  const castShown = openCast || starting.some((u) => u.event.cast?.length) || underWay.some((u) => pack2.events.get(u.id)?.cast?.length) || dueSoon.some((h) => h.event.cast?.length);
-  if (castShown && !inp.review) {
-    const due = underWay.flatMap((u) => {
-      const cast = pack2.events.get(u.id)?.cast || [];
-      const isHere = (c) => toTick(c.at) <= checkpointTick || (arrivedInPlay(index, u.id, c.entity_id) ?? Infinity) <= checkpointTick;
-      const here = cast.filter(isHere).map((c) => index.entityName(c.entity_id));
-      const next = cast.filter((c) => !isHere(c)).sort((a, b) => toTick(a.at) - toTick(b.at)).map((c) => `${index.entityName(c.entity_id)} at ${formatTick(toTick(c.at), inp.origin)}`);
-      return here.length || next.length ? [`- ${u.title}: present now \u2014 ${here.join(", ") || "nobody listed"}${next.length ? `; still to come \u2014 ${next.join(", ")}` : ""}. Everyone present now takes part in this reply's scene (someone not shown yet enters it now).`] : [];
-    });
-    required.push(CAST_RULE + (due.length ? "\nAT THE EVENT UNDER WAY:\n" + due.join("\n") : ""));
-  }
-  const frames = framesSection(pack2, index.state, checkpointTick, inp.origin, [...starting.map((u) => u.event.id), ...underWay.map((u) => u.id), ...dueSoon.map((h) => h.event.id), ...openEvents.map((t2) => t2.id), ...canon.map((c) => c.packEventId)]);
-  if (frames) required.splice(2, 0, frames);
-  if (inp.review) optional.length = 0;
-  const reqText = required.join("\n\n");
-  let text = reqText;
-  let truncated = false;
-  for (const o of optional) {
-    if (text.length + o.length + 2 <= inp.budgetChars) text += "\n\n" + o;
-    else truncated = true;
-  }
-  if (reqText.length > inp.budgetChars) {
-    if (!compact) return buildPacket(inp, true);
-    const need = Math.ceil((reqText.length + 2e3) / 1e4) * 1e4;
-    throw new EngineError("capacity", `Required Canon Engine context (${reqText.length} chars: ${hist.length} history records, ${states.length} entity states) exceeds the configured budget (${inp.budgetChars}). Matched history and scene constraints are never silently dropped; raise budgetChars in Canon Engine advanced settings (\u9AD8\u7EA7\u8BBE\u7F6E) to at least ${need}.`);
-  }
-  const facts = [hist.join("\n"), states.join("\n")].filter(Boolean).join("\n");
-  return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
-}
-
 // src/core/combat/record.ts
 var combatRecord = (st, src, summary, extra) => ({
   recordId: newId("rec"),
@@ -41503,7 +40905,7 @@ function rulingRecord(r, st, names) {
 }
 
 // src/core/combat/who.ts
-var READ4 = aspectReader(["nature"]);
+var READ3 = aspectReader(["nature"]);
 var PER_PERSON = 8;
 var MAX_CANDIDATES = 16;
 var PER_THING = 5;
@@ -41533,7 +40935,7 @@ function ranked(texts, words, n, things = false) {
 function personText(index, id, lore) {
   const L = index.pack;
   const e = L.entities.get(id);
-  const n = READ4(index, id).nature?.version;
+  const n = READ3(index, id).nature?.version;
   const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x) => !!x).map((x) => `${x.name} ${x.gist}`);
   const lo = loreAbout(lore, [e.name, ...e.aliases || []]).slice(0, 2).map((x) => x.content.slice(0, 1500));
   const held = heldBy(L, index.state, id).map((o) => `${index.entityName(o)} ${L.entities.get(o)?.static_description || ""}`);
@@ -41619,7 +41021,7 @@ async function identifyInFight(a) {
         const r = a.index.state.runtimeEntities.get(id);
         if (!L.entities.has(id) && r) return { id, name: r.name, aliases: (r.aliases || []).slice(0, 6), description: (r.description || "").slice(0, 300), introduced: "earlier in this story" };
         const e = L.entities.get(id);
-        const n = READ4(a.index, id).nature?.version;
+        const n = READ3(a.index, id).nature?.version;
         const lore = loreAbout(a.lore, [e.name, ...e.aliases || []])[0];
         return {
           id,
@@ -42124,7 +41526,7 @@ function gateHostility(h, ev, a) {
   const records = [];
   if (changes.length || danger || fight) {
     const summary = [...changes.map((c) => `${name2(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : many ? `grudge against ${name2(c.target)}` : "grudge against the player"}`), ...danger ? [`danger: ${a.index.pack.combat.nodes.get(danger.node)?.name || danger.node}`] : [], ...fight ? ["a fight begins"] : []].join("; ");
-    records.push(hostilityRecord(a.sceneEnd, [], summary, { grudges: uniqChanges(changes), ...danger ? { danger } : {}, ...fight && fight.participants.length >= 2 ? { fight } : {} }));
+    records.push(hostilityRecord(a.sceneEnd, [], summary, { ...changes.length ? { consequences: uniqChanges(changes).map(grudgeChange) } : {}, ...danger ? { danger } : {}, ...fight && fight.participants.length >= 2 ? { fight } : {} }));
   }
   return { records, violations, warnings };
 }
@@ -42151,12 +41553,645 @@ function hostilityPanelRecord(idx, change, tick, player) {
   if ("end" in change) {
     const g = grudgesNow(idx.state, tick).find((x) => x.holder === change.end);
     if (!g) return null;
-    return hostilityRecord(st, [], `${idx.entityName(g.holder)}: grudge taken away (Canon Engine panel)`, { grudges: [{ holder: g.holder, why: g.why, quote: g.quote, comes: g.comes, ended: "ui", source: "ui" }] });
+    return hostilityRecord(st, [], `${idx.entityName(g.holder)}: grudge taken away (Canon Engine panel)`, { consequences: [grudgeChange({ holder: g.holder, ...g.target !== null ? { target: g.target } : {}, why: g.why, quote: g.quote, comes: g.comes, ended: "ui", source: "ui" })] });
   }
   const name2 = change.add.name.trim();
   const ids = idx.resolveEntity(name2).ids.filter((id) => id !== player && idx.entityKind(id) === "person");
   if (ids.length !== 1 || !change.add.why.trim()) return null;
-  return hostilityRecord(st, [], `${idx.entityName(ids[0])}: grudge against the player (Canon Engine panel)`, { grudges: [{ holder: ids[0], why: change.add.why.trim().slice(0, 200), quote: "", comes: defaultComes(tick), source: "ui" }] });
+  return hostilityRecord(st, [], `${idx.entityName(ids[0])}: grudge against the player (Canon Engine panel)`, { consequences: [grudgeChange({ holder: ids[0], why: change.add.why.trim().slice(0, 200), quote: "", comes: defaultComes(tick), source: "ui" })] });
+}
+
+// src/core/runtime/replay.ts
+var baseKey = (e) => `${e.messageId}:${e.variantId}:${e.contentHash}`;
+function interpretationsFor(store, key2) {
+  const v = store[key2];
+  if (!v) return [];
+  return Array.isArray(v) ? v : [v];
+}
+function stateHash(s) {
+  const facts = [];
+  for (const [k, list] of s.facts) {
+    const last2 = list[list.length - 1];
+    facts.push([k, last2 ? last2.op === "set" ? last2.value : null : null]);
+  }
+  facts.sort((a, b) => a[0] < b[0] ? -1 : 1);
+  return hashObject({
+    facts,
+    d: [...s.dispositions].map(([k, v]) => [k, v.disposition]).sort(),
+    o: [...s.occurrences.keys()].length,
+    c: s.clock,
+    x: [...s.declines.keys()].sort(),
+    // narrative integration: decisions and contacts change what later replies may do
+    ...s.engagements.length ? { e: s.engagements.map((g) => `${g.scopeKind}:${g.scopeRef}:${g.stance}`) } : {},
+    ...s.contacts.length ? { k: s.contacts.length } : {},
+    // time frames: the frame the scene is in changes what the next replies are told
+    ...s.sceneFrame ? { f: s.sceneFrame.frameId } : {}
+  });
+}
+function entryIdentity(e) {
+  return `${e.role}|${e.messageId}|${e.variantId}|${e.contentHash}`;
+}
+function fingerprintPrefix(entries) {
+  const out = [];
+  let h = "root";
+  for (const e of entries) {
+    h = sha256(h + "\n" + entryIdentity(e));
+    out.push(h);
+  }
+  return out;
+}
+function interpretationEntities(i) {
+  const s = /* @__PURE__ */ new Set([...i.sceneEntities, ...i.named || []]);
+  for (const c of i.stateClaims) s.add(c.entity_id);
+  for (const r of i.records) {
+    for (const d of r.factsSetOrUnset) s.add(d.entity_id);
+    for (const o of r.occurrences || []) [...o.actors, ...o.affected, ...o.locations].forEach((x) => s.add(x));
+  }
+  return s;
+}
+function scopeOf(state, i) {
+  const out = {};
+  for (const e of [...interpretationEntities(i)].sort()) out[e] = state.told.get(e) || "";
+  return out;
+}
+function scopeHolds(state, i) {
+  if (i.role !== "gm" || !i.basisScope) return true;
+  for (const e in i.basisScope) if ((state.told.get(e) || "") !== i.basisScope[e]) return false;
+  return true;
+}
+function sameBasis(a, b) {
+  return a.basisStateHash === b.basisStateHash && stableStringify(a.basisScope || null) === stableStringify(b.basisScope || null);
+}
+function validateDependencies(interp, entries, uptoIndex) {
+  const reasons = [];
+  const byId = new Map(entries.slice(0, uptoIndex).map((e) => [e.messageId, e]));
+  for (const d of interp.dependsOn) {
+    const e = byId.get(d.messageId);
+    if (!e) reasons.push(`depends on message ${d.messageId}, which is no longer in the selected transcript`);
+    else if (e.contentHash !== d.contentHash) reasons.push(`depends on message ${d.messageId}, whose content changed`);
+  }
+  for (const a of interp.playerActions) {
+    if (!a.authorizedBy) continue;
+    const e = byId.get(a.authorizedBy.messageId);
+    if (!e || !quoteInText(a.authorizedBy.quote, e.text)) reasons.push(`player action "${a.quote}" is no longer authorized by the user's text`);
+  }
+  return reasons;
+}
+function validateAgainstPrefix(interp, state, pack2, entries, uptoIndex) {
+  const reasons = [];
+  const prior = entries.slice(0, uptoIndex);
+  const byId = new Map(prior.map((e) => [e.messageId, e]));
+  for (const d of interp.dependsOn) {
+    const e = byId.get(d.messageId);
+    if (!e) reasons.push(`depends on message ${d.messageId}, which is no longer in the selected transcript`);
+    else if (e.contentHash !== d.contentHash) reasons.push(`depends on message ${d.messageId}, whose content changed`);
+  }
+  for (const a of interp.playerActions) {
+    if (!a.authorizedBy) continue;
+    const e = byId.get(a.authorizedBy.messageId);
+    if (!e || !quoteInText(a.authorizedBy.quote, e.text)) reasons.push(`player action "${a.quote}" is no longer authorized by the user's text`);
+  }
+  const now = state.clock.lo;
+  for (const c of interp.stateClaims) {
+    const f = factAt(state, c.entity_id, c.predicate, { tick: Number.MAX_SAFE_INTEGER });
+    const cv = coerceClaimValue(pack2, c.predicate, c.value);
+    if (f.known && !claimMatches(f.value, cv) && claimComparable(pack2, c.predicate, cv)) reasons.push(`presupposes ${c.entity_id}.${c.predicate}=${JSON.stringify(c.value)} but actual state is ${JSON.stringify(f.value)} ("${c.quote}")`);
+  }
+  for (const r of interp.records) {
+    if (r.packEventId && r.disposition && state.dispositions.has(r.packEventId)) reasons.push(`canonical event ${r.packEventId} already has a disposition in the new prefix`);
+  }
+  for (const b of interp.offscreenBasis) {
+    if (b.mode !== "deterministic") continue;
+    const ev = pack2.events.get(b.eventId);
+    if (!ev) {
+      reasons.push(`unknown event ${b.eventId}`);
+      continue;
+    }
+    const rec = interp.records.find((r) => r.packEventId === b.eventId);
+    const tick = rec ? rec.storyTime.lo : now;
+    const v = triLabel(evalCondition(ev.canonical_preconditions, state, pack2, { tick }));
+    if (v !== b.precondition) reasons.push(`offscreen adjudication of ${b.eventId} assumed preconditions ${b.precondition} but they are now ${v}`);
+  }
+  if (interp.sceneEnd && !interp.flashback && interp.sceneEnd.hi < now) reasons.push("scene ends before the current committed story time");
+  return reasons;
+}
+function draftToRecord(d, seq, branchId, commitId) {
+  const old = d.grudges;
+  if (old) {
+    const { grudges: _g, ...rest } = d;
+    d = { ...rest, ...old.length ? { consequences: old.map(grudgeChange) } : {} };
+  }
+  return { ...d, sequence: seq, branchId, commitId };
+}
+function replay(input) {
+  const { pack: pack2, branchId, bootstrap, entries, store } = input;
+  const state = emptyState(pack2);
+  let seq = 0;
+  const ledger = [];
+  for (const b of bootstrap) {
+    const rec = draftToRecord(b, ++seq, branchId, "bootstrap");
+    applyRecord(state, rec);
+    ledger.push(rec);
+  }
+  const manual = input.manual || [];
+  const present = new Set(entries.filter((e) => e.role !== "system").map((e) => e.messageId));
+  const applyManual = (pred) => {
+    for (const m of manual) if (pred(m)) {
+      const rec = draftToRecord(m.record, ++seq, branchId, "manual");
+      applyRecord(state, rec);
+      ledger.push(rec);
+    }
+  };
+  applyManual((m) => m.afterMessageId === null);
+  const prefixHashes = fingerprintPrefix(entries);
+  const stateHashes = [];
+  const applied = [];
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    const sh = stateHash(state);
+    stateHashes.push(sh);
+    if (e.role === "system") continue;
+    const key2 = baseKey(e);
+    const cands = interpretationsFor(store, key2);
+    if (!cands.length) {
+      return finish({ index: i, entry: e, status: "missing", reasons: ["no interpretation for this message variant"], candidates: [] });
+    }
+    let chosen = cands.find((c) => c.basisStateHash === sh && scopeHolds(state, c) && !validateDependencies(c, entries, i).length);
+    if (chosen && chosen.conflict) {
+      return finish({ index: i, entry: e, status: "conflict", reasons: [chosen.conflict.reason], candidates: cands });
+    }
+    if (!chosen) {
+      const reasons = [];
+      for (const c of cands) {
+        if (c.conflict) continue;
+        const r = validateAgainstPrefix(c, state, pack2, entries, i);
+        if (!scopeHolds(state, c)) r.push("references entities whose history changed earlier in the transcript");
+        if (!r.length) {
+          chosen = c;
+          break;
+        }
+        reasons.push(...r);
+      }
+      if (!chosen) return finish({ index: i, entry: e, status: "needs_reeval", reasons: [...new Set(reasons)], candidates: cands });
+    }
+    for (const d of chosen.records) {
+      const rec = draftToRecord(d, ++seq, branchId, chosen.commitId);
+      rec.sourceRefs = rec.sourceRefs.length ? rec.sourceRefs : [{ messageId: e.messageId, variantId: e.variantId, contentHash: e.contentHash, spans: [] }];
+      applyRecord(state, rec);
+      ledger.push(rec);
+    }
+    if (chosen.role === "gm" && !chosen.basisScope) chosen.basisScope = scopeOf(state, chosen);
+    for (const x of interpretationEntities(chosen)) state.told.set(x, quickHash((state.told.get(x) || "") + "\n" + e.contentHash));
+    applied.push({ index: i, key: key2, interp: chosen });
+    applyManual((m) => m.afterMessageId === e.messageId);
+  }
+  applyManual((m) => m.afterMessageId !== null && !present.has(m.afterMessageId));
+  return finish(null);
+  function finish(issue) {
+    return {
+      state,
+      ledger,
+      prefixHashes,
+      stateHashes,
+      applied,
+      issue,
+      fingerprint: prefixHashes[prefixHashes.length - 1] || "root"
+    };
+  }
+}
+function earliestChange(oldM, newM) {
+  const n = Math.min(oldM.length, newM.length);
+  for (let i = 0; i < n; i++) {
+    const a = oldM[i], b = newM[i];
+    if (a.messageId !== b.messageId || a.variantId !== b.variantId || a.contentHash !== b.contentHash) return i;
+  }
+  if (oldM.length !== newM.length) return n;
+  return -1;
+}
+
+// src/core/runtime/context.ts
+var exactOf = (pack2, id) => pack2.timeIndex.find((t2) => t2.id === id)?.exact ?? true;
+var afterNote = (pack2, state, id) => {
+  if (exactOf(pack2, id)) return "";
+  const prev = (pack2.edgesTo.get(id) || []).filter((e) => (e.relation === "enables" || e.relation === "precedes") && !state.dispositions.has(e.from)).map((e) => pack2.events.get(e.from)?.title).filter(Boolean);
+  return prev.length ? ` (after ${prev.map((t2) => `"${t2}"`).join(", ")})` : "";
+};
+function add(m, k, t2) {
+  if (!m.has(k)) m.set(k, /* @__PURE__ */ new Set());
+  m.get(k).add(t2);
+}
+var CAUSE_DEPTH = 2;
+function retrieve(index, spec) {
+  const occurrences = /* @__PURE__ */ new Map();
+  const entities = /* @__PURE__ */ new Map();
+  const canonEvents = /* @__PURE__ */ new Set();
+  const entries = [];
+  const ambiguous = [];
+  const cp = { tick: spec.checkpointTick };
+  const pullEntity = (id, trigger, quote) => {
+    add(entities, id, trigger);
+    for (const o of index.supportingOccurrences(id, cp)) {
+      add(occurrences, o, trigger === "scene" ? "scene" : "causal");
+      for (const c of index.causalClosure([o], { maxDepth: CAUSE_DEPTH })) add(occurrences, c, "causal");
+    }
+    const st = index.entityState(id, cp);
+    for (const p of st.parents) {
+      add(entities, p.parentId, "scene");
+      for (const o of index.supportingOccurrences(p.parentId, cp)) add(occurrences, o, "causal");
+    }
+    if (quote) {
+      const own = new Set(index.occurrencesForEntity(id));
+      for (const h of index.semanticSearch(quote, 6, 1)) if (own.has(h.occurrenceId)) add(occurrences, h.occurrenceId, "mentioned");
+    }
+  };
+  for (const r of spec.refs) {
+    const entry = {
+      refId: r.id,
+      quote: r.quote,
+      kind: r.kind,
+      assertion: r.assertion,
+      resolved: { entityIds: [], occurrenceIds: [], packEventIds: [] },
+      disposition: "unresolved",
+      triggers: ["mentioned"],
+      lookups: { occurrenceIds: [], entityIds: [], canonEventIds: [], unknowns: [] },
+      checked: false
+    };
+    const candIds = (r.candidates || []).filter((c) => index.entityExists(c) || index.state.occurrences.has(c) || index.pack.events.has(c));
+    const entityIds = new Set(candIds.filter((c) => index.entityExists(c)));
+    const occIds = new Set(candIds.filter((c) => index.state.occurrences.has(c)));
+    const packIds = new Set(candIds.filter((c) => index.pack.events.has(c)));
+    const ent = index.whoIs(r.phrase, { text: `${r.quote} ${spec.freeText.join(" ")}` });
+    if (r.kind !== "event") ent.forEach((x) => entityIds.add(x));
+    if (r.kind === "event" || r.temporal === "past" || r.temporal === "flashback" || r.kind === "other") {
+      const ev = index.resolveEventPhrase(r.phrase + " " + r.quote);
+      ev.occurrenceIds.forEach((x) => occIds.add(x));
+      ev.packEventIds.forEach((x) => packIds.add(x));
+    }
+    if (!entityIds.size && !occIds.size && r.kind !== "event") {
+      const ev = index.resolveEventPhrase(r.phrase + " " + r.quote);
+      for (const o of ev.occurrenceIds) {
+        occIds.add(o);
+        const oc = index.state.occurrences.get(o);
+        for (const a of [...oc.affected, ...oc.actors]) if (index.entityKind(a) === (r.kind === "person" ? "person" : index.entityKind(a))) entityIds.add(a);
+      }
+    }
+    if (ent.length > 1 && entityIds.size > 1 && !candIds.length) ambiguous.push(`${r.phrase}: ${[...entityIds].join(" | ")}`);
+    entry.resolved = { entityIds: [...entityIds], occurrenceIds: [...occIds], packEventIds: [...packIds] };
+    entry.disposition = entityIds.size + occIds.size + packIds.size === 0 ? r.kind === "event" ? "unresolved" : "new" : entityIds.size > 1 && !candIds.length ? "ambiguous" : "resolved";
+    for (const id of entityIds) pullEntity(id, "mentioned", r.quote);
+    for (const o of occIds) {
+      add(occurrences, o, "mentioned");
+      for (const c of index.causalClosure([o], { maxDepth: CAUSE_DEPTH + 1 })) if (c !== o) add(occurrences, c, "causal");
+    }
+    for (const p of packIds) canonEvents.add(p);
+    entry.lookups.entityIds = [...entityIds];
+    entry.lookups.occurrenceIds = [...occIds];
+    entry.lookups.canonEventIds = [...packIds];
+    for (const id of entityIds) for (const u of index.entityState(id, cp).unknown) entry.lookups.unknowns.push(`${id}.${u}`);
+    entries.push(entry);
+  }
+  for (const id of spec.sceneEntityIds) if (index.entityExists(id)) pullEntity(id, "scene");
+  for (const id of spec.causalSeedEntityIds) if (index.entityExists(id)) pullEntity(id, "causal");
+  for (const t2 of spec.freeText) {
+    if (!t2) continue;
+    for (const h of index.semanticSearch(t2, 4, 2.5)) {
+      add(occurrences, h.occurrenceId, "causal");
+      for (const c of index.causalClosure([h.occurrenceId], { maxDepth: CAUSE_DEPTH })) add(occurrences, c, "causal");
+    }
+    for (const m of index.scanEntities(t2)) pullEntity(m.id, "mentioned", t2.slice(0, 400));
+  }
+  for (const c of spec.claims) {
+    for (const ph of c.entityPhrases) for (const id of index.whoIs(ph, { text: `${c.quote} ${spec.freeText.join(" ")}` })) pullEntity(id, "scene", c.quote);
+    if (c.expected && index.entityExists(c.expected.entity_id)) pullEntity(c.expected.entity_id, "scene", c.quote);
+  }
+  return { entries, occurrences, entities, canonEvents, claims: spec.claims, ambiguous };
+}
+var clip = (s) => s.length > 160 ? s.slice(0, 157) + "\u2026" : s;
+var START_SOON_MINUTES = 120;
+var minutesAway = (m) => m >= 1440 ? `${Math.floor(m / 1440)} d ${Math.floor(m % 1440 / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+function histLine(h, triggers, compact) {
+  const acc = compact && h.account.length > 220 ? h.account.slice(0, 217) + "\u2026" : h.account;
+  const parts = [`- [${h.occurrenceId}] ${h.time} \u2014 ${h.title}: ${acc}`];
+  if (h.actors.length) parts.push(`  actors: ${h.actors.join(", ")}`);
+  if (h.outcome.length) parts.push(`  actual outcome: ${h.outcome.join("; ")}`);
+  if (h.causes.length) parts.push(`  caused by: ${h.causes.map((c) => `${c.title} [${c.occurrenceId}]`).join("; ")}`);
+  if (h.laterChanges.length) parts.push(`  later changes: ${(compact ? h.laterChanges.map(clip) : h.laterChanges).join("; ")}`);
+  parts.push(`  origin: ${h.origin}; visibility: ${h.visibility}`);
+  if (!compact && h.evidence.length) parts.push(`  evidence: ${h.evidence.slice(0, 2).map((e) => `"${e.quote.slice(0, 120)}"`).join(" ")}`);
+  return parts.join("\n");
+}
+function sceneHistLine(hs, triggers, compact) {
+  const ids = new Set(hs.map((h) => h.occurrenceId));
+  const all = (f) => [...new Set(hs.flatMap(f))];
+  const parts = [`- [${hs.map((h) => h.occurrenceId).join(", ")}] one scene, ${hs[0].time} \u2192 ${hs[hs.length - 1].time} \u2014 ${hs[0].title}:`];
+  for (const h of hs) parts.push(`  \xB7 ${h.time} ${h.title}: ${compact && h.account.length > 220 ? h.account.slice(0, 217) + "\u2026" : h.account}`);
+  const actors = all((h) => h.actors), outcome = all((h) => h.outcome), later = all((h) => h.laterChanges);
+  const causes = all((h) => h.causes.filter((c) => !ids.has(c.occurrenceId)).map((c) => `${c.title} [${c.occurrenceId}]`));
+  if (actors.length) parts.push(`  actors: ${actors.join(", ")}`);
+  if (outcome.length) parts.push(`  actual outcome: ${outcome.join("; ")}`);
+  if (causes.length) parts.push(`  caused by: ${causes.join("; ")}`);
+  if (later.length) parts.push(`  later changes: ${(compact ? later.map(clip) : later).join("; ")}`);
+  parts.push(`  origin: ${all((h) => [h.origin]).join("/")}; visibility: ${all((h) => [h.visibility]).join("/")}`);
+  return parts.join("\n");
+}
+function stateLine(s, compact, listed) {
+  const f = s.facts.length ? s.facts.map((x) => `${x.predicate}=${x.display} (since ${x.since}${!compact && x.support && !listed.has(x.supportRecordId || "") ? `; ${x.support}` : ""})`).join("; ") : "no established facts";
+  const lines = [`- ${s.name} [${s.entityId}] (${s.kind}): ${f}.`];
+  if (s.uncertain.length) lines.push(`  uncertain timing: ${s.uncertain.join("; ")}`);
+  for (const p of s.parents) lines.push(`  inside ${p.parentName} [${p.parentId}] via ${p.predicate}: ${p.parentFacts.join("; ") || "no facts"}`);
+  return lines.join("\n");
+}
+function underWayEvents2(index, tick) {
+  const ids = new Set([...index.state.occurrences.values()].map((o) => o.inProgressOf).filter(Boolean));
+  const out = [];
+  for (const id of ids) {
+    const ev = index.pack.events.get(id);
+    const t2 = index.pack.timeIndex.find((x) => x.id === id);
+    const beats = index.inProgressBeats(id);
+    if (!ev || !t2 || !beats.length || tick > t2.hi + 1440) continue;
+    out.push({ id, title: ev.title, summary: ev.summary, lo: t2.lo, hi: t2.hi, beats: beats.map((o) => clip(o.account)), cls: ev.classification });
+  }
+  return out.slice(0, 4);
+}
+function arrivedInPlay(index, eventId, entityId) {
+  const beats = index.inProgressBeats(eventId).filter((o) => o.actors.includes(entityId) || o.affected.includes(entityId));
+  return beats.length ? Math.min(...beats.map((o) => o.time.lo)) : null;
+}
+function castLine(ev, index, tick, origin) {
+  if (!ev?.cast?.length) return "";
+  const parts = [...ev.cast].sort((a, b) => toTick(a.at) - toTick(b.at)).map((c) => {
+    const at = toTick(c.at);
+    const inPlay = arrivedInPlay(index, ev.id, c.entity_id);
+    if (inPlay !== null && inPlay <= tick && inPlay < at) return `${index.entityName(c.entity_id)} already here since ${formatTick(inPlay, origin)} (actual play; the pack's time no longer applies) (${c.role})`;
+    return `${index.entityName(c.entity_id)} ${at <= tick ? "there since" : "arrives"} ${formatTick(at, origin)} (${c.role})`;
+  });
+  return `
+  cast: ${parts.join("; ")}`;
+}
+function whyLine(ev, index) {
+  if (!ev) return "";
+  const pack2 = index.pack;
+  const preconds = (c) => !c ? [] : "all" in c ? c.all.flatMap(preconds) : "any" in c ? c.any.flatMap(preconds) : "occurred" in c ? [c.occurred] : [];
+  const links = pack2.pack.edges.filter((e) => e.to === ev.id && (e.relation === "enables" || e.relation === "motivates"));
+  const ids = [.../* @__PURE__ */ new Set([...links.map((e) => e.from), ...preconds(ev.canonical_preconditions)])].filter((id) => pack2.events.has(id)).slice(0, 3);
+  if (!ids.length) return "";
+  const parts = ids.map((id) => {
+    const up = pack2.events.get(id);
+    const note = links.find((e) => e.from === id)?.note;
+    return `${up.title}${note ? ` \u2014 ${note}` : ""} (its cause: ${causeOf(up)})`;
+  });
+  return `
+  why (original story): ${parts.join("; ")}`;
+}
+var CLASS_RULE = "HOW FAR THE ORIGINAL ROUTE OF A CANON EVENT BINDS, by its class: FREE \u2014 reference only; play decides its course. SOFT \u2014 the original route is the default course: its characters keep the goals they have in it (what they came to do) and pursue them the way it describes. Change how they pursue them, or what results, only where a concrete cause in actual play requires it \u2014 something the player character did or said in the story, or a recorded fact or event (someone dead, held captive, already gone) \u2014 and then they adapt in character toward the same goal; they do not drop it. Your own guess at what a character might think, fear or prefer is not such a cause. HARD \u2014 the required outcome must happen (HARD OBLIGATIONS).";
+function routeText(ev, text, present, zh) {
+  if (!ev?.sections) return ` ${text}`;
+  return "\n" + summaryLines(ev.sections, zh, present).map((l) => `    ${l}`).join("\n");
+}
+function presentAt(index, eventId, tick) {
+  const ev = index.pack.events.get(eventId);
+  const beats = index.inProgressBeats(eventId);
+  return /* @__PURE__ */ new Set([...(ev?.cast || []).filter((c) => toTick(c.at) <= tick).map((c) => c.entity_id), ...beats.flatMap((o) => o.actors)]);
+}
+var routeLabel = (cls) => cls === "SOFT" ? "Original route (SOFT: the default course)" : "Original route (FREE: reference)";
+var CAST_RULE = "CAST of an event (fixed times, like the event's own): each listed person is at the event from that time. Whoever's time has come is there \u2014 show them when the player character is there or arrives, even if the scene so far is about someone else. Whoever's time is later turns up at that time, whatever the player has done meanwhile (fighting or talking with someone else does not keep them away); only actual history that makes it impossible (dead, held captive) does. If your reply ends before someone's time, they have not arrived yet; do not move the clock to reach or avoid an arrival. What they do once there follows from actual play; the role says why they are there.";
+var NATURE_MAX = 6;
+var NATURE_HEAD = 'HOW THEY ARE (\u5E38\u6001: the standing nature of people here \u2014 how their power, condition or body shows in everyday behaviour, as of now in this branch). Background, not story: let it show in what they do and notice when the scene gives it room \u2014 a habit, a reflex, a passive use \u2014 without making it a topic, and without the same display every reply. Nothing in it happened; it is how they are. What a person learns through their own power (reading minds, sensing) is how they know it, not "knowing what they could not know".';
+var READ4 = aspectReader(["nature", "mind"]);
+function natureSection(index, retrieval, perception) {
+  const rank = (t2) => t2.has("scene") ? 0 : t2.has("mentioned") ? 1 : 2;
+  const player = perception?.player;
+  const isP = (id) => id === player || !!player && index.playerIds.includes(id);
+  const others = player ? index.playerIds.filter((id) => id !== player) : [];
+  const ids = [...player ? [player, ...others] : [], ...[...retrieval.entities].filter(([id, t2]) => !isP(id) && rank(t2) < 2 && index.entityKind(id) === "person").sort((a, b) => rank(a[1]) - rank(b[1])).map(([id]) => id)];
+  const people = ids.map((id) => ({ id, now: READ4(index, id).nature })).filter((p) => p.now).slice(0, NATURE_MAX);
+  if (!people.length) return "";
+  const perceives = (p) => !!p.now.version.perceives?.kinds.length;
+  return NATURE_HEAD + "\n" + people.map(({ id, now }) => {
+    const v = now.version;
+    const parts = ["habits", "uses", "others", "limits"].filter((k) => v[k]?.trim()).map((k) => `${k}: ${v[k].trim()}`);
+    if (v.perceives?.kinds.length) parts.push(`perceives: ${v.perceives.kinds.map((k) => PERCEIVE_TEXT[k]).join(", ")}${v.perceives.how ? ` (${v.perceives.how})` : ""}`);
+    return `- ${index.entityName(id)} [${id}]${isP(id) ? ` (${id === player ? "the" : "a"} player character: ${PC_NATURE})` : ""}: ${parts.join(" | ")}`;
+  }).join("\n") + perceptionRule(people.filter((p) => !isP(p.id) && perceives(p)).map((p) => index.entityName(p.id)), perception) + (people.some((p) => isP(p.id) && perceives(p)) ? `
+${PC_PERCEIVES}` : "");
+}
+var PC_NATURE = "signs that show by themselves may be written like a reaction; a deliberate use only as the player-character rules allow";
+var PC_PERCEIVES = "THE PLAYER CHARACTER PERCEIVES: what their power reaches is not hidden from them \u2014 other people's secrets included, whatever KNOWLEDGE BOUNDARIES say about who knows \u2014 whenever the scene puts someone within its conditions: show it as what they perceive (what comes by itself as a sign, what the player has them look for when they use it), never as a decision or conclusion of theirs. A shield or a power against it in someone's \u5E38\u6001 holds as it says.";
+var RELATION_MAX = 12;
+var RELATION_HEAD = "RELATIONSHIPS (how the people here stand with each other now, in this game: each line is the whole relation as it stands, with everything the Persona and play changed in it). Play them toward each other by it \u2014 what they think of each other and how they are together shows in what they say and do, not explained. A relationship has several sides at once (rivals who trust each other still needle each other): play all of them, not only the first words of the line. It is how they are, not story to bring up. The player character's own side is what the Persona and play established: never decide the player character's feelings or words from it. Two people with no line here have no established relationship.";
+var ADDRESS_HEAD = "FORMS OF ADDRESS (how one person here addresses or refers to another where it is not simply by name; use them in what they say, and think, about that person: always \u2014 the only form they use for them, never another; usually \u2014 their common form; sometimes \u2014 only in the situation given. Toward anyone not listed here, people use the name as the story would; a form listed is that person's own, not the others' who know the same one. The player character's forms are the Persona's and the player's own words: with none listed, they too use the name.)";
+function relationSection(index, retrieval, origin, player, playerText = "", present) {
+  const isPerson = (id) => index.entityKind(id) === "person";
+  const scene = [.../* @__PURE__ */ new Set([...player ? [player] : [], ...present ? present.filter(isPerson) : [...retrieval.entities].filter(([id, t2]) => t2.has("scene") && isPerson(id)).map(([id]) => id)])];
+  const named = /* @__PURE__ */ new Set([...index.scanEntities(playerText).map((m) => m.id), ...retrieval.entries.filter((e) => e.resolved.entityIds.length === 1).map((e) => e.resolved.entityIds[0])]);
+  const mentioned = [...named].filter((id) => isPerson(id) && id !== player && !scene.includes(id));
+  const here = [...scene, ...mentioned];
+  const seen = /* @__PURE__ */ new Set();
+  const pairs = [];
+  here.forEach((a, i) => here.slice(i + 1).forEach((b) => {
+    const k = pairKey(a, b);
+    if (seen.has(k)) return;
+    seen.add(k);
+    const rel = index.relationNow(a, b);
+    const inScene = (x) => scene.includes(x);
+    if (rel) pairs.push({ tier: inScene(a) && inScene(b) ? a === player || b === player ? 1 : 0 : inScene(a) || inScene(b) ? 2 : 3, rel });
+  }));
+  if (!pairs.length) return "";
+  pairs.sort((x, y) => x.tier - y.tier);
+  const name2 = (id) => index.entityName(id);
+  const shown = pairs.slice(0, RELATION_MAX);
+  const address = shown.flatMap(({ rel }) => rel.ended ? [] : rel.views.filter((v) => v.address?.length).map((v) => `- ${name2(v.who)} \u2192 ${name2(rel.people.find((x) => x !== v.who))}: ${addressLine(v.address)}`));
+  return RELATION_HEAD + "\n" + shown.map(({ rel }) => {
+    const [a, b] = rel.people;
+    const from = rel.source === "pack" ? "" : rel.source === "persona" ? " (from the Persona)" : ` (changed in this game, ${formatTick(rel.since, origin)})`;
+    const views = rel.views.filter((v) => v.sees).map((v) => `${name2(v.who)} \u2192 ${name2(v.who === a ? b : a)}: ${v.sees}`);
+    return `- ${name2(a)} [${a}] \u2194 ${name2(b)} [${b}]: ${rel.ended ? "ENDED: " : ""}${rel.bond}${from}${views.length ? " | " + views.join(" | ") : ""}${rel.together ? ` | together: ${rel.together}` : ""}`;
+  }).join("\n") + (address.length ? `
+
+${ADDRESS_HEAD}
+${address.join("\n")}` : "");
+}
+function mindPeople(index, retrieval) {
+  const rank = (t2) => t2.has("scene") ? 0 : t2.has("mentioned") ? 1 : 2;
+  return [...retrieval.entities].filter(([id, t2]) => rank(t2) < 2 && index.entityKind(id) === "person").sort((a, b) => rank(a[1]) - rank(b[1])).map(([id]) => ({ id, mind: READ4(index, id).mind })).filter((p) => p.mind).slice(0, NATURE_MAX);
+}
+var DELIBERATION_TEXT = {
+  rarely: "rarely thinks before acting (acts on instinct and feeling; thinks a problem through only when pushed)",
+  situational: "thinks when the stakes or their interest call for it",
+  habitual: "always thinking (reads the situation, plans, keeps their own angle)"
+};
+var MIND_FIELDS = [["approach", "approach"], ["thinks_hard_about", "thinks hard about"], ["pushed", "pushed to think by"], ["notices", "notices"], ["blind", "misjudges"], ["speaks", "in speech"]];
+var MIND_HEAD = "HOW THEY THINK (\u601D\u8003\u65B9\u5F0F: how much effort each puts into thinking before acting, how well they reason when they do, how they go about a problem). Play each by it in what they say and do, not only in their tone: someone who rarely thinks before acting goes with instinct and does not reason like a scholar unless what pushes them is happening; someone always thinking keeps their own angle, reads what others let slip, and does not say every conclusion. Patterns, not story.";
+function mindSection(index, retrieval) {
+  const people = mindPeople(index, retrieval);
+  if (!people.length) return "";
+  return MIND_HEAD + "\n" + people.map(({ id, mind: mind2 }) => {
+    const parts = [`${DELIBERATION_TEXT[mind2.deliberation]}; reasoning when they do: ${mind2.sharpness}`, ...MIND_FIELDS.filter(([k]) => mind2[k]?.trim()).map(([k, label]) => `${label}: ${mind2[k].trim()}`)];
+    return `- ${index.entityName(id)} [${id}]: ${parts.join(" | ")}`;
+  }).join("\n");
+}
+var MIND_PLAN_MAX = 3;
+var SURFACE = { say: "says", show: "shows", keep: "keeps to themselves" };
+var MINDS_HEAD = 'CHARACTER PLANS (\u89D2\u8272\u76D8\u7B97: worked out for this reply as these people would think it; private \u2014 never print it or narrate it as such). Write their words and actions from it. "says" comes out in their words \u2014 the conclusion, not the reasoning, unless they mean to show it \u2014 for the purpose given; "shows" comes out as something visible (an action, a look, a pause, a question only someone who has worked it out would ask), not as narrated thought; "keeps to themselves" does not come out in this reply, neither in their words nor in narration of their thoughts. A plan is their intention: what the player character does can still change how it goes.';
+function mindsSection(index, ids, out) {
+  const lines = out.minds.filter((m) => ids.includes(m.id)).map((m) => {
+    const reads = ["say", "show", "keep"].map((k) => {
+      const r = m.reads.filter((x) => x.surface === k);
+      return r.length ? `${SURFACE[k]}: ${r.map((x) => `${x.what.trim()}${x.sure === "low" ? " (a guess)" : ""}${k === "say" && x.purpose?.trim() ? ` \u2014 to ${x.purpose.trim()}` : ""}`).join("; ")}` : "";
+    }).filter(Boolean);
+    return `- ${index.entityName(m.id)} [${m.id}]: wants: ${m.wants.trim()} | move: ${m.move.trim()}${reads.length ? " | " + reads.join(" | ") : ""}${m.next?.trim() ? ` | if others react: ${m.next.trim()}` : ""}`;
+  });
+  return lines.length ? MINDS_HEAD + "\n" + lines.join("\n") : "";
+}
+var PERCEIVE_TEXT = { thoughts: "what someone is thinking", memories: "someone's memories", emotions: "someone's feelings", hidden: "what is behind cover", whereabouts: "where someone is", lies: "whether someone lies", past: "what happened at a place or to an object" };
+function perceptionRule(who, p) {
+  if (!who.length || !p) return "";
+  const names = who.join(", ");
+  if (!p.open) return `
+POWERS THAT PERCEIVE (${names}): the player has chosen that other people's powers do not reach the player character's secrets (from the Persona or from play). ${names} may perceive anything else as their power allows, but never those secrets.`;
+  return `
+POWERS THAT PERCEIVE (${names}): what such a power reaches is not hidden from its holder \u2014 secrets included, the player character's (from the Persona or from play) as much as anyone's \u2014 whenever the scene puts it within the power's conditions. Secrecy says who knows now, not what can happen: someone who perceives a secret learns it, as by seeing or overhearing. Do not steer the player character's thoughts toward a secret or away from it to protect it; they think what the scene makes them think, and what is on their mind is what a mind reader reads. This is the world finding out, not the player character revealing it.${p.defenses ? ` The Persona shields the player character: ${p.defenses} \u2014 that holds against these powers as it says.` : ""}`;
+}
+function canonLine(c) {
+  return `- ${c.title} [${c.packEventId}] (${c.classification}): ${c.status.toUpperCase()} \u2014 ${c.note}`;
+}
+function sceneFrameOf(state) {
+  return state.sceneFrame?.frameId || MAIN_FRAME;
+}
+function eventFrameTag(pack2, eventId, tick) {
+  const f = pack2.frames.frames.get(pack2.frames.eventFrame.get(eventId) || "");
+  return f ? ` [in ${f.name}; local ${localTime(f, tick)}]` : "";
+}
+var MAIN_LABEL = "the main frame";
+function framesSection(pack2, state, tick, origin, eventIds) {
+  const fx = pack2.frames;
+  if (!fx.frames.size) return "";
+  const now = sceneFrameOf(state);
+  const ids = [.../* @__PURE__ */ new Set([now, ...eventIds.map((e) => fx.eventFrame.get(e)).filter(Boolean)])].filter((f) => f !== MAIN_FRAME && fx.frames.has(f)).slice(0, 5);
+  const lines = ids.map((id) => {
+    const f = fx.frames.get(id);
+    return `- ${f.name} [${id}]: local time now ${localTime(f, tick)} (${conversionText(f, tick, origin)}).${f.description ? " " + f.description : ""}`;
+  });
+  const here = now === MAIN_FRAME ? `in ${frameName(fx, MAIN_FRAME, MAIN_LABEL)} (the main clock's own time)` : `in ${fx.frames.get(now).name}: local time now ${localTime(fx.frames.get(now), tick)}`;
+  return `TIME FRAMES: every story time in this context is on the main clock (${frameName(fx, MAIN_FRAME, MAIN_LABEL)}), which only moves forward. Some places keep their own local time${lines.length ? ":\n" + lines.join("\n") : " (none in play right now)."}
+The scene is ${here}. In a frame, clocks, calendars and dates the characters see show its local time. Going to or leaving a frame (time travel, crossing to another world) takes the main-clock time the story shows; the main clock never jumps to the local date.`;
+}
+function buildPacket(inp, compact = false) {
+  const { pack: pack2, index, retrieval, checkpointTick } = inp;
+  const cpLabel = formatTick(checkpointTick, inp.origin);
+  const required = [];
+  const optional = [];
+  required.push(`[CANON ENGINE CONTEXT \u2014 persisted engine data for this request. Categories are distinct; do not print them.]`);
+  required.push(`CLOCK & SCENE: committed story time ${formatStoryTime(index.state.clock, inp.origin)}. ${inp.sceneLabel}`);
+  if (inp.leap && !inp.review) required.push(inp.leap);
+  if (checkpointTick > pack2.coverage.end) required.push(`PACK COVERAGE ENDED at ${formatTick(pack2.coverage.end, inp.origin)}: there is no further scheduled canon. Do not invent canonical events; continue only from actual history and the user's choices.`);
+  const occIds = [...retrieval.occurrences.keys()].filter((id) => index.state.occurrences.has(id));
+  occIds.sort((a, b) => index.state.occurrences.get(a).time.lo - index.state.occurrences.get(b).time.lo);
+  const groups = /* @__PURE__ */ new Map();
+  for (const id of occIds) {
+    const root = sceneRoot(index.state.occurrences, id);
+    groups.set(root, [...groups.get(root) || [], id]);
+  }
+  const hist = [...groups.values()].map((ids) => ids.length === 1 ? histLine(index.historyView(ids[0], inp.origin), retrieval.occurrences.get(ids[0]), compact) : sceneHistLine(ids.map((id) => index.historyView(id, inp.origin)), ids.map((id) => retrieval.occurrences.get(id)), compact));
+  required.push("ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n" + (hist.length ? hist.join("\n") : "- (no matching actual occurrences)"));
+  const ents = [...retrieval.entities.keys()].filter((id) => index.entityExists(id));
+  const views = ents.map((id) => index.entityState(id, { tick: checkpointTick }));
+  const listed = new Set(occIds.map((id) => index.state.occurrences.get(id).recordId));
+  const bare = views.filter((v) => !v.facts.length && !v.uncertain.length && !v.parents.length);
+  const states = views.filter((v) => !bare.includes(v)).map((v) => stateLine(v, compact, listed));
+  if (bare.length) states.push(`- no established facts: ${bare.map((v) => `${v.name} [${v.entityId}]`).join(", ")}`);
+  required.push(`ENTITY / SCENE STATE at checkpoint ${cpLabel} (applies to every depicted entity, including incidental route stops; no other supported change through ${cpLabel}; a property not listed for an entity is UNKNOWN \u2014 not established, do not assume normality):
+` + (states.length ? states.join("\n") : "- (no referenced entities)"));
+  const nature = natureSection(index, retrieval, inp.perception);
+  if (nature) required.push(nature);
+  const relations = relationSection(index, retrieval, inp.origin, inp.perception?.player, inp.playerScope.join(" "), inp.present);
+  if (relations) required.push(relations);
+  const mind2 = inp.review ? "" : mindSection(index, retrieval);
+  if (mind2) required.push(mind2);
+  if (inp.minds && !inp.review) required.push(inp.minds);
+  if (inp.combat) required.push(inp.combat);
+  if (inp.states) required.push(inp.states);
+  if (inp.presence) required.push(inp.presence);
+  if (inp.recognition) required.push(inp.recognition);
+  if (inp.companions && !inp.review) required.push(inp.companions);
+  if (inp.decisions) required.push(inp.decisions);
+  const canon = [...retrieval.canonEvents].map((id) => index.canonStatus(id, checkpointTick)).filter(Boolean);
+  if (canon.length) required.push("REFERENCED CANON EVENTS \u2014 status in THIS branch (pending/future/omitted are NOT accomplished):\n" + canon.map(canonLine).join("\n"));
+  const jump = inp.timeJumpTo && inp.timeJumpTo > checkpointTick ? inp.timeJumpTo - checkpointTick : 0;
+  const starting = upcomingRoute(pack2, index.state, checkpointTick, Math.max(START_SOON_MINUTES, jump), jump > START_SOON_MINUTES ? 10 : 6);
+  if (starting.length && !inp.review) {
+    const head = jump > START_SOON_MINUTES ? `CANON EVENTS ABOUT TO START \u2014 the player's message jumps story time to ${formatTick(inp.timeJumpTo, inp.origin)}; these start before then (NOT happened yet). Each begins at its time during the jump \u2014 the world does not wait: reflect the ones the player character would witness, be woken or interrupted by, or plausibly hear about; the others happen out of sight and you do not mention them. Keep the jump the player asked for: do not cut it short or stretch it to reach or avoid an event; how far their original routes bind depends on their class (rule below)` : `CANON EVENTS ABOUT TO START (within ${START_SOON_MINUTES / 60} hours of story time; NOT happened yet). If the story time of your reply reaches an event's start, it begins then \u2014 the world does not wait: show its start where the player character is present or would plausibly notice; otherwise it begins out of sight and you do not mention it. Do not speed up or slow down time to reach or avoid it; how far its original route binds depends on its class (rule below)`;
+    required.push(`${head}:
+` + starting.map((u) => `- ${u.event.title} [${u.event.id}] (${u.event.classification}) ${startsText({ ...u, exact: exactOf(pack2, u.event.id) }, inp.origin)}${afterNote(pack2, index.state, u.event.id)}${eventFrameTag(pack2, u.event.id, u.lo)}${exactOf(pack2, u.event.id) ? ` (in ${minutesAway(u.lo - checkpointTick)})` : ""}: ${causeOf(u.event)}${castLine(u.event, index, checkpointTick, inp.origin)}`).join("\n"));
+  }
+  const underWay = underWayEvents2(index, checkpointTick);
+  if (underWay.length) required.push("CANON EVENTS UNDER WAY in this branch (started in the story, result NOT settled yet; continue from where they stand; how far the original route binds depends on the class \u2014 rule below):\n" + underWay.map((u) => `- ${u.title} [${u.id}] (${u.cls}; window ${formatTick(u.lo, inp.origin)} \u2013 ${formatTick(u.hi, inp.origin)}${eventFrameTag(pack2, u.id, checkpointTick)}): so far \u2014 ${u.beats.join(" \u2192 ")}. ${routeLabel(u.cls)}:${routeText(index.pack.events.get(u.id), u.summary, presentAt(index, u.id, checkpointTick), /^zh/i.test(index.pack.pack.language))}${whyLine(index.pack.events.get(u.id), index)}${castLine(index.pack.events.get(u.id), index, checkpointTick, inp.origin)}`).join("\n"));
+  const devs = [...index.state.dispositions].filter(([, d]) => d.disposition !== "occurred").map(([id, d]) => `- ${pack2.events.get(id)?.title} [${id}] (${pack2.events.get(id)?.classification}): ${d.disposition} \u2014 ${d.reason || ""}`);
+  if (devs.length) required.push("DEVIATIONS (original outcomes superseded by actual play; do not restore them):\n" + devs.join("\n"));
+  const hard = pendingHard(pack2, index.state);
+  const horizonEnd = checkpointTick + inp.horizon;
+  const dueSoon = hard.filter((h) => h.lo <= horizonEnd);
+  const later = hard.filter((h) => h.lo > horizonEnd);
+  const hardLines = dueSoon.map((h) => `- [${h.event.id}] ${formatTick(h.lo, inp.origin)}${h.hi !== h.lo ? " \u2013 " + formatTick(h.hi, inp.origin) : ""}${exactOf(pack2, h.event.id) ? "" : " (some time in this span; its exact time is not known)"}${afterNote(pack2, index.state, h.event.id)}${eventFrameTag(pack2, h.event.id, h.lo)}: ${h.event.required_description} REQUIRED OUTCOMES: ${h.event.outcomes.map((o) => `${o.entity_id}.${o.predicate}=${JSON.stringify(o.value)}`).join(", ")}${h.hi <= checkpointTick ? " **DUE NOW**" : ""}${castLine(h.event, index, checkpointTick, inp.origin)}`);
+  if (!inp.review) required.push("FUTURE OBLIGATIONS (HARD; fixed content/outcome/time; route may change):\n" + (hardLines.length ? hardLines.join("\n") : "- none within the current horizon") + (later.length ? `
+- later HARD obligations exist (${later.length}); do not contradict them.` : ""));
+  if (inp.forced) required.push("MODE: FORCED CONVERGENCE authorized by the controller \u2014 extraordinary world intervention may be depicted as a new event. It cannot erase history or choose the player's actions.");
+  if (inp.plan) {
+    const ready = inp.plan.steps.filter((s) => s.status === "ready" || s.status === "proposed").slice(0, 6);
+    if (ready.length) required.push("PROPOSED ACTIONS (intentions, NOT accomplished; NPCs know only what they plausibly know; if the user's message skips past a window, that action happened off-screen during the skip):\n" + ready.map((s) => `- [${s.step_id}] ${formatTick(s.earliest)}\u2013${formatTick(s.latest)} ${s.actors.map((a) => index.entityName(a)).join(", ")}: ${s.action} (${s.means}; ${s.visibility})`).join("\n"));
+  }
+  if (inp.stagedNotes.length) required.push("STAGED THIS OPERATION (validated but uncommitted):\n" + inp.stagedNotes.map((s) => "- " + s).join("\n"));
+  const restricted = occIds.map((id) => index.state.occurrences.get(id)).filter((o) => o.visibility.mode !== "public");
+  if (restricted.length) required.push(`KNOWLEDGE BOUNDARIES (world truth vs who knows it): ${restricted.length} record(s) above are not public and are known only to the knowers listed with them (none listed: no established knowledge holder). Physical consequences remain visible; do not disclose the hidden cause to the player or other NPCs${inp.perception?.player && READ4(index, inp.perception.player).nature?.version.perceives?.kinds.length ? " \u2014 except as a power that perceives reaches it (HOW THEY ARE)" : ""}.`);
+  if (retrieval.ambiguous.length) required.push("AMBIGUOUS REFERENCES (do not guess; keep ambiguity in narration):\n" + retrieval.ambiguous.map((a) => "- " + a).join("\n"));
+  if (inp.requiredContacts && !inp.review) required.push(inp.requiredContacts);
+  if (inp.hostile && !inp.review) required.push(inp.hostile);
+  if (inp.privateScene && !inp.review) required.push(inp.privateScene);
+  if (inp.worldLore && !inp.review) required.push(inp.worldLore);
+  if (inp.reaction && !inp.review) required.push(inp.reaction);
+  if (!inp.review) required.push("PLAYER SCOPE (exact current player input; do not add actions/consent/dialogue beyond it):\n" + (inp.playerScope.length ? inp.playerScope.map((s) => "- " + s).join("\n") : "- (no new player input in this operation)"));
+  if (inp.focus?.length) optional.push('PLAYER WANTS TO EXPERIENCE (\u5173\u6CE8; for these events only this overrides "do not steer"): give the player character natural in-world chances to be present or involved when each one starts \u2014 an invitation, a rumor or news that reaches them, an errand or a chance meeting that brings them there, characters who would plausibly involve them. Lead up to it plausibly; do not force its course or result, do not act or decide for the player, and accept a decline:\n' + inp.focus.join("\n"));
+  if (inp.opportunities.length) optional.push("PARTICIPATION OPPORTUNITIES (offer in-world only if plausible; never force; a decline is respected):\n" + inp.opportunities.map((s) => "- " + s).join("\n"));
+  const canonRef = dueSoon.slice(0, 3).map((h) => `- ${h.event.title}: original route \u2014 ${h.event.summary}`);
+  if (canonRef.length) optional.push("CANON REFERENCE (original routes; reference only, NOT facts):\n" + canonRef.join("\n"));
+  const openEvents = pack2.timeIndex.filter((t2) => t2.lo <= checkpointTick && t2.hi > checkpointTick && !index.state.dispositions.has(t2.id) && pack2.events.get(t2.id)?.classification !== "HARD" && !underWay.some((u) => u.id === t2.id) && triLabel(evalCondition(pack2.events.get(t2.id).canonical_preconditions, index.state, pack2, { tick: checkpointTick })) !== "FALSE").slice(0, 4);
+  const open = openEvents.map((t2) => {
+    const e = pack2.events.get(t2.id);
+    return `- ${e.title} (${e.classification}; ${formatTick(t2.lo, inp.origin)} \u2013 ${formatTick(t2.hi, inp.origin)}${afterNote(pack2, index.state, e.id)}${eventFrameTag(pack2, e.id, checkpointTick)}): ${e.summary.length > 160 ? e.summary.slice(0, 157) + "\u2026" : e.summary}${whyLine(e, index)}${castLine(e, index, checkpointTick, inp.origin)}`;
+  });
+  const soon = upcomingRoute(pack2, index.state, checkpointTick, 24 * 60).filter((u) => !starting.some((x) => x.event.id === u.event.id)).map((u) => `- ${eventTimeText({ ...u, exact: exactOf(pack2, u.event.id) }, inp.origin)}${afterNote(pack2, index.state, u.event.id)}${eventFrameTag(pack2, u.event.id, u.lo)} ${u.event.title}: ${causeOf(u.event)}`);
+  if (soon.length) optional.push("WHERE OTHER CHARACTERS STAND (background only; from the original story of the next 24 hours; what these characters currently know, want and are doing \u2014 NOT what must happen). Use it only so that characters act on their own knowledge and motives: nobody notices, learns or pursues something earlier than this implies. Do not steer toward these events or foreshadow them (a WORLD REACTION given above is the one way the world may reach the player, and the COMPANIONS section says how the people with the player handle theirs); the player may change them, and actual play wins over this:\n" + soon.join("\n"));
+  const openCast = openEvents.some((t2) => pack2.events.get(t2.id).cast?.length);
+  if (open.length) (openCast && !inp.review ? required : optional).push("CANON EVENTS WITHIN THEIR WINDOW (not happened yet in this branch; if the story does not reach them they are settled offscreen when the window ends; NOT facts; how far the original route binds depends on the class \u2014 rule below):\n" + open.join("\n"));
+  if (!inp.review && (underWay.length || starting.some((u) => u.event.classification !== "HARD") || open.length)) required.push(CLASS_RULE);
+  const castShown = openCast || starting.some((u) => u.event.cast?.length) || underWay.some((u) => pack2.events.get(u.id)?.cast?.length) || dueSoon.some((h) => h.event.cast?.length);
+  if (castShown && !inp.review) {
+    const due = underWay.flatMap((u) => {
+      const cast = pack2.events.get(u.id)?.cast || [];
+      const isHere = (c) => toTick(c.at) <= checkpointTick || (arrivedInPlay(index, u.id, c.entity_id) ?? Infinity) <= checkpointTick;
+      const here = cast.filter(isHere).map((c) => index.entityName(c.entity_id));
+      const next = cast.filter((c) => !isHere(c)).sort((a, b) => toTick(a.at) - toTick(b.at)).map((c) => `${index.entityName(c.entity_id)} at ${formatTick(toTick(c.at), inp.origin)}`);
+      return here.length || next.length ? [`- ${u.title}: present now \u2014 ${here.join(", ") || "nobody listed"}${next.length ? `; still to come \u2014 ${next.join(", ")}` : ""}. Everyone present now takes part in this reply's scene (someone not shown yet enters it now).`] : [];
+    });
+    required.push(CAST_RULE + (due.length ? "\nAT THE EVENT UNDER WAY:\n" + due.join("\n") : ""));
+  }
+  const frames = framesSection(pack2, index.state, checkpointTick, inp.origin, [...starting.map((u) => u.event.id), ...underWay.map((u) => u.id), ...dueSoon.map((h) => h.event.id), ...openEvents.map((t2) => t2.id), ...canon.map((c) => c.packEventId)]);
+  if (frames) required.splice(2, 0, frames);
+  if (inp.review) optional.length = 0;
+  const reqText = required.join("\n\n");
+  let text = reqText;
+  let truncated = false;
+  for (const o of optional) {
+    if (text.length + o.length + 2 <= inp.budgetChars) text += "\n\n" + o;
+    else truncated = true;
+  }
+  if (reqText.length > inp.budgetChars) {
+    if (!compact) return buildPacket(inp, true);
+    const need = Math.ceil((reqText.length + 2e3) / 1e4) * 1e4;
+    throw new EngineError("capacity", `Required Canon Engine context (${reqText.length} chars: ${hist.length} history records, ${states.length} entity states) exceeds the configured budget (${inp.budgetChars}). Matched history and scene constraints are never silently dropped; raise budgetChars in Canon Engine advanced settings (\u9AD8\u7EA7\u8BBE\u7F6E) to at least ${need}.`);
+  }
+  const facts = [hist.join("\n"), states.join("\n")].filter(Boolean).join("\n");
+  return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
 }
 
 // src/core/runtime/gate.ts

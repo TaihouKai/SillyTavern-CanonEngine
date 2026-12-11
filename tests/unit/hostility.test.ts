@@ -4,6 +4,8 @@ import { demoRaw, load } from './helpers';
 import { fightNow } from '../../src/core/combat';
 import { DANGER_CHANCE, LEVEL_FACTOR, grudgesNow, inHours, roll } from '../../src/core/hostility';
 import { validatePack } from '../../src/core/domain/pack';
+import { draftToRecord } from '../../src/core/runtime/replay';
+import { applyRecord, emptyState } from '../../src/core/domain/reducer';
 import type { CanonPack } from '../../src/core/domain/types';
 
 const PROFILE = { player: { name: 'Ash', aliases: [], summary: 'a dock worker who boxed as a youth', public_identity: 'works the piers' }, affiliations: [], places: [], resources: [], goals: [], relationships: [], knowers: [], uncertain: [] };
@@ -73,7 +75,7 @@ describe('主动敌对: the world comes for the player', () => {
     expect(x.host.chat.at(-1)!.text).toContain('[H3b]');
     expect(fightNow(st(x)).participants).toContain(thug);
     expect(grudgesNow(st(x))).toEqual([]);
-    expect(st(x).hostility.grudges.at(-1)).toMatchObject({ holder: thug, ended: 'avenged' });
+    expect(st(x).consequences.at(-1)).toMatchObject({ by: [thug], ended: 'avenged' });
   });
 
   it('HO1c a holder who dies within the reply (an event of the story) is not required to come', async () => {
@@ -116,7 +118,7 @@ describe('主动敌对: the world comes for the player', () => {
     expect(g[0]).toMatchObject({ holder: 'mira', comes: tick(1, 18, 0) });
     await turn(x, 'I apologize to Mira.', [{ text: 'Mira sighs: "Fine. Forget it." [H5]', evaluate: { scene_end: at(1, 7, 30), grudges_ended: [{ who: 'mira', quote: 'Fine. Forget it.' }] } }]);
     expect(grudgesNow(st(x))).toEqual([]);
-    expect(st(x).hostility.grudges.at(-1)).toMatchObject({ holder: 'mira', ended: 'reconciled' });
+    expect(st(x).consequences.at(-1)).toMatchObject({ by: ['mira'], ended: 'reconciled' });
   });
 
   it('HO3 a danger of where the player is comes when the roll lets it through (the same stretch gives the same answer), at most once a day; the switch stops dangers, not grudges', async () => {
@@ -186,5 +188,19 @@ describe('主动敌对: the world comes for the player', () => {
     expect(errs).toMatch(/linked from no place or organization/);
     expect(errs).toMatch(/hours and frequency are for dangers/);
     expect(load(withDanger()).combat.nodes.get('cb-harbor-muggers')?.frequency).toBe('common');
+  });
+
+  it('HO9 a grudge is a consequence of the ledger (hostile, by its holder); a game saved before that is read the same', () => {
+    const L = load(withDanger());
+    const draft = (extra: object) => ({ recordId: 'r1', kind: 'hostility', storyTime: { lo: 100, hi: 100, precision: 'minute' }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [], visibility: { mode: 'public', knower_ids: [] }, summary: '', evidenceKind: 'direct', ...extra }) as never;
+    const rec = draftToRecord(draft({ grudges: [{ holder: 'mira', why: 'the net', quote: 'you will pay', comes: 500, source: 'play' }] }), 1, 'main', 'c1');
+    expect((rec as { grudges?: unknown }).grudges).toBeUndefined();
+    expect(rec.consequences).toEqual([{ id: 'mira|', kind: 'grudge', what: 'the net', by: ['mira'], to: [], comes: 500, hostile: true, quote: 'you will pay', source: 'play' }]);
+    const s = emptyState(L);
+    applyRecord(s, rec);
+    expect(grudgesNow(s, 200)).toMatchObject([{ holder: 'mira', target: null, why: 'the net', quote: 'you will pay', comes: 500, since: 100, source: 'play' }]);
+    applyRecord(s, draftToRecord(draft({ recordId: 'r2', storyTime: { lo: 300, hi: 300, precision: 'minute' }, grudges: [{ holder: 'mira', why: 'the net', quote: '', comes: 500, ended: 'reconciled', source: 'play' }] }), 2, 'main', 'c2'));
+    expect(grudgesNow(s, 400)).toEqual([]);
+    expect(grudgesNow(s, 200)).toHaveLength(1);
   });
 });

@@ -1,6 +1,6 @@
 // Pure history replay: baseline + ordered validated ledger records -> world state.
 // Occurrences are kept separate from fluent state; a later reversal never erases an occurrence.
-import type { Condition, ContactInfo, EngagementInfo, RelationChange, TieInfo, FactDelta, FactValue, Id, LedgerRecord, Occurrence, RuntimeEntity, StoryTime, Tri } from './types';
+import type { Condition, ConsequenceChange, ContactInfo, EngagementInfo, RelationChange, TieInfo, FactDelta, FactValue, Id, LedgerRecord, Occurrence, RuntimeEntity, StoryTime, Tri } from './types';
 import { applyCombat, emptyCombatState, type CombatState } from '../combat/state';
 import { applyHostility, emptyHostilityState, type HostilityState } from '../hostility/state';
 import { UNKNOWN } from './types';
@@ -70,7 +70,9 @@ export interface WorldState {
   relations: RelationEntry[];
   /** 战斗: this game's combat changes (combat/state.ts). */
   combat: CombatState;
-  /** 主动敌对: grudges against the player and dangers that came to them (hostility/state.ts). */
+  /** What is to come of what happened, as the records changed it (consequences.ts), grudges among them. */
+  consequences: (ConsequenceChange & { recordId: string; seq: number; tick: number })[];
+  /** 主动敌对: the dangers that came to the player (hostility/state.ts). */
   hostility: HostilityState;
   runtimeEntities: Map<Id, RuntimeEntity & { recordId: string }>;
   /** 称呼: whom words of the story were found to mean, in record order (names.ts; WorldIndex.whoIs reads them). */
@@ -105,6 +107,7 @@ export function emptyState(pack: World): WorldState {
     ties: [],
     relations: [],
     combat: emptyCombatState(),
+    consequences: [],
     hostility: emptyHostilityState(),
     runtimeEntities: new Map(),
     names: [],
@@ -154,6 +157,7 @@ export function applyRecord(state: WorldState, rec: LedgerRecord): void {
   if (rec.tie) state.ties.push({ ...rec.tie, recordId: rec.recordId, seq: rec.sequence, tick });
   for (const r of rec.relations || []) state.relations.push({ ...r, recordId: rec.recordId, seq: rec.sequence, tick });
   applyCombat(state.combat, rec, tick);
+  for (const c of rec.consequences || []) state.consequences.push({ ...c, recordId: rec.recordId, seq: rec.sequence, tick });
   applyHostility(state.hostility, rec, tick);
   // a later Persona read describes the player (and the Persona's own people, groups, places) anew: it wins
   for (const re of rec.runtimeEntities || []) if (!state.runtimeEntities.has(re.id) || rec.kind === 'persona_seed') state.runtimeEntities.set(re.id, { ...re, recordId: rec.recordId });

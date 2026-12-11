@@ -7,7 +7,7 @@
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './domain/world';
 import { applyRecord, emptyState, factAt, factHistory, type OccurrenceEntry, type Transition, type WorldState } from './domain/reducer';
 import { WorldIndex } from './domain/world-query';
-import { grudgesNow } from './domain/grudges';
+import { comingAt, grudgeId, grudgesNow } from './domain/consequences';
 import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Until } from './domain/types';
 import { EngineError } from './domain/util';
 
@@ -78,12 +78,8 @@ export type Entry = {
    *  know the one with that id, or without an id anything about the subject. */
   | { type: 'knows'; at: Time; knower: Id; subject: Id; id?: string; about?: string; events?: string[]; forgotten?: boolean });
 
-/** A change of a consequence, as its entry gave it. */
-interface Pending { id: string; what: string; because: string[]; by: Id[]; to: Id[]; informs: Id[]; comes: number; lapses?: number; hostile: boolean; over: boolean; tick: number }
-
 export interface State {
   readonly world: World;
-  readonly _pending: readonly Pending[];
   /** Internal form (not part of the interface). */
   readonly _state: WorldState;
   readonly _index: WorldIndex;
@@ -119,9 +115,8 @@ function delta(c: Change, where: string, world: World, known: (id: Id) => boolea
 }
 
 /** The ledger records the entries stand for (the engine's own record format; ids follow from positions). */
-function toRecords(entries: readonly Entry[], world: World): { records: LedgerRecord[]; pending: Pending[] } {
+function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
   const out: LedgerRecord[] = [];
-  const pending: Pending[] = [];
   const coming = new Set<string>();
   const events = new Set<string>();
   let clock = world.start;
@@ -185,21 +180,22 @@ function toRecords(entries: readonly Entry[], world: World): { records: LedgerRe
       const because = earlier(e.because, 'because', where);
       const ids = idsOf('grudge', `${e.holder}|${e.target}`, e.id, !!e.over, `g${i + 1}`, where);
       if (ids.length) push(i, '', { kind: 'hostility', storyTime: st, summary: `Grudge: ${e.holder} against ${e.target}`,
-        grudges: ids.map((key) => ({ key, holder: e.holder, target: e.target, why: e.why || '', quote: '', comes: e.comes ?? st.lo, source: 'ui' as const, ...(because.length ? { because } : {}), ...(e.over ? { ended: 'ui' as const } : {}) })) });
+        consequences: ids.map((key) => ({ id: grudgeId(e.holder, e.target, key), kind: 'grudge' as const, key, what: e.why || '', by: [e.holder], to: [e.target], comes: e.comes ?? st.lo, hostile: true, source: 'ui' as const,
+          ...(because.length ? { because } : {}), ...(e.over ? { over: true, ended: 'ui' as const } : {}) })) });
     } else if (e.type === 'consequence') {
       if (e.id !== undefined && (typeof e.id !== 'string' || !e.id)) bad(`${where}: "id" is a text`);
       const id = e.id ?? `c${i + 1}`;
       if (e.over) {
         if (!coming.has(id)) bad(`${where}: no earlier consequence "${id}"`);
-        pending.push({ id, what: '', because: [], by: [], to: [], informs: [], comes: st.lo, hostile: false, over: true, tick: st.lo });
+        push(i, '', { kind: 'consequence', storyTime: st, summary: `Settled: ${id}`, consequences: [{ id, what: '', by: [], to: [], comes: st.lo, over: true }] });
       } else {
         if (typeof e.what !== 'string' || !e.what.trim()) bad(`${where}: a consequence says what will happen ("what")`);
         if (e.comes !== undefined && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
         const comes = e.comes ?? st.lo;
         if (e.lapses !== undefined && (!Number.isInteger(e.lapses) || e.lapses <= comes)) bad(`${where}: "lapses" is a whole number of ticks after "comes"`);
         coming.add(id);
-        pending.push({ id, what: e.what!.trim(), because: earlier(e.because, 'because', where), by: all(e.by, 'by', where), to: all(e.to, 'to', where), informs: all(e.informs, 'informs', where), comes,
-          ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile, over: false, tick: st.lo });
+        push(i, '', { kind: 'consequence', storyTime: st, summary: e.what!.trim(), consequences: [{ id, what: e.what!.trim(), because: earlier(e.because, 'because', where), by: all(e.by, 'by', where), to: all(e.to, 'to', where),
+          informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile }] });
       }
     } else if (e.type === 'learn') {
       if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
@@ -227,15 +223,14 @@ function toRecords(entries: readonly Entry[], world: World): { records: LedgerRe
       push(i, '', { kind: 'world_event', storyTime: st, summary: e.title, factsSetOrUnset: deltas, eventOccurrenceIds: [id], occurrences: [occ], visibility });
     } else bad(`${where}: unknown entry type`);
   });
-  return { records: out, pending };
+  return out;
 }
 
 /** The state the entries give in this world. */
 export function reduce(world: World, entries: readonly Entry[]): State {
   const s = emptyState(world);
-  const { records, pending } = toRecords(entries, world);
-  for (const r of records) applyRecord(s, r);
-  return { world, _state: s, _index: new WorldIndex(world, s), _pending: pending };
+  for (const r of toRecords(entries, world)) applyRecord(s, r);
+  return { world, _state: s, _index: new WorldIndex(world, s) };
 }
 
 /** What made a fact what it is: the entry (its position in the entries, from 1), and the id of its event, or the
@@ -286,17 +281,14 @@ const when = (at: unknown, what: string): void => { if (at !== undefined && !Num
 /** What is to come, in force at a time: consequences (the latest change of each, not over, not lapsed, not one whose
  *  doers are all dead) and grudges, earliest first. */
 function coming(s: State, at: number): ConsequenceView[] {
-  const last = new Map<string, { p: Pending; since: number }>();
-  for (const p of s._pending) { if (p.tick > at) continue; const was = last.get(p.id); last.set(p.id, { p, since: was && !was.p.over ? was.since : p.tick }); }
-  const dead = (id: Id) => { const a = factAt(s._state, id, 'alive', { tick: at }); return a.known && a.value === false; };
   const unaware = (by: Id[], because: string[]) => by.filter((who) => because.some((e) => { const o = s._state.occurrences.get(e); return !!o && !knows(o, who, at); }));
   const out: ConsequenceView[] = [];
-  for (const { p, since } of last.values()) {
-    if (p.over || (p.lapses !== undefined && at >= p.lapses) || (p.by.length && p.by.every(dead))) continue;
-    out.push({ id: p.id, kind: 'consequence', what: p.what, by: p.by, to: p.to, informs: p.informs, because: p.because, since, comes: p.comes, ...(p.lapses !== undefined ? { lapses: p.lapses } : {}), hostile: p.hostile, unaware: unaware(p.by, p.because) });
+  for (const c of comingAt(s._state, at)) {
+    const because = c.because || [];
+    if (c.kind === 'grudge') { if (c.to.length) out.push({ id: c.key ?? '', kind: 'grudge', what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) }); }
+    else out.push({ id: c.id, kind: 'consequence', what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, unaware: unaware(c.by, because) });
   }
-  for (const g of grudgesNow(s._state, at)) if (g.target !== null) out.push({ id: g.key ?? '', kind: 'grudge', what: g.why, by: [g.holder], to: [g.target], informs: [], because: g.because || [], since: g.since, comes: g.comes, hostile: true, unaware: unaware([g.holder], g.because || []) });
-  return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : 1));
+  return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
 
 export const query = {

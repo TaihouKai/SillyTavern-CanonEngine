@@ -256,6 +256,7 @@ export type RecordKind =
   | 'scene_frame'
   | 'combat'
   | 'hostility'
+  | 'consequence'
   | 'naming';
 
 /** What a player decision or a contact is about. event/arc: pack ids; faction: an organization entity id;
@@ -425,7 +426,8 @@ export interface LedgerRecord {
   witnessed?: Witnessed[];
   /** 主动敌对 (any record that changes them; kind hostility: the panel): who holds a grudge against the player, and a
    *  danger of the setting that came to the player at this record's time. */
-  grudges?: GrudgeChange[];
+  /** What is to come of what happened, as it changes (consequences.ts): taken up, changed, settled. */
+  consequences?: ConsequenceChange[];
   /** Someone the game knew under another name or a description, now named (runtime entities only): the new name
    *  becomes their name, the old one an alias. */
   renames?: { id: Id; name: string }[];
@@ -446,7 +448,15 @@ export interface NameBinding { words: string; id: Id; quote: string; source: 'pl
 /** Someone who holds a grudge against the player character and means to come for them. comes: the earliest story
  *  time they come (tick). ended: why it is over — avenged (they came: a fight with the player began), reconciled (the
  *  story made peace), ui (the player took it away in the panel). The latest change per holder holds. */
-export interface GrudgeChange { /** One of several grudges of the holder against the target (the kernel's; none: the one of that pair). */ key?: string; /** The events it is held for. */ because?: string[]; holder: Id; /** Whom it is held against (records made before targets were written have none: that game's one player character). */ target?: Id; why: string; quote: string; comes: number; ended?: 'avenged' | 'reconciled' | 'ui'; source: 'play' | 'ui' }
+/** A change of something that is to come of what happened (domain/consequences.ts): the whole of it as it stands from
+ *  this record on (a record with the id of an earlier one changes that one). what: what will happen; because: the
+ *  events it comes of; by: who does it (nobody: it happens by itself); to: whom or what it reaches; informs: who comes
+ *  to know of its causes when it happens; comes: the earliest story time; lapses: from then on it no longer comes;
+ *  over: settled (ended: how, when that is said). kind grudge: one holds it against one other (by: the holder, to: the
+ *  target, or nobody for a record made before targets were written: that game's one player character; key: one of
+ *  several of the pair). quote: the words it was read from; source: play, or the panel / the caller (ui). */
+export interface ConsequenceChange { id: string; kind?: 'grudge'; key?: string; what: string; because?: string[]; by: Id[]; to: Id[]; informs?: Id[]; comes: number; lapses?: number; hostile?: boolean;
+  over?: boolean; ended?: 'avenged' | 'reconciled' | 'ui'; quote?: string; source?: 'play' | 'ui' }
 
 /** Where a combat change comes from, highest first: the player's own word or the panel (ui), the Persona, play (an
  *  accepted reply, a combat ruling), and last what the combat analysis filled in where nothing said anything (fill),

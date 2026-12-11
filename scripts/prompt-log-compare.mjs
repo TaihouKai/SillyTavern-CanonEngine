@@ -15,7 +15,9 @@ const load = (dir) => {
   for (const f of readdirSync(dir)) for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) {
     if (!line) continue;
     const r = JSON.parse(line), key = `${f} :: ${r.test}`;
-    const text = mask(JSON.stringify({ task: r.task, payload: r.payload }));
+    // NO_STATE_DIGEST=1: a change of the state's own shape (the inspector's view and the counts still compare)
+    const payload = process.env.NO_STATE_DIGEST && r.task === 'state' ? { ...r.payload, state: 0 } : r.payload;
+    const text = mask(JSON.stringify({ task: r.task, payload }));
     if (!out.has(key)) out.set(key, []);
     out.get(key).push(text);
   }

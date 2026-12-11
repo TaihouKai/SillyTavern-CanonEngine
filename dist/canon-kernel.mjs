@@ -30876,33 +30876,49 @@ function applyCombat(cs, rec, tick) {
   for (const x of rec.witnessed || []) cs.witnessed.push({ ...x, ...at });
 }
 
-// src/core/domain/grudges.ts
-function grudgesNow(state, tick = state.clock.lo, target) {
+// src/core/domain/consequences.ts
+var grudgeId = (holder, target, key2) => `${holder}|${target ?? ""}${key2 === void 0 ? "" : `|${key2}`}`;
+function comingAt(state, tick = state.clock.lo) {
   const last = /* @__PURE__ */ new Map();
-  for (const g of state.hostility.grudges) {
-    if (g.tick > tick) continue;
-    if (target !== void 0 && g.target !== void 0 && g.target !== target) continue;
-    const key2 = `${g.holder}|${g.target ?? ""}${g.key === void 0 ? "" : `|${g.key}`}`;
-    const prev = last.get(key2);
-    last.set(key2, { g, since: prev && !prev.g.ended ? prev.since : g.tick });
+  for (const c of state.consequences) {
+    if (c.tick > tick) continue;
+    const k = `${c.kind ?? ""}|${c.id}`;
+    const prev = last.get(k);
+    last.set(k, { c, since: prev && !prev.c.over ? prev.since : c.tick });
   }
+  const dead = (id) => {
+    const a = factAt(state, id, "alive", { tick });
+    return a.known && a.value === false;
+  };
   const out = [];
-  for (const { g, since } of last.values()) {
-    if (g.ended) continue;
-    const alive = factAt(state, g.holder, "alive", { tick });
-    if (alive.known && alive.value === false) continue;
-    out.push({ holder: g.holder, target: g.target ?? null, why: g.why, quote: g.quote, comes: g.comes, since, source: g.source, recordId: g.recordId, ...g.key !== void 0 ? { key: g.key } : {}, ...g.because ? { because: g.because } : {} });
+  for (const { c, since } of last.values()) {
+    if (c.over || c.lapses !== void 0 && tick >= c.lapses || c.by.length && c.by.every(dead)) continue;
+    const { seq: _s, tick: _t, ...change } = c;
+    out.push({ ...change, since });
   }
-  return out.sort((a, b) => a.comes - b.comes);
+  return out;
+}
+function grudgesNow(state, tick = state.clock.lo, target) {
+  return comingAt(state, tick).filter((c) => c.kind === "grudge" && (target === void 0 || !c.to.length || c.to[0] === target)).map((c) => ({
+    holder: c.by[0],
+    target: c.to[0] ?? null,
+    why: c.what,
+    quote: c.quote || "",
+    comes: c.comes,
+    since: c.since,
+    source: c.source || "play",
+    recordId: c.recordId,
+    ...c.key !== void 0 ? { key: c.key } : {},
+    ...c.because ? { because: c.because } : {}
+  })).sort((a, b) => a.comes - b.comes);
 }
 
 // src/core/hostility/state.ts
 var READ2 = aspectReader(["setting"]);
 var WRITTEN = aspectWritten(["setting"]);
-var emptyHostilityState = () => ({ grudges: [], dangers: [] });
+var emptyHostilityState = () => ({ dangers: [] });
 function applyHostility(hs, rec, tick) {
   const at = { recordId: rec.recordId, seq: rec.sequence, tick };
-  for (const g of rec.grudges || []) hs.grudges.push({ ...g, ...at });
   if (rec.danger) hs.dangers.push({ ...rec.danger, ...at });
 }
 
@@ -30960,6 +30976,7 @@ function emptyState(pack2) {
     ties: [],
     relations: [],
     combat: emptyCombatState(),
+    consequences: [],
     hostility: emptyHostilityState(),
     runtimeEntities: /* @__PURE__ */ new Map(),
     names: [],
@@ -31007,6 +31024,7 @@ function applyRecord(state, rec) {
   if (rec.tie) state.ties.push({ ...rec.tie, recordId: rec.recordId, seq: rec.sequence, tick });
   for (const r of rec.relations || []) state.relations.push({ ...r, recordId: rec.recordId, seq: rec.sequence, tick });
   applyCombat(state.combat, rec, tick);
+  for (const c of rec.consequences || []) state.consequences.push({ ...c, recordId: rec.recordId, seq: rec.sequence, tick });
   applyHostility(state.hostility, rec, tick);
   for (const re of rec.runtimeEntities || []) if (!state.runtimeEntities.has(re.id) || rec.kind === "persona_seed") state.runtimeEntities.set(re.id, { ...re, recordId: rec.recordId });
   for (const r of rec.renames || []) {
@@ -31648,7 +31666,6 @@ function delta(c, where, world, known) {
 }
 function toRecords(entries, world) {
   const out = [];
-  const pending = [];
   const coming2 = /* @__PURE__ */ new Set();
   const events = /* @__PURE__ */ new Set();
   let clock = world.start;
@@ -31730,21 +31747,33 @@ function toRecords(entries, world) {
         kind: "hostility",
         storyTime: st,
         summary: `Grudge: ${e.holder} against ${e.target}`,
-        grudges: ids.map((key2) => ({ key: key2, holder: e.holder, target: e.target, why: e.why || "", quote: "", comes: e.comes ?? st.lo, source: "ui", ...because.length ? { because } : {}, ...e.over ? { ended: "ui" } : {} }))
+        consequences: ids.map((key2) => ({
+          id: grudgeId(e.holder, e.target, key2),
+          kind: "grudge",
+          key: key2,
+          what: e.why || "",
+          by: [e.holder],
+          to: [e.target],
+          comes: e.comes ?? st.lo,
+          hostile: true,
+          source: "ui",
+          ...because.length ? { because } : {},
+          ...e.over ? { over: true, ended: "ui" } : {}
+        }))
       });
     } else if (e.type === "consequence") {
       if (e.id !== void 0 && (typeof e.id !== "string" || !e.id)) bad(`${where}: "id" is a text`);
       const id = e.id ?? `c${i + 1}`;
       if (e.over) {
         if (!coming2.has(id)) bad(`${where}: no earlier consequence "${id}"`);
-        pending.push({ id, what: "", because: [], by: [], to: [], informs: [], comes: st.lo, hostile: false, over: true, tick: st.lo });
+        push(i, "", { kind: "consequence", storyTime: st, summary: `Settled: ${id}`, consequences: [{ id, what: "", by: [], to: [], comes: st.lo, over: true }] });
       } else {
         if (typeof e.what !== "string" || !e.what.trim()) bad(`${where}: a consequence says what will happen ("what")`);
         if (e.comes !== void 0 && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
         const comes = e.comes ?? st.lo;
         if (e.lapses !== void 0 && (!Number.isInteger(e.lapses) || e.lapses <= comes)) bad(`${where}: "lapses" is a whole number of ticks after "comes"`);
         coming2.add(id);
-        pending.push({
+        push(i, "", { kind: "consequence", storyTime: st, summary: e.what.trim(), consequences: [{
           id,
           what: e.what.trim(),
           because: earlier(e.because, "because", where),
@@ -31753,10 +31782,8 @@ function toRecords(entries, world) {
           informs: all(e.informs, "informs", where),
           comes,
           ...e.lapses !== void 0 ? { lapses: e.lapses } : {},
-          hostile: !!e.hostile,
-          over: false,
-          tick: st.lo
-        });
+          hostile: !!e.hostile
+        }] });
       }
     } else if (e.type === "learn") {
       if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
@@ -31801,13 +31828,12 @@ function toRecords(entries, world) {
       push(i, "", { kind: "world_event", storyTime: st, summary: e.title, factsSetOrUnset: deltas, eventOccurrenceIds: [id], occurrences: [occ], visibility: visibility2 });
     } else bad(`${where}: unknown entry type`);
   });
-  return { records: out, pending };
+  return out;
 }
 function reduce2(world, entries) {
   const s = emptyState(world);
-  const { records, pending } = toRecords(entries, world);
-  for (const r of records) applyRecord(s, r);
-  return { world, _state: s, _index: new WorldIndex(world, s), _pending: pending };
+  for (const r of toRecords(entries, world)) applyRecord(s, r);
+  return { world, _state: s, _index: new WorldIndex(world, s) };
 }
 var view = (o, at = Infinity) => ({
   id: o.occurrenceId,
@@ -31839,27 +31865,18 @@ var when = (at, what) => {
   if (at !== void 0 && !Number.isInteger(at)) bad(`${what}: "at" is a whole number of ticks`);
 };
 function coming(s, at) {
-  const last = /* @__PURE__ */ new Map();
-  for (const p of s._pending) {
-    if (p.tick > at) continue;
-    const was = last.get(p.id);
-    last.set(p.id, { p, since: was && !was.p.over ? was.since : p.tick });
-  }
-  const dead = (id) => {
-    const a = factAt(s._state, id, "alive", { tick: at });
-    return a.known && a.value === false;
-  };
   const unaware = (by, because) => by.filter((who) => because.some((e) => {
     const o = s._state.occurrences.get(e);
     return !!o && !knows(o, who, at);
   }));
   const out = [];
-  for (const { p, since } of last.values()) {
-    if (p.over || p.lapses !== void 0 && at >= p.lapses || p.by.length && p.by.every(dead)) continue;
-    out.push({ id: p.id, kind: "consequence", what: p.what, by: p.by, to: p.to, informs: p.informs, because: p.because, since, comes: p.comes, ...p.lapses !== void 0 ? { lapses: p.lapses } : {}, hostile: p.hostile, unaware: unaware(p.by, p.because) });
+  for (const c of comingAt(s._state, at)) {
+    const because = c.because || [];
+    if (c.kind === "grudge") {
+      if (c.to.length) out.push({ id: c.key ?? "", kind: "grudge", what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
+    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, unaware: unaware(c.by, because) });
   }
-  for (const g of grudgesNow(s._state, at)) if (g.target !== null) out.push({ id: g.key ?? "", kind: "grudge", what: g.why, by: [g.holder], to: [g.target], informs: [], because: g.because || [], since: g.since, comes: g.comes, hostile: true, unaware: unaware([g.holder], g.because || []) });
-  return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : 1));
+  return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
 var query = {
   /** The clock: the latest time the entries reached. */
@@ -32926,7 +32943,7 @@ var foresee2 = {
       coming: query.consequences(s).map((c) => `${c.by.join(", ") || "(nobody)"} | ${c.to.join(", ") || "(nobody in particular)"} | ${c.what}`),
       events: focal.map((o) => line(o.occurrenceId))
     };
-    const context = { prefix: input.idPrefix || `f${now}.${s._pending.length}`, now, limit };
+    const context = { prefix: input.idPrefix || `f${now}.${s._state.consequences.filter((c) => c.kind !== "grudge").length}`, now, limit };
     return {
       task: "foresee",
       schema: foresee_schema_default,

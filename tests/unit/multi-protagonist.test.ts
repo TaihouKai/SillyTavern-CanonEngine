@@ -80,12 +80,12 @@ describe('several player characters', () => {
     await turn(x, 'Osk refuses to ferry Mira across.', 'Mira glares at Osk. "You will regret this, ferryman."',
       { grudges: [{ who: 'mira', why: 'he refused her the crossing', quote: 'You will regret this, ferryman.', comes: null, target: osk }] });
     const st = x.engine.current!.replay.state;
-    expect(st.hostility.grudges.map((g) => [g.holder, g.target])).toEqual([['mira', osk]]);
+    expect(st.consequences.map((g) => [g.by[0], g.to[0]])).toEqual([['mira', osk]]);
     // the same holder may hold another against the lead: both stand
     await turn(x, 'I laugh at Mira.', 'Mira turns on Vera. "And you — I will not forget this."',
       { grudges: [{ who: 'mira', why: 'she laughed at her', quote: 'I will not forget this.', comes: null }] });
     const st2 = x.engine.current!.replay.state;
-    expect(st2.hostility.grudges.map((g) => [g.holder, g.target])).toEqual([['mira', osk], ['mira', vera]]);
+    expect(st2.consequences.map((g) => [g.by[0], g.to[0]])).toEqual([['mira', osk], ['mira', vera]]);
     expect(x.model.tasks('evaluate').slice(-1)[0].input.grudges_now).toEqual([{ who: 'mira | Mira', why: 'he refused her the crossing', target: 'Osk' }]);
   });
 
@@ -95,7 +95,7 @@ describe('several player characters', () => {
     const [vera, osk] = x.engine.protagonists().map((p) => p.profile.playerId);
     await turn(x, 'Osk throws her satchel into the harbor.', 'Mira stands. "You will pay for that. Tonight."',
       { grudges: [{ who: 'mira', why: 'Osk threw her satchel into the harbor', quote: 'You will pay for that. Tonight.', comes: null }] });
-    expect(x.engine.current!.replay.state.hostility.grudges.map((g) => [g.holder, g.target])).toEqual([['mira', osk]]);
+    expect(x.engine.current!.replay.state.consequences.map((g) => [g.by[0], g.to[0]])).toEqual([['mira', osk]]);
     expect(vera).not.toBe(osk);
   });
 
@@ -120,7 +120,7 @@ describe('several player characters', () => {
       const fight = fightNow(x.engine.current!.replay.state);
       expect(fight.participants.sort()).toEqual(['mira', osk].sort());
       expect(fight.participants).not.toContain(vera);
-      expect(x.engine.current!.replay.state.hostility.grudges.slice(-1)[0]).toMatchObject({ holder: 'mira', target: osk, ended: 'avenged' });
+      expect(x.engine.current!.replay.state.consequences.slice(-1)[0]).toMatchObject({ by: ['mira'], to: [osk], ended: 'avenged' });
     } else throw new Error('the grudge was not due: ' + JSON.stringify(x.engine.current!.replay.state.clock));
   });
 

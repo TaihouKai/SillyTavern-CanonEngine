@@ -7,6 +7,7 @@ import type { WorldState } from '../domain/reducer';
 import { applyRecord, emptyState, evalCondition, factAt, triLabel } from '../domain/reducer';
 import { hashObject, quickHash, quoteInText, sha256, stableStringify } from '../domain/util';
 import type { Interpretation, ManualRecord, RecordDraft, SourceEntry } from './types';
+import { grudgeChange, type GrudgeChange } from '../hostility';
 
 export const baseKey = (e: { messageId: string; variantId: string; contentHash: string }) => `${e.messageId}:${e.variantId}:${e.contentHash}`;
 
@@ -172,6 +173,9 @@ export function validateAgainstPrefix(interp: Interpretation, state: WorldState,
 }
 
 export function draftToRecord(d: RecordDraft, seq: number, branchId: string, commitId: string): LedgerRecord {
+  // (a game saved before 1.60 keeps its grudges under their own name: they are consequences of the ledger now)
+  const old = (d as { grudges?: GrudgeChange[] }).grudges;
+  if (old) { const { grudges: _g, ...rest } = d as RecordDraft & { grudges?: unknown }; d = { ...rest, ...(old.length ? { consequences: old.map(grudgeChange) } : {}) }; }
   return { ...d, sequence: seq, branchId, commitId };
 }
 
