@@ -1,7 +1,7 @@
 // The ledger as a game keeps it: the kernel's state (reducer.ts) and, beside it, what the session and its modules
 // replay from the same records: the original story's events as they were settled, the player's decisions and the
 // contacts that reached them, fights, dangers, the scene's frame.
-import { type Id, type LedgerRecord, type Tri, UNKNOWN, type World, valuesEqual, applyKernel, emptyKernelState, factAt, type Checkpoint, type KernelState, type Settled } from '../kernel';
+import { type Id, type LedgerRecord, type Tri, UNKNOWN, type World, valuesEqual, applyKernel, emptyKernelState, settle, factAt, type Checkpoint, type KernelState, type Settled } from '../kernel';
 import type { Condition, ContactInfo, EngagementInfo } from './types';
 import type { LoadedPack } from './pack';
 import { applyCombat, emptyCombatState, type CombatState } from '../combat/state';
@@ -20,7 +20,9 @@ export interface Disposition extends Settled {
 export interface EngagementEntry extends EngagementInfo { recordId: string; seq: number; tick: number }
 export interface ContactEntry extends ContactInfo { recordId: string; seq: number; tick: number }
 export interface WorldState extends KernelState {
-  dispositions: Map<Id, Disposition>;
+  /** How each original event of the pack was settled in this game (the kernel's table of settled markers, with what
+   *  a game keeps about each). */
+  settled: Map<Id, Disposition>;
   declines: Map<Id, string>;
   /** Narrative integration: the player's decisions and the contacts that reached them, in record order. */
   engagements: EngagementEntry[];
@@ -38,7 +40,7 @@ export interface WorldState extends KernelState {
 }
 
 export function emptyState(pack: World): WorldState {
-  return { ...emptyKernelState(pack), dispositions: new Map(), declines: new Map(), engagements: [], contacts: [], combat: emptyCombatState(), hostility: emptyHostilityState(), enactedSteps: new Map(), sceneFrame: null, told: new Map() };
+  return { ...emptyKernelState(pack), settled: new Map(), declines: new Map(), engagements: [], contacts: [], combat: emptyCombatState(), hostility: emptyHostilityState(), enactedSteps: new Map(), sceneFrame: null, told: new Map() };
 }
 
 /** Apply one record. Idempotent: re-applying the same recordId is a no-op (P16). */
@@ -46,15 +48,16 @@ export function applyRecord(state: WorldState, rec: LedgerRecord): void {
   if (state.recordById.has(rec.recordId)) return;
   applyKernel(state, rec);
   const tick = rec.storyTime.lo;
-  if (rec.packEventId && rec.disposition && (rec.override || !state.dispositions.has(rec.packEventId))) {
-    state.dispositions.set(rec.packEventId, {
+  if (rec.packEventId && rec.disposition) {
+    settle(state, rec.packEventId, {
       disposition: rec.disposition,
+      happened: rec.disposition === 'occurred',
       recordId: rec.recordId,
       occurrenceId: rec.eventOccurrenceIds[0],
       tick,
       reason: rec.dispositionReason,
       seq: rec.sequence,
-    });
+    }, !!rec.override);
   }
   if (rec.kind === 'participation_decline' && rec.declinedEventId) state.declines.set(rec.declinedEventId, rec.recordId);
   if (rec.engagement) state.engagements.push({ ...rec.engagement, recordId: rec.recordId, seq: rec.sequence, tick });
@@ -104,7 +107,7 @@ export function evalCondition(c: Condition, state: WorldState, pack: LoadedPack,
     return valuesEqual(f.value!, c.fact.value);
   }
   // occurred
-  const d = state.dispositions.get(c.occurred);
+  const d = state.settled.get(c.occurred);
   if (d) {
     if (d.tick > cp.tick) return false;
     // happened differently: it did happen, but whether what depends on it still follows is a judgement on

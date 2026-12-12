@@ -95,7 +95,7 @@ export class GameIndex extends WorldIndex {
   relationsDue(eventIds: Iterable<Id>): RelationDue[] {
     const out: RelationDue[] = [];
     for (const e of new Set(eventIds)) {
-      const d = this.state.dispositions.get(e);
+      const d = this.state.settled.get(e);
       if (!d || d.disposition === 'omitted') continue;
       for (const k of this.pack.relationsAt.get(e) || []) {
         const r = this.world.relations.get(k)!;
@@ -122,13 +122,13 @@ export class GameIndex extends WorldIndex {
 
   /** Beats that show a canonical event under way without settling its result. */
   inProgressBeats(eventId: Id): Occurrence[] {
-    if (this.state.dispositions.has(eventId)) return [];
+    if (this.state.settled.has(eventId)) return [];
     return [...this.state.occurrences.values()].filter((o) => o.inProgressOf === eventId).sort((a, b) => a.time.lo - b.time.lo);
   }
 
   /** After story: later developments of a settled event that its result does not include yet (重新分析 merges them). */
   afterStory(eventId: Id): Occurrence[] {
-    const d = this.state.dispositions.get(eventId);
+    const d = this.state.settled.get(eventId);
     if (!d) return [];
     const merged = new Set((d.occurrenceId && this.state.occurrences.get(d.occurrenceId)?.linkedFrom) || []);
     return [...this.state.occurrences.values()].filter((o) => o.afterOf === eventId && !merged.has(o.occurrenceId)).sort((a, b) => a.time.lo - b.time.lo);
@@ -137,7 +137,7 @@ export class GameIndex extends WorldIndex {
   canonStatus(eventId: Id, nowTick: number): CanonStatusView | null {
     const ev = this.pack.events.get(eventId);
     if (!ev) return null;
-    const d = this.state.dispositions.get(eventId);
+    const d = this.state.settled.get(eventId);
     const t = this.pack.timeIndex.find((x) => x.id === eventId);
     let status: CanonStatusView['status'];
     let note = '';

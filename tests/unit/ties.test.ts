@@ -81,7 +81,7 @@ describe('relations between people, the player character like anyone', () => {
     // the ambush happens: the next stage holds from then on
     const ambush = { scene_end: at(1, 10, 30), occurrences: [occ('o1', 'Ambush on the road', 'Tomas drags Mira into his shed', { pack_event_id: 'medic-ambush', disposition: 'occurred', actors: ['mira', 'tomas'] })], scene_entities: ['mira', 'tomas'] };
     expect(await turn(x, 'I wait.', 'At 10:00 bolts fly; Tomas drags Mira into his shed. [R1c]', ambush)).toBe(true);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('occurred');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('occurred');
     expect(idx().relationNow('mira', 'tomas')).toMatchObject({ bond: 'close friends since the ambush', source: 'pack' });
     await turn(x, 'I look in on them.', 'The shed. [R1d]', { scene_end: at(1, 10, 40), scene_entities: ['mira', 'tomas'] });
     rel = section(ctx(x), 'RELATIONSHIPS');
@@ -191,7 +191,7 @@ describe('relations between people, the player character like anyone', () => {
     x.model.on('relate', null, { pairs: [{ n: 1, changed: false }] });
     const ambush = { scene_end: at(1, 10, 30), occurrences: [occ('o1', 'Ambush on the road', 'Mira escapes alone; Tomas never sees it', { pack_event_id: 'medic-ambush', disposition: 'diverged', actors: ['mira'], account: 'Mira escapes alone; Tomas never sees it' })] };
     await turn(x, 'I pull Mira away before the bolts.', 'Mira escapes alone; Tomas never sees it. [D1]', ambush);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
     expect(x.model.tasks('relate').at(-1)!.input.events[0].actual).toMatch(/^otherwise: Mira escapes alone/);
     expect(x.engine.current!.index.relationNow('mira', 'tomas')).toMatchObject({ bond: 'neighbours on the harbor road', source: 'pack' });
     // the stage of that event is no longer to come (not even with spoilers)
@@ -334,7 +334,7 @@ describe('relations between people, the player character like anyone', () => {
     const asked = x.model.tasks('adjudicate').find((c) => c.input.candidate?.id === 'medic-ambush')!.input;
     expect(asked.recent_actual_play_with_these_characters[0]).toMatch(/^Mira stayed with the player character the whole time from D1 06:30 to D1 12:00/);
     // the omission stands (no beat had to rule it out), and the pair stays as it was
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('omitted');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('omitted');
     expect(x.engine.current!.index.relationNow('mira', 'tomas')).toMatchObject({ bond: 'neighbours on the harbor road', source: 'pack' });
   });
 

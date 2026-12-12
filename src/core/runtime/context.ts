@@ -1,6 +1,6 @@
 // Controller-owned retrieval (causal OR mentioned, plus scene/entity constraints) and the
 // bounded GM context packet. The model receives record CONTENT, never bare ids.
-import { type Id, type MindProfile, type NatureVersion, type PerceiveKind, type RelationView, pairKey, addressLine, aspectReader, type HistoryRecordView, type EntityStateView, formatStoryTime, formatTick, toTick, EngineError, sha256, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { DELIBERATION_TEXT, MIND_FIELDS, type Id, type MindProfile, type NatureVersion, type PerceiveKind, type RelationView, pairKey, addressLine, aspectReader, type HistoryRecordView, type EntityStateView, formatStoryTime, formatTick, toTick, EngineError, sha256, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText, startsText } from '../game/when';
 import { sceneRoot } from './scenes';
 import type { CanonStatusView } from '../game/game-index';
@@ -20,7 +20,7 @@ const exactOf = (pack: LoadedPack, id: Id) => pack.timeIndex.find((t) => t.id ==
  *  is told their order (live: five 大霸星祭 beats all "12:00–17:59" read as at the same time). */
 export const afterNote = (pack: LoadedPack, state: WorldState, id: Id): string => {
   if (exactOf(pack, id)) return '';
-  const prev = (pack.edgesTo.get(id) || []).filter((e) => (e.relation === 'enables' || e.relation === 'precedes') && !state.dispositions.has(e.from))
+  const prev = (pack.edgesTo.get(id) || []).filter((e) => (e.relation === 'enables' || e.relation === 'precedes') && !state.settled.has(e.from))
     .map((e) => pack.events.get(e.from)?.title).filter(Boolean);
   return prev.length ? ` (after ${prev.map((t) => `"${t}"`).join(', ')})` : '';
 };
@@ -423,12 +423,6 @@ export function mindPeople(index: GameIndex, retrieval: Retrieval): { id: Id; mi
     .sort((a, b) => rank(a[1]) - rank(b[1]))
     .map(([id]) => ({ id, mind: READ(index, id).mind! })).filter((p) => p.mind).slice(0, NATURE_MAX);
 }
-export const DELIBERATION_TEXT: Record<MindProfile['deliberation'], string> = {
-  rarely: 'rarely thinks before acting (acts on instinct and feeling; thinks a problem through only when pushed)',
-  situational: 'thinks when the stakes or their interest call for it',
-  habitual: 'always thinking (reads the situation, plans, keeps their own angle)',
-};
-export const MIND_FIELDS = [['approach', 'approach'], ['thinks_hard_about', 'thinks hard about'], ['pushed', 'pushed to think by'], ['notices', 'notices'], ['blind', 'misjudges'], ['speaks', 'in speech']] as const;
 /** User: smart characters only sounded clever; what they said was what anyone would say. People differ in how much
  *  effort they put into thinking before they act, not only in tone ("Tyson would think hard with a gun to his head,
  *  but normally he would not"). */
@@ -561,7 +555,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   const underWay = underWayEvents(index, checkpointTick);
   if (underWay.length) required.push('CANON EVENTS UNDER WAY in this branch (started in the story, result NOT settled yet; continue from where they stand; how far the original route binds depends on the class — rule below):\n' + underWay.map((u) => `- ${u.title} [${u.id}] (${u.cls}; window ${formatTick(u.lo, inp.origin)} – ${formatTick(u.hi, inp.origin)}${eventFrameTag(pack, u.id, checkpointTick)}): so far — ${u.beats.join(' → ')}. ${routeLabel(u.cls)}:${routeText(index.pack.events.get(u.id), u.summary, presentAt(index, u.id, checkpointTick), /^zh/i.test(index.pack.pack.language))}${whyLine(index.pack.events.get(u.id), index)}${castLine(index.pack.events.get(u.id), index, checkpointTick, inp.origin)}`).join('\n'));
   // Deviations
-  const devs = [...index.state.dispositions].filter(([, d]) => d.disposition !== 'occurred').map(([id, d]) => `- ${pack.events.get(id)?.title} [${id}] (${pack.events.get(id)?.classification}): ${d.disposition} — ${d.reason || ''}`);
+  const devs = [...index.state.settled].filter(([, d]) => d.disposition !== 'occurred').map(([id, d]) => `- ${pack.events.get(id)?.title} [${id}] (${pack.events.get(id)?.classification}): ${d.disposition} — ${d.reason || ''}`);
   if (devs.length) required.push('DEVIATIONS (original outcomes superseded by actual play; do not restore them):\n' + devs.join('\n'));
   // Hard obligations
   const hard = pendingHard(pack, index.state);
@@ -594,7 +588,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   const canonRef = dueSoon.slice(0, 3).map((h) => `- ${h.event.title}: original route — ${h.event.summary}`);
   if (canonRef.length) optional.push('CANON REFERENCE (original routes; reference only, NOT facts):\n' + canonRef.join('\n'));
   const openEvents = pack.timeIndex
-    .filter((t) => t.lo <= checkpointTick && t.hi > checkpointTick && !index.state.dispositions.has(t.id) && pack.events.get(t.id)?.classification !== 'HARD' && !underWay.some((u) => u.id === t.id)
+    .filter((t) => t.lo <= checkpointTick && t.hi > checkpointTick && !index.state.settled.has(t.id) && pack.events.get(t.id)?.classification !== 'HARD' && !underWay.some((u) => u.id === t.id)
       // an event whose original preconditions already failed will not happen; do not suggest it
       && triLabel(evalCondition(pack.events.get(t.id)!.canonical_preconditions, index.state, pack, { tick: checkpointTick })) !== 'FALSE')
     .slice(0, 4);

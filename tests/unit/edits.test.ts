@@ -50,7 +50,7 @@ describe('edits and deletions of both roles', () => {
     x.model.on('evaluate', (i) => i.mode === 'retained', { decision: 'conflict', violations: [{ code: 'agency', quote: 'You drag Mira clear', detail: 'no authorizing user action remains' }] });
     await x.engine.reconcile('delete');
     expect(x.engine.campaign()!.recoveryState.status).toBe('conflict');
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
     expect(x.host.chat.some((m) => m.text.includes('[E2a]'))).toBe(true); // text preserved
   });
 
@@ -62,7 +62,7 @@ describe('edits and deletions of both roles', () => {
     x.model.on('evaluate', (i) => String(i.candidate).includes('[E3b]'), { scene_end: at(1, 10, 5), occurrences: [occ('o1', 'Ambush of Mira', 'she runs away unhurt', { pack_event_id: 'medic-ambush', disposition: 'diverged' })], transitions: [{ op: 'set', entity_id: 'mira', predicate: 'alive', value: true, quote: 'she runs away unhurt', occurrence_ref: 'o1' , until: 'lasting' }] });
     await x.engine.reconcile('edit');
     expect(factAt(st(x), 'mira', 'alive').value).toBe(true);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
   });
 
   it('E05 deleting the latest user message is detected and invalidates its provenance and any outstanding request', async () => {
@@ -92,10 +92,10 @@ describe('edits and deletions of both roles', () => {
     const x = await setup(tick(0, 8));
     await turn(x, 'I sleep for two days.', 'You wake on day two at ten. [E7a]', { scene_end: at(2, 10) });
     await turn(x, 'I go out.', 'Smoke everywhere. [E7b]', {});
-    expect(st(x).dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(st(x).settled.get('conflict-begins')?.disposition).toBe('occurred');
     x.host.chat.splice(1, 4);
     await x.engine.reconcile('bulk');
-    expect(st(x).dispositions.size).toBe(0);
+    expect(st(x).settled.size).toBe(0);
     expect(st(x).clock.lo).toBe(tick(0, 8));
     expect(x.engine.campaign()!.ledgerRecords.every((r) => r.commitId === 'bootstrap' || r.sourceRefs.length === 0 || x.host.chat.some((m) => m.mid === r.sourceRefs[0]?.messageId))).toBe(true);
   });
@@ -195,7 +195,7 @@ describe('edits and deletions of both roles', () => {
     expect(await x.engine.runOperation('swipe')).toBe(true);
     expect(x.host.chat[2].swipes!.length).toBe(2);
     expect(factAt(st(x), 'mira', 'alive').value).toBe(true);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
     const vids = x.host.chat[2].swipes!.map((s) => s.vid);
     expect(new Set(vids).size).toBe(2);
   });

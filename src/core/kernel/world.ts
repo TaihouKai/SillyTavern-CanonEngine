@@ -26,8 +26,8 @@ export interface World {
   relationsOf: Map<Id, string[]>;
   /** The setting graph confrontations are judged by (empty for a world without one). */
   combat: CombatIndex;
-  /** Markers a fact may hold "until" ({event: id}), with the time each is over at the latest when nothing settles
-   *  it earlier. A history pack's events are such markers. */
+  /** The world's markers (turning points named ahead of time; reducer.ts Settled), with the time each is over at the
+   *  latest when nothing settles it earlier (Infinity: none). A history pack's events are such markers. */
   markers: Map<Id, number>;
 }
 
@@ -46,6 +46,10 @@ export interface WorldDef {
   frames?: PackFrame[];
   relations?: Pick<PackRelation, 'people' | 'stages'>[];
   setting?: PackCombat;
+  /** Turning points other things hang on: a value may last until one is settled (Lasts {marker}), a relation may
+   *  have a stage from one on (stages[].from_event), a written nature or ability a version (from_event /
+   *  until_event). by: the time it is over at the latest when no entry settles it earlier. */
+  markers?: { id: Id; title?: string; by?: number }[];
 }
 
 const KINDS: readonly string[] = ['person', 'organization', 'place', 'object', 'world', 'other'];
@@ -72,6 +76,14 @@ export function createWorld(def: WorldDef = {}): World {
   const frames = new Set((def.frames || []).map((f) => f.id));
   for (const e of def.entities || []) if (e.frame !== undefined && !frames.has(e.frame)) bad(`entity "${e.id}": no frame "${e.frame}"`);
   for (const r of def.relations || []) for (const p of r.people) if (!ids.has(p)) bad(`relation: no entity "${p}"`);
+  const markers = new Map<Id, number>();
+  for (const m of def.markers || []) {
+    if (!m || typeof m.id !== 'string' || !m.id) bad('every marker has an id');
+    if (markers.has(m.id)) bad(`marker "${m.id}" is defined twice`);
+    if (m.by !== undefined && !Number.isInteger(m.by)) bad(`marker "${m.id}": "by" is a whole number of ticks`);
+    markers.set(m.id, m.by ?? Infinity);
+  }
+  for (const r of def.relations || []) for (const s of r.stages || []) if (s.from_event != null && !markers.has(s.from_event)) bad(`relation: stage from "${s.from_event}", which is no marker of the world`);
   const start = def.start ?? 0;
   if (!Number.isInteger(start)) bad('start is a whole number of ticks');
   const at = { day: Math.floor(start / 1440), minute: ((start % 1440) + 1440) % 1440 };
@@ -88,9 +100,10 @@ export function createWorld(def: WorldDef = {}): World {
     arcs: [], events: [], edges: [],
     ...(def.relations?.length ? { relations: def.relations.map((r) => ({ people: r.people, stages: r.stages, source_refs: [] })) } : {}),
     combat: def.setting || { none: '' },
+    ...(def.markers?.length ? { markers: def.markers.map((m) => ({ id: m.id, ...(m.title ? { title: m.title } : {}), ...(m.by !== undefined ? { by: m.by } : {}) })) } : {}),
   };
   // (identity: the definition as a history pack with an empty timeline would write it)
-  return { ...indexWorld(pack as WorldSource), hash: hashObject(pack), markers: new Map() };
+  return { ...indexWorld(pack as WorldSource), hash: hashObject(pack), markers };
 }
 
 /** The indexes of a world written as a history pack writes one (a pack's world part; createWorld's definition). */

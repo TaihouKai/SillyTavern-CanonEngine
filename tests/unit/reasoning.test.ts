@@ -2,7 +2,7 @@
 // pure functions; the model call is the caller's (here: a written answer).
 import { describe, expect, it } from 'vitest';
 import { createWorld, reduce, query, type Entry } from '../../src/core/kernel/kernel';
-import { read, foresee } from '../../src/core/kernel/reasoning';
+import { read, foresee, deliberate } from '../../src/core/kernel/reasoning';
 
 const world = () => createWorld({
   predicates: [{ id: 'condition', value_type: 'string' }, { id: 'holder', value_type: 'entity_ref' }, { id: 'alive', value_type: 'boolean' }],
@@ -377,5 +377,58 @@ describe('reasoning: what comes of what happened', () => {
     // the same answer on the ledger that has them now brings nobody in twice
     const again = foresee.accept(after, foresee.prepare(after, { idPrefix: 'f6' }), answer({ new_entities: [{ ref: 'n1', name: 'the Salt Guild' }], consequences: [{ what: 'The Salt Guild sends a clerk', because: ['drink'], by: ['n1'] }] }));
     expect(again.ok && again.entries.map((e) => e.type)).toEqual(['consequence']);
+  });
+});
+
+describe('reasoning: deliberate (what people who think make of a moment)', () => {
+  const w = () => createWorld({
+    entities: [
+      { id: 'anna', name: 'Anna', kind: 'person', description: 'a weaver', aspects: { mind: { deliberation: 'habitual', sharpness: 'sharp', approach: 'counts what each person owes', speaks: 'says little' } } },
+      { id: 'kol', name: 'Kol', kind: 'person', description: 'a fishmonger' }, { id: 'bela', name: 'Bela', kind: 'person' },
+    ],
+    relations: [{ people: ['anna', 'kol'], stages: [{ from_event: null, bond: 'neighbours', views: [{ who: 'anna', sees: 'a debtor' }] }] }],
+  });
+  const st = () => reduce(w(), [
+    { type: 'event', at: 100, id: 'theft', title: "Kol takes Anna's loom weights", actors: ['kol'], affected: ['anna'], knownTo: ['bela'] },
+    { type: 'event', at: 120, id: 'fair', title: 'The fair opens' },
+    { type: 'knows', at: 130, knower: 'anna', subject: 'kol', about: 'he owes the guild money' },
+    { type: 'consequence', at: 140, id: 'ask', what: 'Anna asks Kol for the debt', because: ['fair'], by: ['anna'], to: ['kol'] },
+  ]);
+  const body = (step: { messages: { content: string }[] }) => JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('\n') + 1));
+  it('DL1 each person gets how they think and only what they know; nothing is decided for those left to others', () => {
+    const s = st();
+    const step = deliberate.prepare(s, { people: ['anna', 'kol'], text: 'Kol sets a basket of loom weights on his stall at the fair.', leave: ['bela'], rules: ['- No magic.'] });
+    expect(step.task).toBe('deliberate');
+    const b = body(step);
+    const anna = b.people.find((p: { id: string }) => p.id === 'anna'), kol = b.people.find((p: { id: string }) => p.id === 'kol');
+    expect(anna.mind).toMatchObject({ deliberation: expect.stringContaining('always thinking'), sharpness: 'sharp', 'in speech': 'says little' });
+    expect(kol.mind).toBeUndefined();
+    // Anna does not know of the theft (done to her, known to Bela alone); Kol did it
+    expect(JSON.stringify(anna.known_events || [])).not.toContain('loom weights');
+    expect(JSON.stringify(kol.known_events)).toContain('loom weights');
+    expect(anna.knows_about).toEqual(['Kol [kol]: he owes the guild money']);
+    expect(anna.relations).toEqual(['Kol [kol]: neighbours (sees them as: a debtor)']);
+    expect(anna.means_to).toEqual(['Anna asks Kol for the debt (to: Kol [kol])']);
+    expect(b.leave).toEqual(['Bela [bela]']);
+    expect(step.messages[0].content).toContain('- No magic.');
+    // the caller that wrote what each knows itself: nothing is added
+    const bare = body(deliberate.prepare(s, { people: ['anna'], text: 'x', known: false, background: 'Anna knows everything.' }));
+    expect(Object.keys(bare.people[0]).sort()).toEqual(['description', 'id', 'mind', 'name']);
+    expect(() => deliberate.prepare(s, { people: ['ghost'], text: 'x' })).toThrow(/unknown entity "ghost"/);
+    expect(() => deliberate.prepare(s, { people: ['anna'], text: ' ' })).toThrow(/"text" is the moment/);
+  });
+  it('DL2 the answer: one mind per person asked, others left out; an unusable answer says why', () => {
+    const s = st();
+    const step = deliberate.prepare(s, { people: ['anna'], text: 'Kol sets a basket of loom weights on his stall.' });
+    const r = deliberate.accept(s, step, JSON.stringify({ minds: [
+      { id: 'anna', reads: [{ what: 'those are my weights', basis: 'the notch on one', sure: 'high', surface: 'keep' }], wants: 'her weights back', move: 'buys a fish and looks closer', next: '' },
+      { id: 'kol', reads: [], wants: 'x', move: 'y' }] }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.minds).toEqual([{ who: 'anna', reads: [{ what: 'those are my weights', basis: 'the notch on one', sure: 'high', surface: 'keep' }], wants: 'her weights back', move: 'buys a fish and looks closer' }]);
+    expect(r.notes).toEqual(['minds: "kol" was not asked about, left out']);
+    const bad = deliberate.accept(s, step, '{"minds":[{"id":"anna","reads":[{"what":"x","surface":"shout"}],"wants":"","move":""}]}');
+    expect(bad.ok).toBe(false);
+    expect(deliberate.accept(s, step, '', {}).ok).toBe(false);
   });
 });

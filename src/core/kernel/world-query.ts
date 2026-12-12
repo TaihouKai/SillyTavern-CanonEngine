@@ -181,9 +181,9 @@ export class WorldIndex {
     for (let i = 0; i < r.stages.length; i++) {
       const s = r.stages[i];
       if (s.from_event === null) { if (i === 0) index = 0; continue; }
-      const d = this.state.dispositions.get(s.from_event);
+      const d = this.state.settled.get(s.from_event);
       if (!d || d.seq >= beforeSeq) continue;
-      if (d.disposition !== 'occurred') return { index, since, broken: true };
+      if (!d.happened) return { index, since, broken: true };
       index = i; since = d.tick;
     }
     return { index, since, broken: false };
@@ -193,7 +193,7 @@ export class WorldIndex {
    *  no longer one). */
   protected relationChanges(k: string) {
     return this.state.relations.filter((c) => pairKey(c.people[0], c.people[1]) === k
-      && (!c.event || this.state.dispositions.get(c.event)?.recordId === c.eventRecord));
+      && (!c.event || this.state.settled.get(c.event)?.recordId === c.eventRecord));
   }
 
   /** The relation in force between two people in this branch. It starts as the original story has it (the pack's

@@ -26,7 +26,7 @@ describe('order of events that share a window', () => {
     expect(afterNote(L, st, 'harbor-festival')).toBe(' (after "Council broadcast")'.replace('Council broadcast', L.events.get('council-broadcast')!.title));
     expect(afterNote(L, st, 'council-broadcast')).toBe('');            // follows nothing by enables/precedes (motivates is no order)
     expect(afterNote(L, st, 'conflict-begins')).toBe('');              // a known time: its time says it
-    st.dispositions.set('council-broadcast', { disposition: 'occurred', tick: 0 } as any);
+    st.settled.set('council-broadcast', { disposition: 'occurred', tick: 0 } as any);
     expect(afterNote(L, st, 'harbor-festival')).toBe('');              // what has happened is not "after" any more
     // the timeline: a shared unknown time is shown as such, with each event's place in the order
     const g = packGraph(L, null);

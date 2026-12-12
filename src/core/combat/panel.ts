@@ -73,11 +73,11 @@ export function combatView(idx: GameIndex, spoilers: boolean, player: Id | null 
   const basisLabel = (b: { ref: string; quote?: string }) =>
     (N.get(b.ref)?.name || (b.ref === 'persona' ? 'Persona' : b.ref === 'judgement' ? '判断' : b.ref.startsWith('style:') ? `${name(b.ref.slice(6))}的对抗倾向` : b.ref.startsWith('world:') ? `${name(b.ref.slice(6))}的现状` : b.ref.startsWith('canon:') ? `原作「${idx.pack.events.get(b.ref.slice(6))?.title || b.ref.slice(6)}」` : b.ref.startsWith('lore:') ? `世界书 ${b.ref.slice(5)}` : b.ref)) + (b.quote ? `「${b.quote}」` : '');
   const f = fightNow(s);
-  const occurred = (e?: Id | null) => !!e && s.dispositions.get(e)?.disposition === 'occurred';
+  const occurred = (e?: Id | null) => !!e && s.settled.get(e)?.disposition === 'occurred';
   let hidden = 0;
   const ids = new Set<Id>([...(player ? [player] : []), ...f.participants, ...s.combat.statuses.map((x) => x.entity), ...s.combat.styles.map((x) => x.entity), ...s.combat.links.map((x) => x.entity), ...combatEntities(idx).filter((id) => idx.entityKind(id) === 'person')].filter((x) => idx.entityExists(x)));
   // what someone only has from an event still to come
-  for (const id of L.entities.keys()) { const w = WRITTEN(idx, id); for (const x of [...(w.abilities || []), ...(w.setting || [])]) if (x.from_event && !occurred(x.from_event) && !s.dispositions.has(x.from_event) && !spoilers) hidden++; }
+  for (const id of L.entities.keys()) { const w = WRITTEN(idx, id); for (const x of [...(w.abilities || []), ...(w.setting || [])]) if (x.from_event && !occurred(x.from_event) && !s.settled.has(x.from_event) && !spoilers) hidden++; }
   const people: CombatViewData['people'] = [...ids].map((id) => {
     const style = styleOf(L, s, id);
     return {
@@ -119,7 +119,7 @@ export function combatView(idx: GameIndex, spoilers: boolean, player: Id | null 
 function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['people'], query: string, focusId: Id | null): CombatViewData['setting'] {
   const L = idx.pack, s = idx.state, nodes = combatNodes(L, s);
   const name = (id: Id) => (idx.entityExists(id) ? idx.entityName(id) : nodes.get(id)?.name || id);
-  const occurred = (e?: Id | null) => !!e && s.dispositions.get(e)?.disposition === 'occurred';
+  const occurred = (e?: Id | null) => !!e && s.settled.get(e)?.disposition === 'occurred';
   const knowers = (v?: { mode: string; knower_ids: Id[] }) => (v && v.mode !== 'public' ? v.knower_ids.map(name) : null);
   // an entity is a point of its own (a person, an organization, an object), whatever it is in a fight; a node is the
   // setting's or an entity's ability

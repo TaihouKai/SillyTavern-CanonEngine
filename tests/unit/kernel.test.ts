@@ -308,3 +308,51 @@ describe('kernel: consequences', () => {
     no(() => s0([{ type: 'consequence', at: 240, what: 'x', informs: ['ghost'] }]), /unknown entity "ghost" in informs/);
   });
 });
+
+describe('kernel: markers and relations', () => {
+  const w = () => createWorld({
+    predicates: [{ id: 'where', value_type: 'string' }],
+    entities: [{ id: 'anna', name: 'Anna', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }],
+    markers: [{ id: 'discharge' }, { id: 'trial', by: 5000 }],
+    relations: [{ people: ['anna', 'kol'], stages: [
+      { from_event: null, bond: 'neighbours', views: [{ who: 'anna', sees: 'a debtor', address: [{ term: 'Kol', use: 'always' }] }] },
+      { from_event: 'trial', bond: 'enemies', views: [{ who: 'anna', sees: 'a thief' }] }] }],
+  });
+  const no = (f: () => unknown, re: RegExp) => expect(f).toThrow(re);
+  it('K20 a value lasts until a marker is settled; a marker with a latest time is over by then', () => {
+    const base: Entry[] = [{ type: 'facts', at: 10, changes: [{ entity: 'kol', predicate: 'where', set: 'home' }] },
+      { type: 'facts', at: 100, changes: [{ entity: 'kol', predicate: 'where', set: 'hospital', lasts: { marker: 'discharge' } }] }];
+    let s = reduce(w(), [...base, { type: 'time', at: 900 }]);
+    expect(query.fact(s, 'kol', 'where').value).toBe('hospital');
+    expect(query.marker(s, 'discharge')).toEqual({ settled: false });
+    s = reduce(w(), [...base, { type: 'settle', at: 400, marker: 'discharge' }, { type: 'time', at: 900 }]);
+    expect(query.fact(s, 'kol', 'where').value).toBe('home');
+    expect(query.fact(s, 'kol', 'where', 300).value).toBe('hospital');
+    expect(query.marker(s, 'discharge')).toEqual({ settled: true, happened: true, at: 400 });
+    const t = reduce(w(), [{ type: 'facts', at: 100, changes: [{ entity: 'kol', predicate: 'where', set: 'gaol', lasts: { marker: 'trial' } }] }, { type: 'time', at: 6000 }]);
+    expect(query.fact(t, 'kol', 'where').known).toBe(false);
+    expect(query.marker(t, 'trial')).toEqual({ settled: false, by: 5000 });
+    no(() => reduce(w(), [{ type: 'facts', at: 1, changes: [{ entity: 'kol', predicate: 'where', set: 'x', lasts: { marker: 'nope' } }] }]), /no marker of the world/);
+    no(() => reduce(w(), [{ type: 'settle', at: 1, marker: 'nope' }]), /no marker of the world/);
+    no(() => query.marker(s, 'nope'), /unknown marker/);
+    no(() => createWorld({ entities: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], relations: [{ people: ['a', 'b'], stages: [{ from_event: 'x', bond: '', views: [] }] }] }), /no marker of the world/);
+  });
+  it('K21 a relation follows the stages its markers reach, and the changes entries make', () => {
+    let s = reduce(w(), []);
+    expect(query.relation(s, 'anna', 'kol')).toMatchObject({ bond: 'neighbours', since: null });
+    s = reduce(w(), [{ type: 'settle', at: 300, marker: 'trial' }]);
+    expect(query.relation(s, 'kol', 'anna')).toMatchObject({ bond: 'enemies', since: 300 });
+    // ruled out: the later stage never comes
+    s = reduce(w(), [{ type: 'settle', at: 300, marker: 'trial', happened: false }]);
+    expect(query.relation(s, 'anna', 'kol')!.bond).toBe('neighbours');
+    s = reduce(w(), [{ type: 'relation', at: 50, people: ['kol', 'anna'], bond: 'partners', views: [{ who: 'anna', address: [{ term: 'old Kol', use: 'sometimes', when: 'teasing' }] }] }]);
+    const r = query.relation(s, 'anna', 'kol')!;
+    expect(r.bond).toBe('partners');
+    expect(r.since).toBe(50);
+    expect(r.views.find((v) => v.who === 'anna')).toMatchObject({ sees: 'a debtor', address: [{ term: 'Kol', use: 'usually' }, { term: 'old Kol', use: 'sometimes', when: 'teasing' }] });
+    expect(query.relations(s, 'kol').map((x) => x.bond)).toEqual(['partners']);
+    expect(query.relation(reduce(createWorld({ entities: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }] }), []), 'a', 'b')).toBeNull();
+    no(() => reduce(w(), [{ type: 'relation', at: 1, people: ['anna', 'anna'] }]), /two different entities/);
+    no(() => query.relation(s, 'anna', 'ghost'), /unknown entity "ghost"/);
+  });
+});

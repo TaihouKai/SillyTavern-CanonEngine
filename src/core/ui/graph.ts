@@ -102,7 +102,7 @@ export function currentGraph(L: LoadedPack, s: WorldState, origin: { y: number; 
   const occByPack = new Map<string, string[]>();
   for (const o of s.occurrences.values()) if (o.packEventId) occByPack.set(o.packEventId, [...(occByPack.get(o.packEventId) || []), o.occurrenceId]);
   for (const n of g.nodes) {
-    const d = s.dispositions.get(n.id);
+    const d = s.settled.get(n.id);
     const ti = L.timeIndex.find((x) => x.id === n.id);
     if (d) n.status = d.disposition;
     else if (!ti) n.status = 'unscheduled';

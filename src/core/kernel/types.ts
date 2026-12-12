@@ -178,6 +178,7 @@ export type RecordKind =
   | 'combat'
   | 'hostility'
   | 'consequence'
+  | 'marker'
   | 'naming';
 /** What someone knows about the player, changed in play (or by the user in the panel). The Persona gives the start;
  *  these change it from there. */
@@ -266,6 +267,8 @@ export interface LedgerRecord {
   relations?: RelationChange[];
   /** What is to come of what happened, as it changes (consequences.ts): taken up, changed, settled. */
   consequences?: ConsequenceChange[];
+  /** Markers of the world this record settles (reducer.ts Settled): each happened, or was ruled out. */
+  settles?: { marker: Id; happened: boolean }[];
   /** Someone the game knew under another name or a description, now named (runtime entities only): the new name
    *  becomes their name, the old one an alias. */
   renames?: { id: Id; name: string }[];

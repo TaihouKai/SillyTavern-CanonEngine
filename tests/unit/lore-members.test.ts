@@ -56,7 +56,7 @@ describe('organization members', () => {
     expect(memberships(idx, tick(1, 9, 0)).get('union')).toEqual(['tal']);
     expect(orgsOf(idx, 'ren', tick(1, 9, 0))).toEqual(['council']);
     const later = world(membersPack(), tick(5, 9, 0));
-    expect(later.state.dispositions.get('council-falls')?.disposition).toBe('occurred');
+    expect(later.state.settled.get('council-falls')?.disposition).toBe('occurred');
     expect(memberships(later, tick(5, 9, 0)).get('council')).toBeUndefined();
   });
 

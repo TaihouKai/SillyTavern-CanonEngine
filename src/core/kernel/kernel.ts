@@ -12,7 +12,7 @@ import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Unt
 import { EngineError } from './util';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.4.1';
+export const API_VERSION = '0.5.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -51,6 +51,10 @@ export type Entry = {
   | { type: 'facts'; at: Time; changes: Change[]; note?: string }
   /** Time passes. */
   | { type: 'time'; at: Time }
+  /** A marker of the world is settled: it happened (default), or it was ruled out for good (happened: false). What
+   *  lasts until it is over from then on; stages and versions written from it on hold only when it happened. A later
+   *  entry for the same marker replaces the earlier one. */
+  | { type: 'settle'; at: Time; marker: Id; happened?: boolean }
   /** Words of the story that mean someone ("the tall one" is Kol). */
   | { type: 'name'; at: Time; words: string; entity: Id }
   /** Something that will come of what happened: what (in words), the events it comes of (because), who will do it
@@ -70,6 +74,11 @@ export type Entry = {
    *  first. An entry with the id of an earlier one changes that one (a new reason, a later time). over: settled
    *  (acted on, or made up): the one with that id, or without an id every grudge of the holder against the target. */
   | { type: 'grudge'; at: Time; holder: Id; target: Id; id?: string; why?: string; because?: string[]; comes?: number; over?: boolean }
+  /** How two people stand with each other changes (they meet, grow close, fall out). The parts given replace those
+   *  parts of the relation as it stands, the rest stays: bond (what they are to each other), views (how each sees
+   *  the other, and the forms of address each uses for the other: a form given replaces that form, use "dropped"
+   *  ends it), together (what they do when together). ended: the relation is over. */
+  | { type: 'relation'; at: Time; people: [Id, Id]; bond?: string; views?: { who: Id; sees?: string; address?: { term: string; use: 'always' | 'usually' | 'sometimes' | 'dropped'; when?: string }[] }[]; together?: string; ended?: boolean }
   /** People come to know of an event that happened earlier (told of it, found it out). */
   | { type: 'learn'; at: Time; who: Id[]; event: string }
   /** What someone knows about someone else that is not an event (a secret, an identity), and the earlier events it
@@ -77,6 +86,9 @@ export type Entry = {
    *  stands beside the first. An entry with the id of an earlier one replaces that one. forgotten: they no longer
    *  know the one with that id, or without an id anything about the subject. */
   | { type: 'knows'; at: Time; knower: Id; subject: Id; id?: string; about?: string; events?: string[]; forgotten?: boolean });
+
+/** A relation as it stands. views: how each of the two sees the other and the forms of address they use. */
+export interface RelationView_ { people: [Id, Id]; bond: string; views: { who: Id; sees: string; address?: { term: string; use: 'always' | 'usually' | 'sometimes'; when?: string }[] }[]; together?: string; ended?: boolean; since: number | null }
 
 export interface State {
   readonly world: World;
@@ -91,7 +103,12 @@ const span = (at: Time, where: string): StoryTime => {
   if (!Number.isInteger(lo) || !Number.isInteger(hi) || hi < lo) bad(`${where}: "at" is a whole number of ticks, or {from, to} with to not before from`);
   return { lo, hi, precision: lo === hi ? 'minute' : 'range' };
 };
-const until = (l: Lasts | undefined): Until => (!l || l === 'lasting' ? 'lasting' : 'ticks' in l ? { minutes: l.ticks } : { event: l.marker });
+const lasting = (l: Lasts | undefined, world: World, where: string): Until => {
+  if (!l || l === 'lasting') return 'lasting';
+  if ('ticks' in l) return { minutes: l.ticks };
+  if (!world.markers.has(l.marker)) bad(`${where}: "lasts" names "${String(l.marker)}", which is no marker of the world`);
+  return { event: l.marker };
+};
 function delta(c: Change, where: string, world: World, known: (id: Id) => boolean): FactDelta {
   if (!c || typeof c.entity !== 'string' || typeof c.predicate !== 'string') bad(`${where}: a change names an entity and a predicate`);
   // a change names what is there, with a value of the predicate's type: a slip in a caller's entry is said at once,
@@ -99,17 +116,17 @@ function delta(c: Change, where: string, world: World, known: (id: Id) => boolea
   if (!known(c.entity)) bad(`${where}: unknown entity "${c.entity}"`);
   // (a predicate the world does not declare is kept as given: a world may be defined as the story goes)
   const p = world.predicates.get(c.predicate);
-  if (!p) return 'set' in c ? { op: 'set', entity_id: c.entity, predicate: c.predicate, value: c.set, until: until(c.lasts) } : 'clear' in c ? { op: 'unset', entity_id: c.entity, predicate: c.predicate }
-    : 'add' in c ? { op: 'add', entity_id: c.entity, predicate: c.predicate, value: c.add, until: until(c.lasts) } : 'drop' in c ? { op: 'remove', entity_id: c.entity, predicate: c.predicate, value: c.drop } : bad(`${where}: a change sets, clears, adds or drops`);
+  if (!p) return 'set' in c ? { op: 'set', entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) } : 'clear' in c ? { op: 'unset', entity_id: c.entity, predicate: c.predicate }
+    : 'add' in c ? { op: 'add', entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) } : 'drop' in c ? { op: 'remove', entity_id: c.entity, predicate: c.predicate, value: c.drop } : bad(`${where}: a change sets, clears, adds or drops`);
   const ids = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string' && known(x));
   const fits = (v: unknown) => (p.value_type === 'boolean' ? typeof v === 'boolean' : p.value_type === 'number' ? typeof v === 'number' && Number.isFinite(v)
     : p.value_type === 'string' ? typeof v === 'string' && (!p.allowed_values?.length || p.allowed_values.includes(v)) : p.value_type === 'entity_ref' ? typeof v === 'string' && known(v) : ids(v));
   const want = `${where}: ${c.entity}.${c.predicate} takes ${p.value_type === 'entity_ref' ? 'the id of an entity' : p.value_type === 'entity_set' ? 'a list of entity ids' : p.allowed_values?.length ? `one of ${p.allowed_values.join(', ')}` : `a ${p.value_type}`}`;
   if ('set' in c && !fits(c.set)) bad(want);
   if (('add' in c || 'drop' in c) && (p.value_type !== 'entity_set' || !ids('add' in c ? c.add : (c as { drop: Id[] }).drop))) bad(`${where}: add and drop take a list of entity ids, for a predicate of type entity_set (${c.entity}.${c.predicate})`);
-  if ('set' in c) return { op: 'set', entity_id: c.entity, predicate: c.predicate, value: c.set, until: until(c.lasts) };
+  if ('set' in c) return { op: 'set', entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) };
   if ('clear' in c) return { op: 'unset', entity_id: c.entity, predicate: c.predicate };
-  if ('add' in c) return { op: 'add', entity_id: c.entity, predicate: c.predicate, value: c.add, until: until(c.lasts) };
+  if ('add' in c) return { op: 'add', entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) };
   if ('drop' in c) return { op: 'remove', entity_id: c.entity, predicate: c.predicate, value: c.drop };
   return bad(`${where}: a change sets, clears, adds or drops`);
 }
@@ -162,6 +179,12 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
     // the clock follows the entries (never back: an entry about an earlier time is a memory, not a rewind)
     if (st.hi > clock) { clock = st.hi; push(i, 't', { kind: 'time_advance', storyTime: { lo: clock, hi: clock, precision: 'minute' }, summary: `Time: ${clock}` }); }
     if (e.type === 'time') return;
+    if (e.type === 'settle') {
+      if (typeof e.marker !== 'string' || !world.markers.has(e.marker)) bad(`${where}: "${String(e.marker)}" is no marker of the world`);
+      if (e.happened !== undefined && typeof e.happened !== 'boolean') bad(`${where}: "happened" is true or false`);
+      push(i, '', { kind: 'marker', storyTime: st, summary: `${e.happened === false ? 'Ruled out' : 'Happened'}: ${e.marker}`, settles: [{ marker: e.marker, happened: e.happened !== false }] });
+      return;
+    }
     if (e.type === 'entity') {
       const d = e.entity;
       if (!d || typeof d.id !== 'string' || !d.id || typeof d.name !== 'string' || !d.name) bad(`${where}: an entity has an id and a name`);
@@ -197,6 +220,13 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
         push(i, '', { kind: 'consequence', storyTime: st, summary: e.what!.trim(), consequences: [{ id, what: e.what!.trim(), because: earlier(e.because, 'because', where), by: all(e.by, 'by', where), to: all(e.to, 'to', where),
           informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile }] });
       }
+    } else if (e.type === 'relation') {
+      if (!Array.isArray(e.people) || e.people.length !== 2 || e.people[0] === e.people[1]) bad(`${where}: "people" is two different entities`);
+      all(e.people, 'people', where);
+      for (const v of e.views || []) if (!v || !e.people.includes(v.who)) bad(`${where}: a view is one of the two people's ("who")`);
+      push(i, '', { kind: 'relation', storyTime: st, summary: `Relation: ${e.people[0]} and ${e.people[1]}`,
+        relations: [{ people: [e.people[0], e.people[1]], bond: e.bond || '', views: (e.views || []).map((v) => ({ who: v.who, sees: v.sees || '', ...(v.address ? { address: v.address.map((a) => ({ term: a.term, use: a.use, ...(a.when ? { when: a.when } : {}) })) } : {}) })),
+          ...(e.together ? { together: e.together } : {}), ...(e.ended ? { ended: true } : {}), quote: '', source: 'play' }] });
     } else if (e.type === 'learn') {
       if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
       all(e.who, 'who', where);
@@ -266,7 +296,7 @@ const why = (rec: LedgerRecord | undefined): Source => (!rec ? {} : { entry: Num
   ...(rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : rec.kind === 'authored_intervention' && rec.summary ? { note: rec.summary } : {}) });
 /** When a change that lasts only so long is over by itself (never, or not yet known: nothing). */
 const over = (s: State, t: Transition): number | undefined => {
-  const d = t.untilEvent ? s._state.dispositions.get(t.untilEvent) : undefined;
+  const d = t.untilEvent ? s._state.settled.get(t.untilEvent) : undefined;
   const marked = d && d.tick >= t.tick ? d.tick : undefined;
   return t.end !== undefined && marked !== undefined ? Math.min(t.end, marked) : t.end ?? marked;
 };
@@ -294,6 +324,26 @@ function coming(s: State, at: number): ConsequenceView[] {
 export const query = {
   /** The clock: the latest time the entries reached. */
   now(s: State): number { return s._state.clock.hi; },
+  /** How two people stand with each other now: the world's definition (the stage its markers have reached) with the
+   *  changes entries made; null: nothing between them. since: the time of the latest change (null: from the start). */
+  relation(s: State, a: Id, b: Id): RelationView_ | null {
+    for (const x of [a, b]) if (!s._index.entityExists(x)) bad(`relation: unknown entity "${String(x)}"`);
+    const r = s._index.relationNow(a, b);
+    return r ? { people: r.people, bond: r.bond, views: r.views, ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), since: r.since } : null;
+  },
+  /** Everyone someone has a relation with now. */
+  relations(s: State, of: Id): RelationView_[] {
+    if (!s._index.entityExists(of)) bad(`relations: unknown entity "${String(of)}"`);
+    return s._index.relationsOf(of).map(({ rel: r }) => ({ people: r.people, bond: r.bond, views: r.views, ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), since: r.since }));
+  },
+  /** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is
+   *  over at the latest when nothing settles it (by). */
+  marker(s: State, id: Id): { settled: boolean; happened?: boolean; at?: number; by?: number } {
+    const by = s.world.markers.get(id);
+    if (by === undefined) bad(`unknown marker "${String(id)}"`);
+    const d = s._state.settled.get(id);
+    return { settled: !!d, ...(d ? { happened: d.happened, at: d.tick } : {}), ...(Number.isFinite(by) ? { by } : {}) };
+  },
   /** A fact now, or as it stood at a time. */
   fact(s: State, entity: Id, predicate: Id, at?: number): FactAnswer {
     there(s, entity, 'fact'); when(at, 'fact');

@@ -2,7 +2,7 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import { type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { mindOf, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText } from '../game/when';
 import { effectTarget, effectToDelta } from '../game/effects';
 import { sceneRoot } from './scenes';
@@ -20,7 +20,7 @@ import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
 import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
-import { buildPacket, DELIBERATION_TEXT, MIND_FIELDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
+import { buildPacket, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
 import { checkTimeEvidence, evidenceLine, settleSceneEnd } from './scenetime';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
@@ -475,7 +475,7 @@ export class CanonEngine {
     pack: LoadedPack, index: GameIndex, signal: AbortSignal | undefined, operationId: string | undefined, what: string): Promise<void> {
     if (!items.length) return;
     const now = index.state.clock.lo;
-    const isOpen = (id: Id) => !index.state.dispositions.has(id) && (pack.timeIndex.find((t) => t.id === id)?.hi ?? -Infinity) >= now;
+    const isOpen = (id: Id) => !index.state.settled.has(id) && (pack.timeIndex.find((t) => t.id === id)?.hi ?? -Infinity) >= now;
     const read = (raw: unknown) => readUntil(raw, pack, isOpen);
     const asks: EndAsk[] = [];
     items.forEach((x, i) => { const u = read(x.get()); if (u) x.set(u); else asks.push({ n: i + 1, text: x.text }); });
@@ -1232,12 +1232,7 @@ export class CanonEngine {
     if (!people.length) return '';
     try {
       const out = await this.withTimeout(callStructured<MindOut>(this.host.model, 'mind', PROMPTS.mind, {
-        people: people.map(({ id, mind }) => {
-          const n = READ_PEOPLE(index, id).nature?.version;
-          return { id, name: index.entityName(id), description: index.pack.entities.get(id)?.static_description || '',
-            mind: { deliberation: DELIBERATION_TEXT[mind.deliberation], sharpness: mind.sharpness, ...Object.fromEntries(MIND_FIELDS.filter(([k]) => mind[k]?.trim()).map(([k, label]) => [label, mind[k]!.trim()])) },
-            ...(n ? { nature: [n.habits, n.uses, n.limits].filter(Boolean).join(' ') } : {}) };
-        }),
+        people: people.map(({ id }) => ({ id, name: index.entityName(id), description: index.pack.entities.get(id)?.static_description || '', ...mindOf(index, id) })),
         context,
         last_reply: prevGm ? prevGm.text.slice(-3000) : '',
         player_message: userText,
@@ -1660,7 +1655,7 @@ export class CanonEngine {
     const order = jumpTo ? [...pack.timeIndex].sort((x, y) => dist(x) - dist(y) || x.lo - y.lo) : pack.timeIndex;
     for (const t of order) {
       if (t.lo > at + 720) { if (jumpTo) continue; break; }
-      if (t.hi < tick || index.state.dispositions.has(t.id)) continue;
+      if (t.hi < tick || index.state.settled.has(t.id)) continue;
       const ev = pack.events.get(t.id)!;
       if (ev.classification === 'HARD') continue;
       const beats = index.inProgressBeats(ev.id);
@@ -1706,7 +1701,7 @@ export class CanonEngine {
       if (t.lo > tick + this.settings.opportunityWindowMinutes) break;
       if (t.hi < tick) continue;
       const ev = pack.events.get(t.id)!;
-      if (ev.participation.offer !== 'when_relevant' || index.state.dispositions.has(ev.id) || index.state.declines.has(ev.id)) continue;
+      if (ev.participation.offer !== 'when_relevant' || index.state.settled.has(ev.id) || index.state.declines.has(ev.id)) continue;
       out.push({ id: ev.id, title: ev.title, hook: ev.participation.hook, when: eventTimeText(t) });
     }
     return out;
@@ -1876,7 +1871,7 @@ export class CanonEngine {
         const rIndex = lp ? lp.index : carriedIndex || index;
         const cp = leapTo ?? ctxClock;
         const eng = engagementView(index.state, pack);
-        const busy = [...index.state.occurrences.values()].some((o) => o.inProgressOf && !index.state.dispositions.has(o.inProgressOf));
+        const busy = [...index.state.occurrences.values()].some((o) => o.inProgressOf && !index.state.settled.has(o.inProgressOf));
         // after a time jump the scene happens where the jump lands (live: news possible from 08:00 was never offered
         // on the turn that slept until 08:00, measured from 23:15)
         const offered: Opportunity | null = prof && !leapTo && !privateScene ? selectOpportunity(integ, index, jumpTo ?? clock, busy, new Set(c.preferredScopes || []), new Set(c.avoidedScopes || [])) : null;
@@ -2682,7 +2677,7 @@ export class CanonEngine {
     const st = this.current?.replay.state;
     const clock = st?.clock.lo ?? c.binding.startTick;
     const span = new Map(this.basePack().timeIndex.map((x) => [x.id, x]));
-    const future = (o: WorldOverride) => o.kind === 'event' && !!o.target && !st?.dispositions.has(o.target) && (span.get(o.target)?.hi ?? -Infinity) >= clock;
+    const future = (o: WorldOverride) => o.kind === 'event' && !!o.target && !st?.settled.has(o.target) && (span.get(o.target)?.hi ?? -Infinity) >= clock;
     return {
       changes: this.worldChanges().map((x) => ({ ...x, terms: terms.get(x.text) || x.terms })),
       manual: (c.worldManual || []).map((x) => x.text),
@@ -2917,7 +2912,7 @@ export class CanonEngine {
     const pref = new Set(c.preferredScopes || []);
     const kept = force ? (c.integrationCache?.opportunities || []).filter((o) => (aboutUnderWay(o, index, underWay) || pref.has(`${o.scopeKind}:${o.scopeRef}`))
       && !index.state.contacts.some((x) => x.opportunityId === o.id) && !(o.latest !== null && o.latest < tick)
-      && !(o.targetEventId && index.state.dispositions.has(o.targetEventId)) && !eng.blockedBy({ eventId: o.targetEventId, scopeKind: o.scopeKind, scopeRef: o.scopeRef, actors: o.actors }, tick)) : [];
+      && !(o.targetEventId && index.state.settled.has(o.targetEventId)) && !eng.blockedBy({ eventId: o.targetEventId, scopeKind: o.scopeKind, scopeRef: o.scopeRef, actors: o.actors }, tick)) : [];
     const keptScopes = new Set(kept.map((o) => `${o.scopeKind}:${o.scopeRef}`));
     // the small matters the player was actually brought (records: they follow edits, swipes and deletes), so the next one differs
     const recentJobs = index.state.contacts.filter((k) => k.sideJob).slice(-8).map((k) => `${k.actors.map((a) => index.entityName(a)).join(', ') || k.scopeLabel}: ${k.job || k.quote}`.slice(0, 300));
@@ -2962,7 +2957,7 @@ export class CanonEngine {
     if (plan && plan.status === 'stale') {
       // Revalidate: assumptions must still hold; otherwise replan.
       const broken = plan.assumptions.some((a) => a.fact && (() => { const f = factAt(state, a.fact!.entity_id, a.fact!.predicate, { tick: clock }); return f.known && !valuesEqual(f.value!, a.fact!.value); })());
-      const protectedGone = plan.protectedAnchorIds.some((id) => state.dispositions.get(id)?.disposition === 'occurred');
+      const protectedGone = plan.protectedAnchorIds.some((id) => state.settled.get(id)?.disposition === 'occurred');
       needs = broken || protectedGone || plan.steps.some((s) => s.status === 'enacted' && !state.enactedSteps.has(s.step_id));
       if (!needs) { plan.status = 'active'; plan.sourcePrefixHash = this.current?.replay.fingerprint || plan.sourcePrefixHash; }
     }
@@ -2971,7 +2966,7 @@ export class CanonEngine {
       c.planRevisions = c.planRevisions.map((x) => (x.planId === p2.planId ? p2 : x));
       plan = p2;
       if (invalidated.length) needs = true; // C08: a due step became impossible -> replan
-      const detailedDone = plan.protectedAnchorIds.filter((id) => state.dispositions.get(id)?.disposition === 'occurred');
+      const detailedDone = plan.protectedAnchorIds.filter((id) => state.settled.get(id)?.disposition === 'occurred');
       if (detailedDone.length) needs = true; // roll the horizon forward
     }
     if (plan && !needs) {
@@ -3049,7 +3044,7 @@ export class CanonEngine {
     }
     // Controller verification of a major banner: real anchors referenced AND a material replan/forced correction.
     if (out.severity === 'major' && validAnchors.length && (out.replan || (c as CampaignData & { _impactForced?: boolean })._impactForced)) {
-      const routeBroken = validAnchors.some((a) => state.dispositions.get(a)?.disposition !== 'occurred');
+      const routeBroken = validAnchors.some((a) => state.settled.get(a)?.disposition !== 'occurred');
       if (routeBroken) {
         const banner: Banner = { severity: 'major', text: this.tr('严重历史偏离：本次变化显著影响了既定历史的实现路径，世界收束机制正在调整后续事件。', 'Major deviation: this change significantly affects how established history can come about; the world is adjusting the events ahead.'), commitId: interp.commitId, reason: out.explanation.slice(0, 300) };
         const list = interpretationsFor(c.interpretations, interp.key);
@@ -3170,11 +3165,11 @@ export class CanonEngine {
     if (this.opActive) throw new EngineError('incompatible_adapter', 'Canon Engine is working on a reply; wait or cancel it first.');
     this.assertReplayComplete();
     const state0 = this.current.replay.state;
-    if (state0.dispositions.get(eventId)?.disposition === 'occurred') return;
+    if (state0.settled.get(eventId)?.disposition === 'occurred') return;
     const forced = await this.withRelations(forcedCompletion(this.pack(), state0, eventId, state0.clock.lo), 'force_complete');
     await this.exclusive(async () => {
       const state = this.current!.replay.state;
-      if (state.dispositions.get(eventId)?.disposition === 'occurred') return;
+      if (state.settled.get(eventId)?.disposition === 'occurred') return;
       const rec = state === state0 ? forced : forcedCompletion(this.pack(), state, eventId, state.clock.lo);
       const last = this.host.readTranscript().filter((e) => e.role !== 'system').slice(-1)[0];
       c.manualRecords = [...(c.manualRecords || []), { afterMessageId: last ? last.messageId : null, record: rec, at: this.host.now() }];
@@ -3243,7 +3238,7 @@ export class CanonEngine {
     const pack = this.pack();
     const t = pack.timeIndex.find((x) => x.id === eventId);
     if (!t) throw new EngineError('incompatible_adapter', this.tr('这个事件没有故事时间；请改用「强制完成」或「关联本局事件」。', 'This event has no story time; use Force complete or Link story events instead.'));
-    if (this.current.replay.state.dispositions.has(eventId)) throw new EngineError('incompatible_adapter', 'This event already has a result.');
+    if (this.current.replay.state.settled.has(eventId)) throw new EngineError('incompatible_adapter', 'This event already has a result.');
     const state = this.current.replay.state;
     const now = this.storyNow() ?? state.clock.lo;
     if (now < t.lo) throw new EngineError('incompatible_adapter', 'This event has not started yet in story time.');
@@ -3308,7 +3303,7 @@ export class CanonEngine {
   /** The chat message whose interpretation recorded this event's 已发生/已改变/未发生 (none for the starting history or a 强制完成). */
   reanalyzableSource(eventId: Id): { key: string; messageId: string } | null {
     const c = this.campaign();
-    const d = this.current?.replay.state.dispositions.get(eventId);
+    const d = this.current?.replay.state.settled.get(eventId);
     if (!c || !d || !['occurred', 'diverged', 'omitted'].includes(d.disposition)) return null;
     for (const key of Object.keys(c.interpretations)) {
       for (const v of interpretationsFor(c.interpretations, key)) {
@@ -3368,7 +3363,7 @@ export class CanonEngine {
     });
     await this.reconcile('reanalyze_event');
     await this.host.save();
-    const d = this.current?.replay.state.dispositions.get(eventId);
+    const d = this.current?.replay.state.settled.get(eventId);
     if (d) return d.disposition;
     return this.current?.index.inProgressBeats(eventId).length ? 'ongoing' : 'pending';
   }
@@ -3397,7 +3392,7 @@ export class CanonEngine {
     });
     await this.reconcile('reanalyze_after_story', { allowModel: false });
     await this.host.save();
-    return this.current?.replay.state.dispositions.get(eventId)?.disposition || 'pending';
+    return this.current?.replay.state.settled.get(eventId)?.disposition || 'pending';
   }
 
   /** 关注: mark/unmark an event the player wants to experience. */
@@ -3421,13 +3416,13 @@ export class CanonEngine {
   /** A focused event that has been settled (happened, changed or did not happen) or whose window has passed is unfocused. */
   private pruneFocus(c: CampaignData, pack: LoadedPack, state: WorldState) {
     if (!c.focusEvents?.length) return;
-    const keep = c.focusEvents.filter((id) => { const t = pack.timeIndex.find((x) => x.id === id); return !state.dispositions.has(id) && (!t || t.hi >= state.clock.lo); });
+    const keep = c.focusEvents.filter((id) => { const t = pack.timeIndex.find((x) => x.id === id); return !state.settled.has(id) && (!t || t.hi >= state.clock.lo); });
     if (keep.length !== c.focusEvents.length) c.focusEvents = keep;
   }
 
   /** A preferred event that has been settled or whose window has passed is no longer preferred. */
   private prunePreferred(c: CampaignData, pack: LoadedPack, state: WorldState) {
-    const live = (k: string) => { if (!k.startsWith('event:')) return true; const id = k.slice(6); const t = pack.timeIndex.find((x) => x.id === id); return !state.dispositions.has(id) && (!t || t.hi >= state.clock.lo); };
+    const live = (k: string) => { if (!k.startsWith('event:')) return true; const id = k.slice(6); const t = pack.timeIndex.find((x) => x.id === id); return !state.settled.has(id) && (!t || t.hi >= state.clock.lo); };
     if (c.preferredScopes?.length) { const keep = c.preferredScopes.filter(live); if (keep.length !== c.preferredScopes.length) c.preferredScopes = keep; }
     if (c.avoidedScopes?.length) { const keep = c.avoidedScopes.filter(live); if (keep.length !== c.avoidedScopes.length) c.avoidedScopes = keep; }
   }
@@ -3698,10 +3693,10 @@ export class CanonEngine {
       recovery: c.recoveryState,
       facts,
       occurrences: [...s.occurrences.values()].filter((o) => !hidden(o.packEventId)).map((o) => ({ id: o.occurrenceId, title: o.title, time: formatStoryTime(o.time, origin), before: o.undated ? formatTick(o.time.hi, origin) : undefined, origin: o.origin, account: o.account })),
-      deviations: [...s.dispositions].filter(([, d]) => d.disposition !== 'occurred').map(([id, d]) => ({ id, title: pack.events.get(id)?.title, disposition: d.disposition, reason: d.reason })),
+      deviations: [...s.settled].filter(([, d]) => d.disposition !== 'occurred').map(([id, d]) => ({ id, title: pack.events.get(id)?.title, disposition: d.disposition, reason: d.reason })),
       anchors: pack.hardEvents.map((id) => {
         const e = pack.events.get(id)!;
-        const d = s.dispositions.get(id);
+        const d = s.settled.get(id);
         return { id, title: e.title, when: spoilers ? e.when.label : '—', status: d ? d.disposition : (pack.timeIndex.find((t) => t.id === id)!.lo > s.clock.lo ? 'pending' : 'due'), required: spoilers ? e.required_description : '(hidden — enable spoilers)' };
       }),
       plan: spoilers ? this.activePlan() : (this.activePlan() ? { mode: this.activePlan()!.mode, steps: this.activePlan()!.steps.length } : null),

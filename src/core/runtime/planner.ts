@@ -250,7 +250,7 @@ export async function runPlanning(args: {
       recent_situation: args.situation || '',
       player_interests: args.interests || [],
       others_original_situation: route.map((u) => ({ id: u.event.id, at: eventTimeText({ ...u, exact: pack.timeIndex.find((t) => t.id === u.event.id)?.exact ?? true }) + afterNote(pack, state, u.event.id), situation: causeOf(u.event) })),
-      deviations: [...state.dispositions].filter(([, d]) => d.disposition !== 'occurred').map(([id, d]) => ({ id, disposition: d.disposition, reason: d.reason })),
+      deviations: [...state.settled].filter(([, d]) => d.disposition !== 'occurred').map(([id, d]) => ({ id, disposition: d.disposition, reason: d.reason })),
       entities: [...pack.entities.values(), ...state.runtimeEntities.values()].map(entityLine),
       predicates: [...pack.predicates.values()].map((p) => ({ id: p.id, type: p.value_type, allowed: p.allowed_values })),
       previous_errors: errors.slice(-6),

@@ -35,7 +35,7 @@ describe('canonical events under way', () => {
   it('OG1 an event shown under way keeps no result; the reviewer sees it as in progress and judges it when it ends', async () => {
     const x = await setup(true);
     expect(await turn(x, 'I follow Mira onto the road.', 'At 10:00 bolts start flying at Mira. [OG1a]', ambush('ongoing', 'Bolts start flying'))).toBe(true);
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
     const beat = [...st(x).occurrences.values()].find((o) => o.inProgressOf === 'medic-ambush');
     expect(beat?.title).toBe('Ambush on the road');
     expect(beat?.packEventId).toBeUndefined();
@@ -44,7 +44,7 @@ describe('canonical events under way', () => {
     expect(await turn(x, 'I pull Mira behind a cart.', 'The attackers flee; Mira lives. [OG1b]', ambush('diverged', 'The attackers flee', 'Ambush repelled'))).toBe(true);
     const ev = x.model.tasks('evaluate').map((c: any) => c.input).find((i: any) => String(i.candidate).includes('[OG1b]'));
     expect(ev.canon_events_now.find((e: any) => e.id === 'medic-ambush').in_progress[0]).toMatch(/^Ambush on the road: /);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
   });
 
   it('OG3 an event under way is closed when its window passes, even mid-fight; later beats are its after story; 重新分析 merges them (the player\'s design)', async () => {
@@ -57,7 +57,7 @@ describe('canonical events under way', () => {
     const close = x.model.tasks('adjudicate').filter((c: any) => c.input.candidate?.id === 'medic-ambush').slice(-1)[0].input;
     expect(close.unmet_conditions[0]).toMatch(/window has now closed, so it is closed now[^]*Never postpone/);
     expect(close.recent_actual_play_with_these_characters.join(' ')).toMatch(/Ambush on the road[^]*Pinned behind the cart/);
-    let d = st(x).dispositions.get('medic-ambush')!;
+    let d = st(x).settled.get('medic-ambush')!;
     expect(d.disposition).toBe('diverged');
     const beats = [...st(x).occurrences.values()].filter((o) => o.inProgressOf === 'medic-ambush').map((o) => o.occurrenceId);
     expect(beats).toHaveLength(2); // the closing reply's beat is main story, linked by its final id
@@ -68,14 +68,14 @@ describe('canonical events under way', () => {
     const after = x.engine.current!.index.afterStory('medic-ambush');
     expect(after.map((o) => o.title)).toEqual(['Attackers flee']);
     expect(x.engine.current!.index.canonStatus('medic-ambush', st(x).clock.lo)!.note).toMatch(/after story \(later developments\): Attackers flee/);
-    expect(st(x).dispositions.get('medic-ambush')!.recordId).toBe(d.recordId);
+    expect(st(x).settled.get('medic-ambush')!.recordId).toBe(d.recordId);
     // 重新分析: one judgement from everything; the after story becomes part of the result
     x.model.on('adjudicate', (i) => i.candidate?.id === 'medic-ambush' && /after story/.test(JSON.stringify(i.unmet_conditions)), { adjudications: [{ event_id: 'medic-ambush', decision: 'diverged', time: null, account: 'The player drove the attackers off; Mira survived.', actors: ['mira'], causes: [], effects: [], plan_step_ids: [], reason: 'repelled', extraordinary: false }] });
     expect(await x.engine.reanalyzeEvent('medic-ambush')).toBe('diverged');
     const call = x.model.tasks('adjudicate').slice(-1)[0].input;
     expect(call.unmet_conditions[0]).toMatch(/including its after story/);
     expect(call.recent_actual_play_with_these_characters.join(' ')).toMatch(/\[after story\] Attackers flee/);
-    d = st(x).dispositions.get('medic-ambush')!;
+    d = st(x).settled.get('medic-ambush')!;
     expect(st(x).occurrences.get(d.occurrenceId!)!.account).toMatch(/drove the attackers off/);
     expect(x.engine.current!.index.afterStory('medic-ambush')).toEqual([]);
     expect(st(x).occurrences.get(d.occurrenceId!)!.linkedFrom).toEqual(expect.arrayContaining([...beats, after[0].occurrenceId]));
@@ -87,10 +87,10 @@ describe('canonical events under way', () => {
   it('OG3b a reply ending exactly at the end of the window leaves an event under way open; the next one past it closes it', async () => {
     const x = await setup(); // point window 10:00
     expect(await turn(x, 'I follow Mira onto the road.', 'At 10:00 bolts start flying at Mira. [OG3d]', ambush('ongoing', 'Bolts start flying'))).toBe(true);
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
     x.model.on('adjudicate', (i) => i.candidate?.id === 'medic-ambush', { adjudications: [{ event_id: 'medic-ambush', decision: 'diverged', time: null, account: 'Mira held out.', actors: ['mira'], causes: [], effects: [], plan_step_ids: [], reason: 'x', extraordinary: false }] });
     expect(await turn(x, 'I duck.', 'At 10:05 you duck behind a cart. [OG3e]', { scene_end: at(1, 10, 5) })).toBe(true);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
   });
 
   it('CR1 how far the original route binds follows the class: SOFT is the default course (goals kept, changed only by a concrete cause in play), FREE is reference (live: 食蜂 at 177)', async () => {
@@ -181,8 +181,8 @@ describe('canonical events under way', () => {
     expect(await x.engine.runOperation('normal')).toBe(true);
     const s = st(x);
     expect(s.clock.lo).toBe(tick(1, 12, 30));
-    expect(s.dispositions.has('medic-ambush')).toBe(true);
-    expect(s.dispositions.has('council-broadcast')).toBe(true); // window closed at 12:00, inside the later end
+    expect(s.settled.has('medic-ambush')).toBe(true);
+    expect(s.settled.has('council-broadcast')).toBe(true); // window closed at 12:00, inside the later end
   });
 
   it('OG2 the reviewer is told not to call an event changed only because its result is not shown yet', () => {
@@ -236,19 +236,19 @@ describe('结束事件', () => {
   it('CE1 an event under way is concluded from what happened in the story (the beats are the evidence), and can be undone', async () => {
     const x = await setup(true);
     expect(await turn(x, 'I follow Mira onto the road.', 'At 10:00 bolts start flying at Mira. [CE1]', ambush('ongoing', 'Bolts start flying'))).toBe(true);
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
     x.model.on('adjudicate', (i) => i.candidate?.id === 'medic-ambush', { adjudications: [{ event_id: 'medic-ambush', decision: 'diverged', time: null, account: 'The player drove the attackers off; Mira survived.', actors: ['mira'], causes: [], effects: [], plan_step_ids: [], reason: 'the player intervened', extraordinary: false }] });
     expect(await x.engine.concludeEvent('medic-ambush')).toBe('diverged');
     const call = x.model.tasks('adjudicate').slice(-1)[0].input;
     expect(call.recent_actual_play_with_these_characters.join(' ')).toMatch(/Ambush on the road/); // the beats so far
     expect(call.unmet_conditions[0]).toMatch(/marked this event as FINISHED/);
-    const d = st(x).dispositions.get('medic-ambush')!;
+    const d = st(x).settled.get('medic-ambush')!;
     expect(d.disposition).toBe('diverged');
     expect(factAt(st(x), 'mira', 'alive').value).not.toBe(false); // not the original route
     const beat = [...st(x).occurrences.values()].find((o) => o.inProgressOf === 'medic-ambush')!;
     expect(st(x).occurrences.get(d.occurrenceId!)!.causes).toContain(beat.occurrenceId);
     await x.engine.undoForce('medic-ambush');
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
   });
 
   it('CE3 a judgement is not thrown away for one bad effect: names are resolved, unknown entities dropped, text booleans coerced; a bare item is wrapped', async () => {
@@ -257,7 +257,7 @@ describe('结束事件', () => {
     // a bare adjudication object (no "adjudications" list) with an effect naming Mira by name, a text boolean, and an unknown entity
     (x.model as any).rules.unshift({ task: 'adjudicate', raw: JSON.stringify({ event_id: 'medic-ambush', decision: 'diverged', time: null, account: 'The player drove the attackers off.', actors: [], causes: [], effects: [{ op: 'set', entity_id: 'Mira', predicate: 'alive', value: 'true' }, { op: 'set', entity_id: 'nana', predicate: 'alive', value: true }], plan_step_ids: [], reason: 'the player intervened', extraordinary: false }), once: true });
     expect(await x.engine.concludeEvent('medic-ambush')).toBe('diverged');
-    const d = st(x).dispositions.get('medic-ambush')!;
+    const d = st(x).settled.get('medic-ambush')!;
     expect(st(x).occurrences.get(d.occurrenceId!)!.outcome).toEqual([{ op: 'set', entity_id: 'mira', predicate: 'alive', value: true }]);
   });
 
@@ -267,7 +267,7 @@ describe('结束事件', () => {
     expect(await turn(x, 'I follow Mira onto the road.', 'At 10:00 bolts start flying at Mira. [CE2]', ambush('ongoing', 'Bolts start flying'))).toBe(true);
     x.model.on('adjudicate', (i) => i.candidate?.id === 'medic-ambush', { adjudications: [] });
     await expect(x.engine.concludeEvent('medic-ambush')).rejects.toThrow(/没能给这个事件定结果/);
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
   });
 });
 
@@ -276,13 +276,13 @@ describe('关联本局事件', () => {
     const x = await setup(); // 09:30; ambush 10:00 (original result: Mira killed)
     const beat = { scene_end: at(1, 9, 50), occurrences: [occ('o1', 'Bandits jump Mira on the road', 'Bandits jump Mira', { actors: ['mira'] })] };
     expect(await turn(x, 'I walk with Mira.', 'Bandits jump Mira; you drive them off. [LK1]', beat)).toBe(true);
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false); // not recognised
+    expect(st(x).settled.has('medic-ambush')).toBe(false); // not recognised
     const cands = x.engine.linkCandidates('medic-ambush');
     const b = cands.find((c) => c.title === 'Bandits jump Mira on the road');
     expect(b).toBeTruthy();
     // the result differs: what play established stands (Mira lives)
     await x.engine.linkEvent('medic-ambush', [b!.id], 'diverged');
-    let d = st(x).dispositions.get('medic-ambush');
+    let d = st(x).settled.get('medic-ambush');
     expect(d?.disposition).toBe('diverged');
     const linked = st(x).occurrences.get(d!.occurrenceId!)!;
     expect(linked.linkedFrom).toEqual([b!.id]);
@@ -290,9 +290,9 @@ describe('关联本局事件', () => {
     expect(factAt(st(x), 'mira', 'alive').value).not.toBe(false);
     // undo, then link as the original result
     await x.engine.undoForce('medic-ambush');
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
     await x.engine.linkEvent('medic-ambush', [b!.id], 'occurred');
-    d = st(x).dispositions.get('medic-ambush');
+    d = st(x).settled.get('medic-ambush');
     expect(d?.disposition).toBe('occurred');
     expect(factAt(st(x), 'mira', 'alive').value).toBe(false); // the original outcome applies
     await expect(x.engine.linkEvent('medic-ambush', [], 'occurred')).rejects.toThrow(/at least one/);
@@ -304,13 +304,13 @@ describe('重新分析', () => {
     const x = await setup(true);
     expect(await turn(x, 'I follow Mira onto the road.', 'At 10:00 bolts start flying at Mira. [RA1a]', ambush('diverged', 'Bolts start flying'))).toBe(true);
     expect(await turn(x, 'I look for cover.', 'You crouch behind a cart. [RA1b]', { scene_end: at(1, 10, 0) })).toBe(true);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
     expect(x.engine.reanalyzableSource('medic-ambush')).not.toBeNull();
     // the reviewer now (correctly) sees the fight under way
     x.model.on('evaluate', (i) => String(i.candidate).includes('[RA1a]'), ambush('ongoing', 'Bolts start flying'));
     const before = x.model.tasks('evaluate').length;
     expect(await x.engine.reanalyzeEvent('medic-ambush')).toBe('ongoing');
-    expect(st(x).dispositions.has('medic-ambush')).toBe(false);
+    expect(st(x).settled.has('medic-ambush')).toBe(false);
     const again = x.model.tasks('evaluate').slice(before).map((c: any) => String(c.input.candidate));
     expect(again.some((c) => c.includes('[RA1a]'))).toBe(true);
     expect(x.host.chat.map((m) => m.text).join(' ')).toContain('[RA1b]');

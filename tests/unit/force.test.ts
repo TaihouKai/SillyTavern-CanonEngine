@@ -24,7 +24,7 @@ describe('force complete', () => {
     expect(rec.disposition).toBe('occurred');
     expect(rec.storyTime.lo).toBe(now);
     const s2 = reduce(L, [...s.records, { ...rec, sequence: 999, branchId: 'b', commitId: 'manual' } as LedgerRecord]);
-    expect(s2.dispositions.get('harbor-festival')?.disposition).toBe('occurred');
+    expect(s2.settled.get('harbor-festival')?.disposition).toBe('occurred');
     expect(s2.clock.lo).toBe(now);
     const eff = L.events.get("harbor-festival")!.canonical_effects[0] as any;
     expect(factAt(s2, eff.fact.entity_id, eff.fact.predicate, { tick: now }).known).toBe(true);
@@ -36,16 +36,16 @@ describe('force complete', () => {
     const s1 = reduce(L, [...s.records, omit]);
     const rec = forcedCompletion(L, s1, 'harbor-festival', s1.clock.lo);
     const s2 = reduce(L, [...s1.records, { ...rec, sequence: 901, branchId: 'b', commitId: 'manual' } as LedgerRecord]);
-    expect(s2.dispositions.get('harbor-festival')?.disposition).toBe('occurred');
+    expect(s2.settled.get('harbor-festival')?.disposition).toBe('occurred');
   });
 
   it('F03 replay applies a manual record after its anchor message, or at the end when the message is gone', () => {
     const { L, boot, s } = setup();
     const rec = forcedCompletion(L, s, 'harbor-festival', s.clock.lo);
     const none = replay({ pack: L, branchId: 'b', bootstrap: boot, entries: [], store: {}, manual: [{ afterMessageId: 'gone', record: rec, at: 0 }] });
-    expect(none.state.dispositions.get('harbor-festival')?.disposition).toBe('occurred');
+    expect(none.state.settled.get('harbor-festival')?.disposition).toBe('occurred');
     const root = replay({ pack: L, branchId: 'b', bootstrap: boot, entries: [], store: {}, manual: [{ afterMessageId: null, record: rec, at: 0 }] });
-    expect(root.state.dispositions.get('harbor-festival')?.disposition).toBe('occurred');
+    expect(root.state.settled.get('harbor-festival')?.disposition).toBe('occurred');
   });
 
   it('F04 a HARD event forced to complete carries its required outcomes', () => {

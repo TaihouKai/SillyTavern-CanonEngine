@@ -68,9 +68,23 @@ createWorld({
   predicates?: { id: string, value_type: 'boolean'|'number'|'string'|'entity_ref'|'entity_set',
                  description?: string, allowed_values?: string[] }[],
   entities?: { id: string, name: string, kind?: 'person'|'organization'|'place'|'object'|'world'|'other',
-               aliases?: string[], description?: string }[],
+               aliases?: string[], description?: string,
+               aspects?: { mind?: { deliberation: 'rarely'|'situational'|'habitual', sharpness: 'plain'|'sharp'|'exceptional',
+                                    approach: string, thinks_hard_about?: string, pushed?: string,
+                                    notices?: string, blind?: string, speaks?: string } } }[],
+  markers?: { id: string, title?: string, by?: number }[],     // 转折点，见下
+  relations?: { people: [id, id],
+                stages: { from_event: string | null,           // null：从一开始；否则是一个转折点的 id
+                          bond: string,                        // 两人是什么关系
+                          views: { who: id, sees: string,      // 这一方怎么看对方
+                                   address?: { term: string, use: 'always'|'usually'|'sometimes', when?: string }[] }[],
+                          together?: string }[] }[],
 })
 ```
+
+**转折点（marker）** 是世界定义里事先点名的一件事，别的东西挂在它上面：一个值可以「持续到它了结为止」（住院，直到出院）；两人的关系可以「从它发生起」进入下一阶段。内核对一个转折点只知道三样：它的 id、最晚到什么时候算过去（`by`，可不写）、以及了结之后「发生了」还是「不会发生了」。用 `settle` 条目了结它。
+
+**思考方式（`aspects.mind`）** 写一个人行动前花多少心思想（`deliberation`）、想的时候有多准（`sharpness`）、怎么想（`approach`）等，供 `deliberate` 使用。
 
 定义自相矛盾时（同一个 id 用了两次、未知的 kind 或值类型）抛出 `EngineError`（`kind: 'invalid_input'`）。
 
@@ -87,6 +101,8 @@ createWorld({
 | `event` | `id?`、`title`、`account?`、`actors?`、`affected?`、`places?`、`changes?`、`causes?`、`phrases?`、`knownTo?` | 发生了一件事。`id` 必须唯一（默认 `e<位置>`）。`causes`：之前事件的 id。`phrases`：日后可能用来指这件事的说法。`knownTo`：`'public'`（默认）或一组 id。 |
 | `facts` | `changes`、`note?` | 事实变了，但没有值得讲的事件（初始设置、更正）。 |
 | `time` | | 时间过去了。 |
+| `settle` | `marker`、`happened?` | 一个转折点了结了：发生了（默认），或不会发生了（`happened: false`）。「持续到它为止」的值从这时起结束；从它起算的关系阶段只在它发生了时才生效。同一个转折点再写一条，以后一条为准。 |
+| `relation` | `people`（两个 id）、`bond?`、`views?`、`together?`、`ended?` | 两人的关系变了。写了的部分替换原来的那部分，没写的不变；称呼逐条合并（`use: 'dropped'` 表示不再这么叫）。一旦用条目改过一对人的关系，世界定义里后面的阶段不再自动生效。 |
 | `entity` | `entity`（同 `createWorld` 里的写法） | 故事里新出现的人或东西。 |
 | `name` | `words`、`entity` | 故事里指某人的说法（「那个高个子」是 Kol）。 |
 | `grudge` | `holder`、`target`、`id?`、`why?`、`because?`、`comes?`、`over?` | 结一笔仇（`comes`：最早来的刻度，默认立刻；`because`：引起它的事件 id）。每条条目是独立的一笔（`id` 默认 `g<位置>`）；带上已有那一笔的 `id` 则是修改它（`since` 不变）。`over: true` 了结：带 `id` 只了结那一笔，不带则了结这个人对这个人的全部。 |
@@ -97,7 +113,7 @@ createWorld({
 一次改动（change）是下面之一：
 
 ```ts
-{ entity, predicate, set: value, lasts?: 'lasting' | { ticks: number } }
+{ entity, predicate, set: value, lasts?: 'lasting' | { ticks: number } | { marker: id } }
 { entity, predicate, clear: true }
 { entity, predicate, add: [ids], lasts? }     // 用于 entity_set 类型的谓词（成员）
 { entity, predicate, drop: [ids] }
@@ -112,6 +128,9 @@ createWorld({
 | 函数 | 答案 |
 |---|---|
 | `now(s)` | 时钟 |
+| `marker(s, id)` | `{ settled, happened?, at?, by? }`：这个转折点了结了没有、发生了没有、什么时候 |
+| `relation(s, a, b)` | 两人现在的关系：`{ people, bond, views, together?, ended?, since }`，没有则 `null` |
+| `relations(s, of)` | 这个人现在与所有人的关系 |
 | `fact(s, entity, predicate, at?)` | `{ known, value?, since?, until?, entry?, event? \| note? }` |
 | `history(s, entity, predicate)` | 每一次变化：`{ at, value?, cleared, until?, entry, event? \| note? }[]`。`until`：这次改动只持续一段，到这一刻自己结束，之后事实是仍然成立的最近一次改动给的值 |
 | `entity(s, id, at?)` | `{ id, name, kind, facts: { predicate, value, since }[] }` 或 `null` |
@@ -203,6 +222,31 @@ if (result.ok) ledger.push(...result.entries);           // consequence 条目�
 
 一个回合的常见用法：`read` 读完这回合的文字 → 对新事件调一次 `foresee` → 下回合开场前问 `due`。
 
+### `deliberate`：会动脑的人怎么看眼前这一刻
+
+给出几个人和一段刚发生的文字，问模型：他们各自怎么看、想要什么、接下来做什么。每个人只凭自己知道的东西来想。
+
+```ts
+const step = deliberate.prepare(s, {
+  people: ['anna', 'kol'],        // 1 到 6 个人
+  text: '……刚发生的那段文字……',
+  leave?: ['bela'],               // 这些人的言行由别人决定（玩家的角色、另一位作者的角色）：谁的打算都不替他们做决定
+  known?: true,                   // 默认 true：内核从账本里给每个人列出他知道的东西；false：你已经自己写进 background
+  background?: string,            // 场景、世界、谁在哪
+  rules?: string[],               // 你自己的规则，每条一句
+  language?: string,
+});
+// 把 step.messages 发给模型，拿回文字 answer
+const r = deliberate.accept(s, step, answer);
+// r = { ok: true, minds: [{ who, reads: [{ what, basis?, sure?, surface: 'say'|'show'|'keep', purpose? }], wants, move, next? }], notes }
+```
+
+- **每个人知道什么由内核按账本列出**，不靠模型自觉：与这一刻有关、且此人有理由知道的事件（`known_events`）、他知道的别人的事（`knows_about`）、他与别人的关系（`relations`）、他已经打算做的事（`means_to`）。别人才知道的事不会出现在他那一栏里。
+- 写了 `aspects.mind` 的人按它来想；没写的，当作符合其描述的普通人。
+- `reads` 是他的判断，每条带「怎么露出来」：`say` 说出口（`purpose`：说出来图什么）、`show` 不说但做出来、`keep` 藏着。
+- **不往账本里写任何东西**：打算不是发生了的事。他之后真做了什么，由 `read` 从讲述它的文字里读出来。
+- 答案不能用或被截断时，返回值与 `read` 相同（`ok: false`、`retry`、`cut`）。
+
 ## 从零开始
 
 ```js
@@ -253,7 +297,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-答案是一行 JSON：`{ "api": "0.4.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`，或 `[step, answer, { "cut": true }]`）、`foresee.prepare`（`args: [input]`）和 `foresee.accept`（参数同 `read.accept`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
+答案是一行 JSON：`{ "api": "0.5.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`，或 `[step, answer, { "cut": true }]`）、`foresee.prepare`（`args: [input]`）和 `foresee.accept`（参数同 `read.accept`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
 
 ## 稳定性
 
@@ -261,6 +305,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
 - 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。
+- `0.5.0`（在 `0.4` 上增加；`0.4` 的请求答案不变）：转折点（`createWorld` 的 `markers`、`settle` 条目、`query.marker`、`lasts: { marker }`）；两人关系（`createWorld` 的 `relations`、`relation` 条目、`query.relation` / `relations`）；`deliberate` 步骤与 `aspects.mind`。变严的一处：`lasts` 或关系阶段点名了世界里没有定义的转折点，现在会被拒绝（以前会收下，但永远不会结束）。
 - `0.4.1`：后果多了 `informs`（发生时谁会得知起因），`foresee` 据此不再收「没人做却让人得知了不公开的事」的后果；`read` 不再把泛称记成别名。
 - `0.4.0`（不兼容 `0.3`）：`read` 可以由宿主定时间（`at`），只收文字里写到的人（`mentions`），条目带原句（`quote`），能读出 `knows`，结果多了 `at`；`foresee` 有了 `background`，可以带进账上还没有的人；被截断的答案明确报 `cut`；`consequences` / `due` 的 `by` 可以是一组 id。不兼容之处：原文没写到的人现在会被 `read.accept` 去掉；`read` 请求里的人物表多了一栏描述。
 - `0.3.0`（不兼容 `0.2`）：新增通用的「后果」（`consequence` 条目、`query.consequences`、`query.knowsOf`、`foresee` 步骤，`read` 会了结写到的后果）；`query.due` 改为回答所有到时候的后果，筛选条件从 `target` 改成 `by` / `to`，答案的形状随之改变。
@@ -269,4 +314,4 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 
 ## 内核里没有的
 
-沿着一部原作的时间线跑故事（历史包、必须或可能发生的原作事件）、逐回合的游戏会话（起草回复、审查、打回重写）、角色的盘算、世界对玩家的反应、幕后结算、战斗、检查面板，都是建在内核之上的层（其中「世界会有什么反应」里通用的那部分，就是这里的后果和 `foresee`；会话层自己的那几步目前仍然绑着历史包和玩家，还没有搬到这上面来）：SillyTavern 扩展和 Canon Engine Play 是这些层的两个宿主。它们的说明见 [ARCHITECTURE.md](ARCHITECTURE.md)；拆分的计划见 [GENERAL_ENGINE_DESIGN_ZH.md](GENERAL_ENGINE_DESIGN_ZH.md)。
+沿着一部原作的时间线跑故事（历史包、必须或可能发生的原作事件）、逐回合的游戏会话（起草回复、审查、打回重写）、世界对玩家的反应、幕后结算、战斗、检查面板，都是建在内核之上的层（其中「世界会有什么反应」里通用的那部分，就是这里的后果和 `foresee`；会话层自己的那几步目前仍然绑着历史包和玩家，还没有搬到这上面来）：SillyTavern 扩展和 Canon Engine Play 是这些层的两个宿主。它们的说明见 [ARCHITECTURE.md](ARCHITECTURE.md)；拆分的计划见 [GENERAL_ENGINE_DESIGN_ZH.md](GENERAL_ENGINE_DESIGN_ZH.md)。

@@ -29,7 +29,7 @@ describe('audit: model output', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(x.model.tasks('adjudicate').length).toBe(3); // asked, and asked again
     // either the turn fails with an error the player can retry, or the event stays open; it is not recorded as "did not happen"
-    const d = x.engine.current ? st(x).dispositions.get('medic-ambush')?.disposition : undefined;
+    const d = x.engine.current ? st(x).settled.get('medic-ambush')?.disposition : undefined;
     expect({ turn: ok, disposition: d }).not.toEqual({ turn: true, disposition: 'omitted' });
   });
 
@@ -43,7 +43,7 @@ describe('audit: model output', () => {
     x.model.on('evaluate', (i) => String(i.candidate).includes('[T]'), { scene_end: at(3, 12, 0) }); // the reviewer is wrong about the time
     await x.engine.runOperation('normal');
     await new Promise((r) => setTimeout(r, 20));
-    return { sameDay: st(x).clock.lo < tick(2, 0, 0), adjudicated: [...st(x).dispositions.keys()] };
+    return { sameDay: st(x).clock.lo < tick(2, 0, 0), adjudicated: [...st(x).settled.keys()] };
   }
   it('D1 control: a reply that says nothing about time → the wrong estimate is cut to +20 minutes', async () => {
     expect(await wrongEstimate('You wait on the pier. [T]')).toEqual({ sameDay: true, adjudicated: [] });

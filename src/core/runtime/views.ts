@@ -37,7 +37,7 @@ export function membershipView(idx: GameIndex, tick: number, origin: Origin, spo
     const ev = pack.events.get(t.id)!;
     const fx = ev.canonical_effects.filter((x) => ['members', 'leader'].includes(effectTarget(x).predicate));
     if (!fx.length) continue;
-    const d = s.dispositions.get(t.id)?.disposition;
+    const d = s.settled.get(t.id)?.disposition;
     const state = d === 'occurred' ? 'occurred' : d === 'diverged' ? 'diverged' : t.hi < tick ? 'pending' : 'future';
     if (state === 'future' && !spoilers) { hidden += fx.length; continue; }
     for (const x of fx) {
@@ -58,7 +58,7 @@ const READ_NOW = aspectReader(['nature'] as const);
 export function natureView(idx: GameIndex, spoilers: boolean, player?: Id | null, origin: Origin = null): NatureViewData {
   const s = idx.state;
   const title = (e?: Id | null) => (e ? idx.pack.events.get(e)?.title || e : null);
-  const occurred = (e?: Id | null) => !!e && s.dispositions.get(e)?.disposition === 'occurred';
+  const occurred = (e?: Id | null) => !!e && s.settled.get(e)?.disposition === 'occurred';
   let hidden = 0;
   const all = [...[...s.runtimeEntities.values()].sort((a, b) => Number(b.id === player) - Number(a.id === player)), ...idx.pack.entities.values()].map((e) => ({ id: e.id, name: e.name, ...WRITTEN(idx, e.id) }));
   const people: NatureViewData['people'] = all.filter((e) => e.nature?.length || e.mind).map((e) => {
@@ -98,7 +98,7 @@ export function relationsView(idx: GameIndex, spoilers: boolean, player?: Id | n
     if (rel) rows.push({ ...base, state: 'now', when: rel.since === null ? null : formatTick(rel.since, origin), source: rel.source, bond: rel.bond, ...(rel.ended ? { ended: true } : {}), ...sides(a, rel.views), ...(rel.together ? { together: rel.together } : {}) });
     (idx.pack.relations.get(k)?.stages || []).forEach((st, i) => {
       // (an event that went otherwise or did not happen brings no stage of the original story: it is not to come)
-      if (st.from_event === null ? i === 0 : s.dispositions.has(st.from_event)) return;
+      if (st.from_event === null ? i === 0 : s.settled.has(st.from_event)) return;
       if (!spoilers) { hidden++; return; }
       rows.push({ ...base, state: 'later', when: title(st.from_event), bond: st.bond, ...sides(a, st.views), ...(st.together ? { together: st.together } : {}) });
     });

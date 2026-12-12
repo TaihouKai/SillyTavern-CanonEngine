@@ -61,7 +61,7 @@ export function dangersAt(L: LoadedPack, state: WorldState, from: Id[], tick: nu
  *  be named as one of them). */
 export function dangerSources(L: LoadedPack): Id[] {
   const out = new Set<Id>();
-  const src = { pack: L, state: { runtimeEntities: new Map(), dispositions: new Map() } };
+  const src = { pack: L, state: { runtimeEntities: new Map(), settled: new Map() } };
   for (const id of L.entities.keys()) if ((WRITTEN(src, id).setting || []).some((l) => L.combat.nodes.get(l.node)?.kind === 'danger')) out.add(id);
   return [...out];
 }

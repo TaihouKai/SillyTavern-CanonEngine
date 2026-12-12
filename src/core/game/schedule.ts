@@ -20,7 +20,7 @@ export function crossedCandidates(pack: LoadedPack, state: WorldState, fromExclu
   const out: Candidate[] = [];
   for (const t of pack.timeIndex) {
     if (t.lo > toInclusive) break;
-    if (state.dispositions.has(t.id)) continue;
+    if (state.settled.has(t.id)) continue;
     if (t.hi <= fromExclusive && t.hi < pack.coverage.start) continue;
     out.push({ event: pack.events.get(t.id)!, lo: t.lo, hi: t.hi });
   }
@@ -47,14 +47,14 @@ export function nearHard(pending: Candidate[], at: number): Candidate[] {
 /** The story's events under way now or starting within three hours, not yet over, nearest first (at most 12): what
  *  may be about here, and whom they bring. */
 export function eventsOfNow(pack: LoadedPack, state: WorldState, tick = state.clock.lo): Id[] {
-  return pack.timeIndex.filter((t) => t.lo <= tick + 180 && t.hi >= tick - 60 && state.dispositions.get(t.id)?.disposition !== 'occurred')
+  return pack.timeIndex.filter((t) => t.lo <= tick + 180 && t.hi >= tick - 60 && state.settled.get(t.id)?.disposition !== 'occurred')
     .sort((a, b) => Math.abs(a.lo - tick) - Math.abs(b.lo - tick)).slice(0, 12).map((t) => t.id);
 }
 
 /** Pending HARD obligations ordered by deadline (compact register). */
 export function pendingHard(pack: LoadedPack, state: WorldState): Candidate[] {
   return pack.timeIndex
-    .filter((t) => pack.events.get(t.id)!.classification === 'HARD' && state.dispositions.get(t.id)?.disposition !== 'occurred')
+    .filter((t) => pack.events.get(t.id)!.classification === 'HARD' && state.settled.get(t.id)?.disposition !== 'occurred')
     .map((t) => ({ event: pack.events.get(t.id)!, lo: t.lo, hi: t.hi }));
 }
 
@@ -186,7 +186,7 @@ export function forcedCompletion(pack: LoadedPack, state: WorldState, eventId: I
   const deltas = withOutcomes(effectsToDeltas(ev.canonical_effects), ev.outcomes);
   const zh = /^zh/i.test(pack.pack.language);
   const occId = newId('occ');
-  const prior = state.dispositions.get(eventId);
+  const prior = state.settled.get(eventId);
   return {
     recordId: newId('rec'),
     kind: 'canon_occurrence',
@@ -222,7 +222,7 @@ export function linkedCompletion(pack: LoadedPack, state: WorldState, eventId: I
   const zh = /^zh/i.test(pack.pack.language);
   const uniqIds = (xs: string[]) => [...new Set(xs)];
   const occId = newId('occ');
-  const prior = state.dispositions.get(eventId);
+  const prior = state.settled.get(eventId);
   const story = beats.map((b) => b.account || b.title).join(zh ? '；' : '; ');
   return {
     recordId: newId('rec'),
@@ -269,7 +269,7 @@ export function situationOf(summary: string): string {
 export function focusedLive(pack: LoadedPack, state: WorldState, ids: Id[], nowTick: number, lead = 24 * 60): { event: PackEvent; lo: number; hi: number }[] {
   const out: { event: PackEvent; lo: number; hi: number }[] = [];
   for (const t of pack.timeIndex) {
-    if (!ids.includes(t.id) || state.dispositions.has(t.id) || t.hi < nowTick || t.lo > nowTick + lead) continue;
+    if (!ids.includes(t.id) || state.settled.has(t.id) || t.hi < nowTick || t.lo > nowTick + lead) continue;
     const ev = pack.events.get(t.id)!;
     if (ev.classification === 'HARD') continue;
     if (triLabel(evalCondition(ev.canonical_preconditions, state, pack, { tick: Math.max(nowTick, t.lo) })) === 'FALSE') continue;
@@ -283,7 +283,7 @@ export function upcomingRoute(pack: LoadedPack, state: WorldState, nowTick: numb
   const out: { event: PackEvent; lo: number; hi: number }[] = [];
   for (const t of pack.timeIndex) {
     if (t.lo > nowTick + horizon) break;
-    if (t.lo <= nowTick || state.dispositions.has(t.id)) continue;
+    if (t.lo <= nowTick || state.settled.has(t.id)) continue;
     const ev = pack.events.get(t.id)!;
     if (ev.classification === 'HARD') continue;
     if (triLabel(evalCondition(ev.canonical_preconditions, state, pack, { tick: t.lo })) === 'FALSE') continue;

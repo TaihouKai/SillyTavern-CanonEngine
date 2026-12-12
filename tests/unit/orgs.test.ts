@@ -77,7 +77,7 @@ describe('who joins and who leaves', () => {
     x.model.on('evaluate', (i) => String(i.candidate).includes('[O2]'), { scene_end: at(5, 9, 0), contacts: [{ quote: 'Days pass', actors: ['council'], kind: 'request', scope_kind: 'faction', scope_ref: 'council', scope_label: '', opportunity_id: null }] });
     expect(await turn(x, 'I sleep until the fifth day.', 'Days pass. [O2]')).toBe(true);
     const t = tick(5, 9, 0);
-    expect(st(x).dispositions.get('council-reshuffle')?.disposition).toBe('occurred');
+    expect(st(x).settled.get('council-reshuffle')?.disposition).toBe('occurred');
     expect([...(factAt(st(x), 'council', 'members', { tick: t }).value as string[])].sort()).toEqual([me, 'sol'].sort());
     expect(factAt(st(x), 'council', 'leader', { tick: t }).value).toBe(me);
     expect(x.engine.membershipView(true)!.changes.find((c) => c.event === 'Council reshuffle' && c.what === 'members')).toMatchObject({ op: 'remove', names: ['Ren'] });

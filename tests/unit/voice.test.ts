@@ -144,7 +144,7 @@ describe('what the GM may write for the player character', () => {
     const o = [...st.occurrences.values()].find((v) => v.title === 'Bag-snatcher chase')!;
     expect(o.time.hi).toBeLessThan(tick(1, 9, 30));
     expect(o.packEventId).toBeUndefined();
-    expect(st.dispositions.has('medic-ambush')).toBe(false); // a backstory never settles a canonical event
+    expect(st.settled.has('medic-ambush')).toBe(false); // a backstory never settles a canonical event
     expect(o.outcome).toEqual([]); // nor changes facts
     // no time given: undated, shown as some time before now — not as lasting the whole year it may be in (live:
     // "last time we went shopping" read D0 00:00 – D61 17:14); story time before day 0 is not clamped to it

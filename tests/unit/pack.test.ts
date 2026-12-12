@@ -195,7 +195,7 @@ describe('clock, conditions, reducer', () => {
     expect(b.timeIndex.map((t) => t.id)).toEqual(a.timeIndex.map((t) => t.id));
     const sa = reduce(a, boot(a, T(3, 0)));
     const sb = reduce(b, boot(b, T(3, 0)));
-    expect([...sa.dispositions.keys()].sort()).toEqual([...sb.dispositions.keys()].sort());
+    expect([...sa.settled.keys()].sort()).toEqual([...sb.settled.keys()].sort());
     expect(factAt(sa, 'conflict', 'active').value).toBe(factAt(sb, 'conflict', 'active').value);
   });
 
@@ -234,9 +234,9 @@ describe('clock, conditions, reducer', () => {
   it('P15 a fluent change after a fulfilled HARD occurrence does not unfulfil it', () => {
     const L = load(demoRaw());
     const s = reduce(L, boot(L, T(2, 10)));
-    expect(s.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(s.settled.get('conflict-begins')?.disposition).toBe('occurred');
     applyRecord(s, { recordId: 'r-x', commitId: 'c', branchId: 'b', sequence: 999, kind: 'world_event', storyTime: { lo: T(2, 11), hi: T(2, 11), precision: 'minute' }, sourceRefs: [], factsSetOrUnset: [{ op: 'set', entity_id: 'conflict', predicate: 'active', value: false , until: 'lasting' }], eventOccurrenceIds: [], visibility: { mode: 'public', knower_ids: [] }, summary: 'ceasefire', evidenceKind: 'direct' });
-    expect(s.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(s.settled.get('conflict-begins')?.disposition).toBe('occurred');
     expect(factAt(s, 'conflict', 'active').value).toBe(false);
     expect(factAt(s, 'conflict', 'active').supportRecordId).toBe('r-x');
   });
@@ -262,7 +262,7 @@ describe('clock, conditions, reducer', () => {
   it('C01 untouched history: default adjudication applies original applicable events (FREE included)', () => {
     const L = load(demoRaw());
     const s = reduce(L, boot(L, T(5, 0)));
-    for (const id of ['medic-ambush', 'council-broadcast', 'conflict-begins', 'harbor-festival', 'conflict-ends']) expect(s.dispositions.get(id)?.disposition).toBe('occurred');
+    for (const id of ['medic-ambush', 'council-broadcast', 'conflict-begins', 'harbor-festival', 'conflict-ends']) expect(s.settled.get(id)?.disposition).toBe('occurred');
     expect(factAt(s, 'conflict', 'victor').value).toBe('union');
     expect(factAt(s, 'mira', 'alive').value).toBe(false);
   });

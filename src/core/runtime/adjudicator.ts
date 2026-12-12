@@ -205,7 +205,7 @@ async function judgeUnderWay(args: Parameters<typeof adjudicateInterval>[0], scr
 export async function rejudgeWithAfterStory(args: Parameters<typeof adjudicateInterval>[0], eventId: Id): Promise<{ record: RecordDraft } | null> {
   const ev = args.pack.events.get(eventId);
   const t = args.pack.timeIndex.find((x) => x.id === eventId);
-  const d = args.state.dispositions.get(eventId);
+  const d = args.state.settled.get(eventId);
   if (!ev || !t || !d) return null;
   const scratch = cloneState(args.pack, args.state);
   const prev = d.occurrenceId ? scratch.occurrences.get(d.occurrenceId) : undefined;
@@ -253,7 +253,7 @@ async function modelAdjudicate(
     original_preconditions_now: pre,
     ...(play.length ? { recent_actual_play_with_these_characters: play } : {}),
     // prerequisite events that happened differently in this playthrough: judge from what actually happened
-    upstream_happened_differently: occurredIds(ev.canonical_preconditions).map((id) => ({ id, d: scratch.dispositions.get(id) })).filter((x) => x.d?.disposition === 'diverged')
+    upstream_happened_differently: occurredIds(ev.canonical_preconditions).map((id) => ({ id, d: scratch.settled.get(id) })).filter((x) => x.d?.disposition === 'diverged')
       .map((x) => ({ id: x.id, title: pack.events.get(x.id)?.title, actual: (x.d!.occurrenceId && scratch.occurrences.get(x.d!.occurrenceId)?.account) || x.d!.reason || '' })),
     unmet_conditions: explanation,
     actual_world: args.facts,
@@ -315,7 +315,7 @@ async function modelAdjudicate(
   // how long each value it sets holds: the original effect's own end when it is that effect, else the model's (asked
   // again in its conversation when missing; a model that cannot say fails the turn — ends.ts)
   if (asked.size && (a.decision === 'occurred' || a.decision === 'diverged')) {
-    const isOpen = (id: string) => !scratch.dispositions.has(id) && id !== ev.id && (pack.timeIndex.find((t) => t.id === id)?.hi ?? -Infinity) >= time.lo;
+    const isOpen = (id: string) => !scratch.settled.has(id) && id !== ev.id && (pack.timeIndex.find((t) => t.id === id)?.hi ?? -Infinity) >= time.lo;
     const read = (raw: unknown) => readUntil(raw, pack, isOpen);
     const own = (d: FactDelta) => ev.canonical_effects.find((x) => x.op === 'set' && x.fact.entity_id === d.entity_id && x.fact.predicate === d.predicate && valuesEqual(x.fact.value, (d as { value: FactValue }).value));
     const items = [...asked].map(([d, raw]) => {

@@ -132,7 +132,7 @@ describe('how long what play records holds', () => {
     x.model.on('adjudicate', (i) => i.candidate?.id === 'medic-ambush', { adjudications: [{ event_id: 'medic-ambush', decision: 'diverged', time: null, account: 'The ambush wounds Mira; she lives.', actors: ['mira', 'council'], causes: [], effects: [{ op: 'set', entity_id: 'mira', predicate: 'status', value: 'wounded' }, { op: 'set', entity_id: 'harbor', predicate: 'festival_held', value: false }], plan_step_ids: [], reason: 'the ambush happens', extraordinary: false }] });
     x.model.on('ends', null, (i: any) => ({ ends: i.items.map((it: any) => ({ n: it.n, until: it.text.includes('wounded') ? { minutes: 4320 } : 'lasting' })) }));
     expect(await turn(x, 'I spend the morning alone until 11:00.', 'The morning passes; it is 11:00. [RE8b]', { scene_end: at(1, 11, 0) })).toBe(true);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
     const asks = x.model.tasks('ends');
     expect(asks).toHaveLength(1);
     expect(asks[0].messages![0].content.startsWith(TASK_TAG('adjudicate'))).toBe(true);

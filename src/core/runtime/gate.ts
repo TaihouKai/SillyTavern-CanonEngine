@@ -422,7 +422,7 @@ export function runGate(g: GateInput): GateResult {
     let kind: RecordDraft['kind'] = occ.origin === 'player' ? 'enacted_action' : occ.origin === 'intervention' ? 'authored_intervention' : 'world_event';
     let packEventId: Id | undefined;
     let disposition: 'occurred' | 'diverged' | undefined;
-    if (o.pack_event_id && index.state.dispositions.has(o.pack_event_id) && pack.events.has(o.pack_event_id)) {
+    if (o.pack_event_id && index.state.settled.has(o.pack_event_id) && pack.events.has(o.pack_event_id)) {
       // The event is closed (its window passed or it was settled): what the story shows of it now is its after story,
       // an ordinary beat kept with the event; 重新分析 merges it into the result.
       occ.afterOf = o.pack_event_id;

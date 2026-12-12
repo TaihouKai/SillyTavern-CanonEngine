@@ -1,5 +1,5 @@
 {
- "about": "Golden request and answer of the kernel command line for API 0.4: a change of this answer is a breaking change of the public interface.",
+ "about": "Golden request and answer of the kernel command line for API 0.5: a change of this answer is a breaking change of the public interface.",
  "request": {
   "world": {
    "predicates": [
@@ -23,6 +23,47 @@
      "id": "manifest",
      "name": "the manifest",
      "kind": "object"
+    }
+   ],
+   "markers": [
+    {
+     "id": "reckoning",
+     "title": "the reckoning between them",
+     "by": 900000
+    },
+    {
+     "id": "thaw"
+    }
+   ],
+   "relations": [
+    {
+     "people": [
+      "mara",
+      "harl"
+     ],
+     "stages": [
+      {
+       "from_event": null,
+       "bond": "neighbours",
+       "views": [
+        {
+         "who": "mara",
+         "sees": "someone to be wary of",
+         "address": [
+          {
+           "term": "you",
+           "use": "always"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "from_event": "reckoning",
+       "bond": "sworn enemies",
+       "views": []
+      }
+     ]
     }
    ]
   },
@@ -183,6 +224,26 @@
    {
     "type": "time",
     "at": 6000
+   },
+   {
+    "type": "relation",
+    "at": 6000,
+    "people": [
+     "mara",
+     "harl"
+    ],
+    "views": [
+     {
+      "who": "harl",
+      "sees": "a nuisance"
+     }
+    ],
+    "together": "they haggle"
+   },
+   {
+    "type": "settle",
+    "at": 6000,
+    "marker": "reckoning"
    }
   ],
   "ask": [
@@ -376,11 +437,36 @@
       "at": 6000
      }
     ]
+   },
+   {
+    "op": "marker",
+    "args": [
+     "reckoning"
+    ]
+   },
+   {
+    "op": "marker",
+    "args": [
+     "thaw"
+    ]
+   },
+   {
+    "op": "relation",
+    "args": [
+     "mara",
+     "harl"
+    ]
+   },
+   {
+    "op": "relations",
+    "args": [
+     "harl"
+    ]
    }
   ]
  },
  "answer": {
-  "api": "0.4.1",
+  "api": "0.5.0",
   "ok": true,
   "now": 6000,
   "answers": [
@@ -849,6 +935,67 @@
      "comes": 5995,
      "hostile": false,
      "unaware": []
+    }
+   ],
+   {
+    "settled": true,
+    "happened": true,
+    "at": 6000,
+    "by": 900000
+   },
+   {
+    "settled": false
+   },
+   {
+    "people": [
+     "mara",
+     "harl"
+    ],
+    "bond": "neighbours",
+    "views": [
+     {
+      "who": "mara",
+      "sees": "someone to be wary of",
+      "address": [
+       {
+        "term": "you",
+        "use": "always"
+       }
+      ]
+     },
+     {
+      "who": "harl",
+      "sees": "a nuisance"
+     }
+    ],
+    "together": "they haggle",
+    "since": 6000
+   },
+   [
+    {
+     "people": [
+      "mara",
+      "harl"
+     ],
+     "bond": "neighbours",
+     "views": [
+      {
+       "who": "mara",
+       "sees": "someone to be wary of",
+       "address": [
+        {
+         "term": "you",
+         "use": "always"
+        }
+       ]
+      },
+      {
+       "who": "harl",
+       "sees": "a nuisance"
+      }
+     ],
+     "together": "they haggle",
+     "since": 6000
     }
    ]
   ]

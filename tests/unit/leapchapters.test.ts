@@ -102,6 +102,6 @@ describe('time leap chapters', () => {
       expect(c.input.other_events).toBeUndefined();
       expect(c.input.part).toMatch(/of 3/);
     }
-    expect(x.engine.current!.replay.state.dispositions.get('x-7-49')?.disposition).toBe('occurred');
+    expect(x.engine.current!.replay.state.settled.get('x-7-49')?.disposition).toBe('occurred');
   });
 });

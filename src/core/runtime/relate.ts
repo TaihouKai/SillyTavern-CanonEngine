@@ -22,7 +22,7 @@ export async function settleRelations(port: ModelPort, pack: LoadedPack, index: 
   if (!due.length) return [];
   const name = (id: Id) => index.entityName(id);
   const actual = (e: Id) => {
-    const d = index.state.dispositions.get(e)!;
+    const d = index.state.settled.get(e)!;
     const occ = d.occurrenceId ? index.state.occurrences.get(d.occurrenceId) : undefined;
     return `${d.disposition === 'occurred' ? 'as in the original story' : 'otherwise'}: ${occ?.account || d.reason || pack.events.get(e)?.title || e}`;
   };
@@ -49,7 +49,7 @@ export async function settleRelations(port: ModelPort, pack: LoadedPack, index: 
     if (ch) byEvent.set(p.eventId, [...(byEvent.get(p.eventId) || []), ch]);
   }
   return [...byEvent].map(([e, relations]) => {
-    const tick = index.state.dispositions.get(e)!.tick;
+    const tick = index.state.settled.get(e)!.tick;
     return {
       recordId: newId('rec'), kind: 'relation', storyTime: { lo: tick, hi: tick, precision: 'minute' }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
       visibility: { mode: 'public', knower_ids: [] }, evidenceKind: 'adjudication',

@@ -134,7 +134,7 @@ export function leapEvents(pack: LoadedPack, state: WorldState, from: number, to
   const out: LeapEvent[] = [];
   for (const t of pack.timeIndex) {
     if (t.lo > to) break;
-    if (state.dispositions.has(t.id) || t.hi < from) continue;
+    if (state.settled.has(t.id) || t.hi < from) continue;
     out.push({ id: t.id, lo: t.lo, hi: t.hi, cls: pack.events.get(t.id)!.classification });
   }
   return out;

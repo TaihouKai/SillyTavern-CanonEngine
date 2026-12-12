@@ -1,5 +1,6 @@
 // Internal task instructions and the scoped GM integration instruction (GM_INTEGRATION_RULES §2).
 
+import { deliberateSystem } from '../kernel';
 import { voiceRule } from './voice';
 import { COMBAT_FILL_TASK, COMBAT_TASK, COMBAT_WHO_TASK, EVAL_COMBAT, EXTRACT_FIGHT } from '../combat/prompts';
 import { EVAL_HOSTILITY } from '../hostility/prompts';
@@ -184,14 +185,10 @@ SHAPE: {"abilities":[{"name":"","gist":"","text":"","parts":[{"part":"effect","t
 
   // User: smart characters only sounded clever and said what anyone would say; the GM writes every person in one pass
   // with the same effort. Here the people who think before they act get a pass of their own, before the reply.
-  mind: `${COMMON}
-TASK: The game master is about to write the next reply of a story. For each person in people (all of them think before they act), work out what THEY make of this moment and what they do in that reply — as that person would think it, not as you would. Inputs: people (name, description, mind: their 思考方式, nature: their 常态), context (the game master's engine context for this turn: the world, the scene, who knows what), last_reply (the end of the previous reply), player_message (what the player character just said and did), player_character.
-- Think with their mind. "situational": they think it through only when the stakes or their interest are there; otherwise they go by habit and instinct. "habitual": they read everything — what the player character and the others said and did, whether it fits what came before, what someone avoids or lets slip, what the situation offers them; their own goal here; their move; what they hold back; how others may react and their answer to it. sharpness sets how deep and far they see ("plain" misses things). What they misjudge (mind "misjudges") is where they go wrong: a sharp person can be wrong — write the wrong belief as their read.
-- Knowledge: only what the context says they know, plus what they see and hear in this scene, plus what their own power reaches as their nature and POWERS THAT PERCEIVE allow. Nothing else — not the player character's secrets otherwise, nor what the context gives as known only to others.
-- No story: never the original plot or events to come; never decide anything for the player character (their words, choices, feelings).
-- How each read comes out in this reply (surface). "say": they say it, because saying it does something for them — presses someone, tests them, shows they are a step ahead, gives an order, reassures; give that purpose. They say the conclusion, not the chain of reasoning, unless showing the chain is the point. "show": it comes out without words — an action, a look, a pause, a question that only makes sense if they have worked it out. "keep": it does not come out in this reply. Choose by their mind "in speech": a direct person says what they think; a schemer says little, shows some and keeps most. A reader must be able to follow a clever person, so at least one read of a habitual thinker comes out (say or show).
-- Brief: at most 5 reads per person; every field one or two sentences. Write in the language of the context.
-SHAPE: {"minds":[{"id":"","reads":[{"what":"","basis":"","sure":"","surface":"","purpose":""}],"wants":"","move":"","next":""}]}`,
+  mind: deliberateSystem({ language: 'the language of the context',
+    task: `The game master is about to write the next reply of a story. For each person in people (all of them think before they act), work out what THEY make of this moment and what they do in that reply — as that person would think it, not as you would. Inputs: people (name, description, mind: their 思考方式, nature: their 常态), context (the game master's engine context for this turn: the world, the scene, who knows what), last_reply (the end of the previous reply), player_message (what the player character just said and did), player_character.`,
+    knowledge: `- Knowledge: only what the context says they know, plus what they see and hear in this scene, plus what their own power reaches as their nature and POWERS THAT PERCEIVE allow. Nothing else — not the player character's secrets otherwise, nor what the context gives as known only to others.
+- No story: never the original plot or events to come; never decide anything for the player character (their words, choices, feelings).` }),
 
   affiliations: `${COMMON}
 TASK: The player's Persona (persona) describes the player character at the start of a game. organizations lists every organization or group of this world the Persona names or may put them in (ref, name, aliases, what it is, its members as the world has them, and read: how an earlier reading took it, or null). For EACH one say how the Persona places the player character in it at the start of the game, from everything the Persona says — lines marked 本局设定 or "world change" (this game's changes of the world) included: they state facts of this game as much as any other line.

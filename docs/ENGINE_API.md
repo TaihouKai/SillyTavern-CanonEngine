@@ -109,9 +109,23 @@ createWorld({
   predicates?: { id: string, value_type: 'boolean'|'number'|'string'|'entity_ref'|'entity_set',
                  description?: string, allowed_values?: string[] }[],
   entities?: { id: string, name: string, kind?: 'person'|'organization'|'place'|'object'|'world'|'other',
-               aliases?: string[], description?: string }[],
+               aliases?: string[], description?: string,
+               aspects?: { mind?: { deliberation: 'rarely'|'situational'|'habitual', sharpness: 'plain'|'sharp'|'exceptional',
+                                    approach: string, thinks_hard_about?: string, pushed?: string,
+                                    notices?: string, blind?: string, speaks?: string } } }[],
+  markers?: { id: string, title?: string, by?: number }[],     // turning points, see below
+  relations?: { people: [id, id],
+                stages: { from_event: string | null,           // null: from the start; else the id of a marker
+                          bond: string,                        // what the two are to each other
+                          views: { who: id, sees: string,      // how this side sees the other
+                                   address?: { term: string, use: 'always'|'usually'|'sometimes', when?: string }[] }[],
+                          together?: string }[] }[],
 })
 ```
+
+A **marker** is a turning point the world's definition names ahead of time, for other things to hang on: a value may last "until it is settled" (in hospital until the discharge), a relation may enter its next stage "from it on". The kernel knows three things about a marker: its id, the time it is over at the latest (`by`, optional), and once settled whether it happened or was ruled out. A `settle` entry settles it.
+
+**How someone thinks (`aspects.mind`)**: how much effort they put into thinking before they act (`deliberation`), how well they reason when they do (`sharpness`), how they go about it (`approach`) and so on. `deliberate` uses it.
 
 Throws `EngineError` (`kind: 'invalid_input'`) when the definition contradicts itself (an id used twice, an unknown
 kind or value type).
@@ -131,6 +145,8 @@ Every entry has `type` and `at` (a tick, or `{ from, to }` for a span). Any entr
 | `event` | `id?`, `title`, `account?`, `actors?`, `affected?`, `places?`, `changes?`, `causes?`, `phrases?`, `knownTo?` | Something happened. `id` must be unique (default `e<position>`). `causes`: ids of earlier events. `phrases`: words it may later be spoken of by. `knownTo`: `'public'` (default) or ids. |
 | `facts` | `changes`, `note?` | Facts changed with no event worth telling (a setup, a correction). |
 | `time` | | Time passes. |
+| `settle` | `marker`, `happened?` | A marker is settled: it happened (default), or it was ruled out (`happened: false`). Values that last until it are over from then on; relation stages from it on hold only when it happened. A later entry for the same marker replaces the earlier one. |
+| `relation` | `people` (two ids), `bond?`, `views?`, `together?`, `ended?` | How two people stand with each other changes. The parts given replace those parts, the rest stays; forms of address merge form by form (`use: 'dropped'` ends one). Once an entry has changed a pair, later stages of the world's definition no longer apply by themselves. |
 | `entity` | `entity` (as in `createWorld`) | Someone or something the story brought in. |
 | `name` | `words`, `entity` | Words of the story that mean someone ("the tall one" is Kol). |
 | `grudge` | `holder`, `target`, `id?`, `why?`, `because?`, `comes?`, `over?` | A grudge taken up (`comes`: earliest tick they come, default at once; `because`: ids of the events it is held for). Each entry is a grudge of its own (`id`, default `g<position>`); with the `id` of an earlier one it changes that one (`since` stays). `over: true` ends: the one with that `id`, or without an id every grudge of the holder against the target. |
@@ -141,7 +157,7 @@ Every entry has `type` and `at` (a tick, or `{ from, to }` for a span). Any entr
 A change is one of:
 
 ```ts
-{ entity, predicate, set: value, lasts?: 'lasting' | { ticks: number } }
+{ entity, predicate, set: value, lasts?: 'lasting' | { ticks: number } | { marker: id } }
 { entity, predicate, clear: true }
 { entity, predicate, add: [ids], lasts? }     // for entity_set predicates (members)
 { entity, predicate, drop: [ids] }
@@ -159,6 +175,9 @@ Predicates need not be declared, so one nobody set is simply `{ known: false }`.
 
 | function | answer |
 |---|---|
+| `marker(s, id)` | `{ settled, happened?, at?, by? }`: whether the marker is settled, whether it happened, when |
+| `relation(s, a, b)` | how the two stand now: `{ people, bond, views, together?, ended?, since }`, or `null` |
+| `relations(s, of)` | everyone this person has a relation with now |
 | `now(s)` | the clock |
 | `fact(s, entity, predicate, at?)` | `{ known, value?, since?, until?, entry?, event? \| note? }` |
 | `history(s, entity, predicate)` | every change: `{ at, value?, cleared, until?, entry, event? \| note? }[]`. `until`: the change lasted only so long and was over by itself then; from then on the fact is what the latest change still holding made it |
@@ -304,6 +323,31 @@ if (result.ok) ledger.push(...result.entries);           // consequence entries 
 
 A common turn: `read` the turn's text → `foresee` once from the new events → ask `due` before the next scene.
 
+### `deliberate`: what people who think make of a moment
+
+Given some people and the text of what just happened, ask a model what each of them makes of it, wants, and does next. Each thinks only from what they know.
+
+```ts
+const step = deliberate.prepare(s, {
+  people: ['anna', 'kol'],        // one to six
+  text: '...the text of what just happened...',
+  leave?: ['bela'],               // people whose words and choices someone else decides (a player's character, another author's): no plan decides anything for them
+  known?: true,                   // default true: the kernel lists what each one knows, from the ledger; false: you wrote that into background yourself
+  background?: string,            // the scene, the world, who is where
+  rules?: string[],               // rules of your own, a sentence each
+  language?: string,
+});
+// send step.messages to a model, take its text as answer
+const r = deliberate.accept(s, step, answer);
+// r = { ok: true, minds: [{ who, reads: [{ what, basis?, sure?, surface: 'say'|'show'|'keep', purpose? }], wants, move, next? }], notes }
+```
+
+- **What each person knows is listed by the kernel from the ledger**, not left to the model: the events that bear on the moment and that this person has reason to know of (`known_events`), what they know about others (`knows_about`), how they stand with others (`relations`), what they already mean to do (`means_to`). What only others know does not appear in their lines.
+- Someone with `aspects.mind` thinks by it; someone without is thought for as an ordinary person of their description.
+- `reads` are their conclusions, each with how it comes out: `say` (with `purpose`: what saying it does for them), `show` (without words), `keep`.
+- **Nothing is written to the ledger**: a plan is not something that happened. What they then do is read by `read` from the text that tells it.
+- An answer that cannot be used, or was cut off, comes back as with `read` (`ok: false`, `retry`, `cut`).
+
 ## From zero
 
 ```js
@@ -355,7 +399,7 @@ node dist/canon-kernel-cli.mjs request.json        (or the request on standard i
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-The answer is one line of JSON: `{ "api": "0.4.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
+The answer is one line of JSON: `{ "api": "0.5.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
 `ask`, or `{ "ok": false, "error": { "code", "message" } }` (`code` is the error's `kind`) with exit code 1. The ops are the functions of `query`
 by name (arguments after the state), `read.prepare` (`args: [input]`) and `read.accept` (`args: [step, answer]`, or `[step, answer, { "cut": true }]`), `foresee.prepare` and `foresee.accept` likewise.
 Every request carries the whole ledger: the command keeps no state between calls. A sample request:
@@ -369,6 +413,7 @@ Every request carries the whole ledger: the command keeps no state between calls
   major one does. Adding an entry type, a query or an optional field is not breaking.
 - Contract tests ([`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)) hold a golden request and its
   answer and the list of exported names; a change that alters either fails until the version is raised with it.
+- `0.5.0` (adds to `0.4`; every `0.4` request gives the same answer): markers (`createWorld` `markers`, the `settle` entry, `query.marker`, `lasts: { marker }`); relations (`createWorld` `relations`, the `relation` entry, `query.relation` / `relations`); the `deliberate` step and `aspects.mind`. Stricter: a `lasts` or a relation stage that names a marker the world does not define is refused (before, it was kept and never ended).
 - `0.4.1`: a consequence has `informs` (who comes to know of its causes when it happens), by which `foresee` no
   longer takes "nobody does it, and someone learns of what is not public"; `read` no longer keeps generic words as
   names.

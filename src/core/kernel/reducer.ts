@@ -36,9 +36,22 @@ export interface OccurrenceEntry extends Occurrence {
 export interface TieEntry extends TieInfo { recordId: string; seq: number; tick: number }
 export interface RelationEntry extends RelationChange { recordId: string; seq: number; tick: number }
 
-/** A marker settled (a fact may hold until one is): when, and by which record. A history pack's events are markers;
- *  how one was settled (its disposition) is the timeline module's. */
-export interface Settled { tick: number; seq: number; recordId: string; disposition: string }
+/** A turning point of the world (a marker) settled: when, by which record, and whether it happened or was ruled out.
+ *
+ *  A marker is something the world's definition names ahead of time as a point other things hang on: a fact may hold
+ *  until one is settled (in hospital until the discharge), a person's written nature or abilities may have a version
+ *  from one on, two people's relation a stage from one on. The kernel knows nothing more about a marker than its id,
+ *  the latest time it is over by (World.markers) and, once settled, this.
+ *
+ *  This is NOT the original story's "disposition". A history pack's events are one kind of marker, and a game on a
+ *  pack keeps more about each settled one (occurred / diverged / omitted, the reason, the occurrence: ledger.ts
+ *  Disposition, which extends this); the kernel reads none of that, only `happened`. */
+export interface Settled { tick: number; seq: number; recordId: string; happened: boolean }
+
+/** Settle a marker (the one place the table is written). The first settling stands unless `replace`. */
+export function settle<S extends Settled>(state: { settled: Map<Id, S> }, marker: Id, s: S, replace = false): void {
+  if (replace || !state.settled.has(marker)) state.settled.set(marker, s);
+}
 
 /** The state the records give, as the kernel keeps it: nothing here knows of an original story, a player or a chat
  *  (ledger.ts adds what the session and its modules keep). */
@@ -49,8 +62,8 @@ export interface KernelState {
    *  something when an earlier change is put in before it). */
   idleChanges: Map<string, Transition[]>;
   occurrences: Map<string, OccurrenceEntry>;
-  /** The markers settled so far. */
-  dispositions: Map<Id, Settled>;
+  /** The markers settled so far (see Settled). */
+  settled: Map<Id, Settled>;
   /** Who knows what about whom, as the records changed it (record order). */
   ties: TieEntry[];
   /** Relations between two people as the records set them (record order; see WorldIndex.relationNow). */
@@ -77,14 +90,14 @@ export function emptyKernelState(world: World): KernelState {
     facts: new Map(),
     idleChanges: new Map(),
     occurrences: new Map(),
-    dispositions: new Map(),
+    settled: new Map(),
     ties: [],
     relations: [],
     consequences: [],
     runtimeEntities: new Map(),
     names: [],
     clock: { lo: world.start, hi: world.start, precision: 'minute' },
-    eventEnds: new Map(world.markers),
+    eventEnds: new Map([...world.markers].filter(([, by]) => Number.isFinite(by))),
     records: [],
     recordById: new Map(),
     lastSeq: 0,
@@ -98,6 +111,7 @@ export function applyKernel(state: KernelState, rec: LedgerRecord): void {
   state.recordById.set(rec.recordId, rec);
   state.records.push(rec);
   state.lastSeq = Math.max(state.lastSeq, rec.sequence);
+  for (const m of rec.settles || []) settle(state, m.marker, { tick: rec.storyTime.lo, seq: rec.sequence, recordId: rec.recordId, happened: m.happened }, true);
   const tick = rec.storyTime.lo;
   for (const d of rec.factsSetOrUnset) applyDelta(state, d, rec, tick);
   for (const occ of rec.occurrences || []) {
@@ -193,7 +207,7 @@ export const HOLDER = 'holder';
 /** Whether a transition is over at a time: its end has come, or the event it lasted until is settled by then. */
 export function transitionOver(state: KernelState, t: Transition, tick: number): boolean {
   if (t.end !== undefined && tick >= t.end) return true;
-  const d = t.untilEvent ? state.dispositions.get(t.untilEvent) : undefined;
+  const d = t.untilEvent ? state.settled.get(t.untilEvent) : undefined;
   return !!d && d.tick <= tick && d.tick >= t.tick;
 }
 

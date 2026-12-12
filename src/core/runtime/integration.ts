@@ -712,7 +712,7 @@ export function integrationCandidates(index: GameIndex, profile: PlayerProfile, 
     // connections' events: the next three days from where the scene is (after a time jump, from where it lands)
     if (t.lo > Math.max(end, Math.max(tick, opts.jumpTo ?? 0) + 3 * 1440)) break;
     const ev = pack.events.get(t.id)!;
-    const settled = st.dispositions.get(t.id);
+    const settled = st.settled.get(t.id);
     if (settled) {
       if (settled.tick >= tick - 1440 && settled.tick <= tick && (ev.entity_ids.some((x) => linked.has(x)) || focus.has(t.id))) out.push({ event: ev, lo: t.lo, hi: t.hi, status: 'settled', focus: focus.has(t.id) });
       continue;
@@ -842,7 +842,7 @@ export function checkOpportunities(out: IntegrateOut, index: GameIndex, profile:
     const old = (b: string) => {
       const oc = st.occurrences.get(b);
       if (oc) return (!!oc.undated || oc.time.hi < tick - LATELY_DAYS * 1440) && ![...oc.actors, ...oc.affected].includes(profile.playerId);
-      const d = st.dispositions.get(b);
+      const d = st.settled.get(b);
       return !!d && d.tick < tick - LATELY_DAYS * 1440;
     };
     if (!targetEventId && basisRefs.length && basisRefs.every(old)) { dropped.push({ id: ref, reason: 'it rests only on history long over that the player had no part in' }); continue; }
@@ -930,7 +930,7 @@ export function liveSuggestions(cache: IntegrationCache | null, index: GameIndex
   for (const o of cache.opportunities) {
     if (st.contacts.some((x) => x.opportunityId === o.id) || reached(st, o, since)) continue;
     if (o.latest !== null && o.latest < tick) continue;
-    if (o.targetEventId && st.dispositions.has(o.targetEventId)) continue;
+    if (o.targetEventId && st.settled.has(o.targetEventId)) continue;
     const current = aboutUnderWay(o, index, underWay);
     if (current && !o.directImpact && !preferred.has(`${o.scopeKind}:${o.scopeRef}`)) continue;
     out.push({ ...o, current });
@@ -955,7 +955,7 @@ export function dueRequired(cache: IntegrationCache | null, index: GameIndex, ti
     if (!o.required) return false;
     if (avoided.has(`${o.scopeKind}:${o.scopeRef}`)) return false;
     if (o.latest !== null && o.latest < tick) return false;
-    if (o.targetEventId && index.state.dispositions.has(o.targetEventId)) return false;
+    if (o.targetEventId && index.state.settled.has(o.targetEventId)) return false;
     const t = o.targetEventId ? index.pack.timeIndex.find((x) => x.id === o.targetEventId) : null;
     if (t && t.lo > until) return false;
     if (index.state.contacts.some((x) => x.opportunityId === o.id) || reached(index.state, o)) return false;
@@ -980,7 +980,7 @@ export const MAX_PER_SCOPE = 2;
 
 /** Events under way right now (begun in play, not yet settled). */
 export function underWayEvents(st: WorldState): Set<Id> {
-  return new Set([...st.occurrences.values()].map((o) => o.inProgressOf).filter((x): x is Id => !!x && !st.dispositions.has(x)));
+  return new Set([...st.occurrences.values()].map((o) => o.inProgressOf).filter((x): x is Id => !!x && !st.settled.has(x)));
 }
 
 /** A suggestion about an event under way (or its storyline): the player is already in it. */
@@ -1217,7 +1217,7 @@ export function companionEvents(index: GameIndex, sceneIds: Id[], playerId: Id |
   const out: CompanionEvent[] = [];
   for (const t of pack.timeIndex) {
     if (t.lo > tick + COMPANION_HORIZON_MINUTES) break;
-    if (t.hi < tick || st.dispositions.has(t.id) || underWay.has(t.id)) continue;
+    if (t.hi < tick || st.settled.has(t.id) || underWay.has(t.id)) continue;
     const ev = pack.events.get(t.id)!;
     if (triLabel(evalCondition(ev.canonical_preconditions, st, pack, { tick: Math.max(t.lo, tick) })) === 'FALSE') continue;
     for (const p of people) {

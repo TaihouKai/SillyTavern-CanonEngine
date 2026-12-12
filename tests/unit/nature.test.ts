@@ -60,7 +60,7 @@ describe('常态', () => {
     expect(ctx1).not.toMatch(/hands tremble/);
     expect(NATURE(x.engine.current!.index, 'mira').nature!.index).toBe(0);
     await turn(x, 'I walk down to the harbor.', 'I walk down; Council militias storm the docks. [NT2b]', begins);
-    expect(x.engine.current!.replay.state.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(x.engine.current!.replay.state.settled.get('conflict-begins')?.disposition).toBe('occurred');
     expect(NATURE(x.engine.current!.index, 'mira').nature!.index).toBe(1);
     const ctx3 = await turn(x, 'I find Mira again.', 'Mira is sewing. [NT2c]');
     expect(ctx3).toMatch(/Mira \[mira\]: habits: hands tremble/);

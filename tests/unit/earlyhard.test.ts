@@ -34,7 +34,7 @@ describe('a canonical event estimated a little before its start', () => {
     const est = { lo: at(2, 7, 30).lo, hi: at(2, 7, 40).hi, precision: 'approx' };
     expect(await turn(x, 'I walk down; Council militias storm the docks. [EH1]', begins(est))).toBe(true);
     const s = x.engine.current!.replay.state;
-    expect(s.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(s.settled.get('conflict-begins')?.disposition).toBe('occurred');
     expect(s.clock.lo).toBeGreaterThanOrEqual(tick(2, 9, 0));
     expect(x.engine.lastTrace!.attempts[0].violations).toEqual([]);
   });
@@ -50,7 +50,7 @@ describe('a canonical event estimated a little before its start', () => {
     const est = { lo: at(2, 8, 50).lo, hi: at(2, 9, 0).hi, precision: 'approx' };
     expect(await turn(x, 'I walk down; Council militias storm the docks. [EH3]', loose(est))).toBe(true);
     expect(x.engine.lastTrace!.attempts[0].violations).toEqual([]);
-    expect(x.engine.current!.replay.state.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(x.engine.current!.replay.state.settled.get('conflict-begins')?.disposition).toBe('occurred');
     // far before the window it is not taken as the event: still a violation
     const y = await setup();
     await turn(y, 'At 07:30 Council militias storm the docks. [EH3b]', loose(at(2, 7, 30)));

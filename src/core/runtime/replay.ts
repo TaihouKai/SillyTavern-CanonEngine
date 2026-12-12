@@ -49,7 +49,7 @@ export function stateHash(s: WorldState): string {
   facts.sort((a, b) => (a[0] < b[0] ? -1 : 1));
   return hashObject({
     facts,
-    d: [...s.dispositions].map(([k, v]) => [k, v.disposition]).sort(),
+    d: [...s.settled].map(([k, v]) => [k, v.disposition]).sort(),
     o: [...s.occurrences.keys()].length,
     c: s.clock,
     x: [...s.declines.keys()].sort(),
@@ -155,7 +155,7 @@ export function validateAgainstPrefix(interp: Interpretation, state: WorldState,
     if (f.known && !claimMatches(f.value!, cv) && claimComparable(pack, c.predicate, cv)) reasons.push(`presupposes ${c.entity_id}.${c.predicate}=${JSON.stringify(c.value)} but actual state is ${JSON.stringify(f.value)} ("${c.quote}")`);
   }
   for (const r of interp.records) {
-    if (r.packEventId && r.disposition && state.dispositions.has(r.packEventId)) reasons.push(`canonical event ${r.packEventId} already has a disposition in the new prefix`);
+    if (r.packEventId && r.disposition && state.settled.has(r.packEventId)) reasons.push(`canonical event ${r.packEventId} already has a disposition in the new prefix`);
   }
   for (const b of interp.offscreenBasis) {
     if (b.mode !== 'deterministic') continue;

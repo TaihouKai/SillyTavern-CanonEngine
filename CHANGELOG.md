@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.61.0 — 2026-12-12
+
+General engine, interface `0.5.0` (adds to `0.4`; every `0.4` request gives the same answer).
+
+- **Markers: turning points of a world, for anyone.** The kernel kept a table named after the original story's "dispositions" that only a history pack could fill. It is now what it always was underneath: the world's markers and whether each is settled. A world's definition names them (`markers`), a `settle` entry settles one (it happened, or was ruled out), `query.marker` reads it, and a value may last until one (`lasts: { marker }`). A history pack's events are one kind of marker; what a game keeps about each (occurred, diverged, omitted) is the game layer's.
+- **Relations between two people in the public interface**: the world's definition gives them in stages (each from a marker on), the `relation` entry changes one, `query.relation` / `relations` read how two stand now. The kernel had all of it; only a history pack could reach it.
+- **`deliberate`: what people who think before they act make of a moment** (what they conclude, want and do, and what of it they say, show or keep). The kernel lists what each one knows from the ledger, so nobody plans from what only others know. The extension's 角色盘算 is this step with its own task and knowledge lines: its request to the model keeps the same input and has a shorter instruction text (checked against DeepSeek flash, old and new side by side).
+- Stricter: a `lasts` or a relation stage naming a marker the world does not define is refused.
+
 ## 1.60.1 — 2026-12-12
 
 The layers of the engine are directories now, and the build checks them. Nothing changes in play (requests and saved state compare equal with 1.60.0) and the interface stays `0.4.1`.

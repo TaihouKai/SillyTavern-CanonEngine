@@ -11,7 +11,7 @@ export interface PackStats { events: number; entities: number; people: number; o
 export function statsOf(r: PackValidationResult): PackStats {
   const L = r.loaded!;
   const ents = [...L.entities.values()];
-  const src = { pack: L, state: { runtimeEntities: new Map(), dispositions: new Map() } };
+  const src = { pack: L, state: { runtimeEntities: new Map(), settled: new Map() } };
   return {
     title: L.pack.title, events: L.events.size, entities: L.entities.size, people: ents.filter((e) => e.kind === 'person').length,
     orgs: ents.filter((e) => e.kind === 'organization').length, arcs: L.pack.arcs.length, hard: L.hardEvents.length,

@@ -4,6 +4,7 @@
 // of it other than this one (scripts/check-boundary.mjs), so this list is what the kernel owes the code above it:
 // a name is added here on purpose, and one nothing uses any more is taken out.
 export * from './api';
+export { DELIBERATION_TEXT, MIND_FIELDS, deliberateSystem, mindOf } from './reasoning';
 export { ABILITY_PARTS, PERCEIVE_KINDS, UNKNOWN } from './types';
 export type * from './types';
 export { EngineError, deepClone, extractJson, hashObject, newId, normalizeText, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';
@@ -20,7 +21,7 @@ export type { World } from './world';
 export { applyChange, deltaText } from './delta';
 export { NAMED_KINDS, SCENE_GAP, bindingFrom, describes } from './names';
 export { ADDRESS_USES, addressLine, cleanAddress, cleanForms, cleanViews } from './address';
-export { HOLDER, applyKernel, emptyKernelState, factAt } from './reducer';
+export { HOLDER, applyKernel, emptyKernelState, factAt, settle } from './reducer';
 export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from './reducer';
 export { grudgeId, grudgesNow } from './consequences';
 export type { Grudge } from './consequences';

@@ -50,7 +50,7 @@ describe('convergence', () => {
   it('C02/C03 rescue diverges FREE death; broadcast omitted; HARD begins via an alternate adjudicated route', async () => {
     const x = await setup();
     expect(await turn(x, 'I shield Mira.', 'The bolts miss. Mira survives. [A1]', rescue)).toBe(true);
-    expect(st(x).dispositions.get('medic-ambush')?.disposition).toBe('diverged');
+    expect(st(x).settled.get('medic-ambush')?.disposition).toBe('diverged');
     // planner was asked to protect both HARD anchors
     expect(x.model.tasks('plan')[0].input.protected_hard_detailed.map((h: any) => h.id)).toEqual(['conflict-begins', 'conflict-ends']);
     // the broadcast announced Mira's death: the model judges that it does not happen
@@ -59,8 +59,8 @@ describe('convergence', () => {
     x.model.on('adjudicate', (i: any) => i.candidate?.id === 'conflict-begins', { adjudications: [{ event_id: 'conflict-begins', decision: 'occurred', time: at(2, 9), account: 'Enraged by the failed ambush, Council militias attack Union docks; the armed conflict begins.', actors: ['council', 'union'], causes: [], effects: [{ op: 'set', entity_id: 'conflict', predicate: 'active', value: true }], plan_step_ids: [], reason: 'alternate cause', extraordinary: false }] });
     expect(await turn(x, 'I sleep until the next afternoon.', 'You sleep long; cannon fire wakes you. [T1]', { scene_end: at(2, 14) })).toBe(true);
     const s = st(x);
-    expect(s.dispositions.get('council-broadcast')?.disposition).toBe('omitted');
-    expect(s.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(s.settled.get('council-broadcast')?.disposition).toBe('omitted');
+    expect(s.settled.get('conflict-begins')?.disposition).toBe('occurred');
     expect(factAt(s, 'mira', 'alive').value).toBe(true); // no re-kill to restore canon
     expect(factAt(s, 'conflict', 'active').value).toBe(true);
   });
@@ -74,7 +74,7 @@ describe('convergence', () => {
     const s = st(x);
     const planCalls = x.model.tasks('plan');
     expect(planCalls.some((p) => p.input.allowed_mode === 'FORCED_CONVERGENCE')).toBe(true);
-    expect(s.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(s.settled.get('conflict-begins')?.disposition).toBe('occurred');
     expect(factAt(s, 'planet', 'exists').value).toBe(true);
     // the destruction is still history
     expect([...s.occurrences.values()].some((o) => o.title === 'Planet destroyed')).toBe(true);
@@ -93,7 +93,7 @@ describe('convergence', () => {
     x.model.on('evaluate', (i) => String(i.candidate).includes('[W'), { ...good, hard_checks: [{ event_id: 'conflict-ends', status: 'contradicted', occurrence_ref: 'o1', quote: 'the Council triumphs' }] });
     expect(await x.engine.runOperation('normal')).toBe(false);
     expect(x.engine.lastTrace!.attempts[0].violations.join(' ')).toMatch(/contradicts HARD|Reviewer/);
-    expect(st(x).dispositions.get('conflict-ends')).toBeUndefined();
+    expect(st(x).settled.get('conflict-ends')).toBeUndefined();
     // structured wrong winner
     const y = await setup(tick(4, 17));
     y.host.addUser('I watch.');
@@ -111,7 +111,7 @@ describe('convergence', () => {
     x.model.on('evaluate', (i) => String(i.candidate).includes('[H1]'), { scene_end: at(4, 18, 10), occurrences: [occ('o1', 'Union victory', 'the Council banners fall', { pack_event_id: 'conflict-ends', disposition: 'occurred', time: at(4, 18) })], transitions: [{ op: 'set', entity_id: 'conflict', predicate: 'active', value: false, quote: 'the war is over', occurrence_ref: 'o1' }], hard_checks: [{ event_id: 'conflict-ends', status: 'fulfilled', occurrence_ref: 'o1', quote: 'the Council banners fall' }] });
     expect(await x.engine.runOperation('normal')).toBe(true);
     expect(x.model.tasks('draft')).toHaveLength(1);
-    expect(st(x).dispositions.get('conflict-ends')?.disposition).toBe('occurred');
+    expect(st(x).settled.get('conflict-ends')?.disposition).toBe('occurred');
     expect(factAt(st(x), 'conflict', 'victor').value).toBe('union');
     expect(x.engine.lastTrace!.attempts[0].warnings!.join(' ')).toMatch(/required outcome conflict\.victor taken from the pack/);
   });
@@ -313,7 +313,7 @@ describe('convergence', () => {
       hard_checks: [{ event_id: 'conflict-begins', status: 'fulfilled', occurrence_ref: 'o1', quote: 'storm the Union docks' }],
     });
     expect(ok).toBe(true);
-    expect(st(x).dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(st(x).settled.get('conflict-begins')?.disposition).toBe('occurred');
     // HARD check names the occurrence, but the occurrence lacks pack_event_id
     const y = await setup(tick(2, 8, 50));
     const ok2 = await turn(y, 'I watch the docks.', 'At nine the Council militias storm the Union docks. [H2]', {
@@ -323,7 +323,7 @@ describe('convergence', () => {
       hard_checks: [{ event_id: 'conflict-begins', status: 'fulfilled', occurrence_ref: 'o1', quote: 'storm the Union docks' }],
     });
     expect(ok2).toBe(true);
-    expect(st(y).dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(st(y).settled.get('conflict-begins')?.disposition).toBe('occurred');
   });
 
   it('C17e an end-time range reaching a HARD checkpoint the reply does not depict ends before it, without a repair (live: 15:35–16:00 around 16:00)', async () => {
@@ -333,7 +333,7 @@ describe('convergence', () => {
     expect(x.model.tasks('draft')).toHaveLength(1);
     expect(st(x).clock.lo).toBe(tick(2, 8, 40));
     expect(st(x).clock.hi).toBeLessThan(tick(2, 9));
-    expect(st(x).dispositions.has('conflict-begins')).toBe(false); // still due
+    expect(st(x).settled.has('conflict-begins')).toBe(false); // still due
     expect(x.engine.lastTrace!.attempts[0].warnings!.join(' ')).toMatch(/reaches the HARD checkpoint[^]*taken as ending before it/);
   });
 
@@ -395,7 +395,7 @@ describe('convergence', () => {
     // draft jumps to day 3 without depicting the HARD beginning; adjudicator stages it offscreen
     expect(await turn(x, 'I rest a little.', 'Two days pass in a blur. [J1]', { scene_end: at(3, 8) })).toBe(true);
     const s = st(x);
-    expect(s.dispositions.get('conflict-begins')?.disposition).toBe('occurred');
+    expect(s.settled.get('conflict-begins')?.disposition).toBe('occurred');
     expect(x.model.tasks('evaluate').length).toBeGreaterThanOrEqual(2); // re-reviewed with staged offscreen history
     expect(x.model.tasks('discover').length - discBefore).toBe(1); // same draft text: discovery is reused, not re-run
     const second = x.model.tasks('evaluate').slice(-1)[0].input;

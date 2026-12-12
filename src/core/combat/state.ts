@@ -167,7 +167,7 @@ export function statusesOf(state: WorldState, entity: Id, tick = state.clock.lo)
   for (const s of by.values()) {
     const u = s.until;
     if (u && u !== 'lasting' && 'minutes' in u) { const end = s.tick + Math.max(1, Math.round(u.minutes)); if (tick >= end) continue; out.push({ ...s, endsAt: end }); continue; }
-    if (u && u !== 'lasting' && 'event' in u) { const d = state.dispositions.get(u.event); if (d && d.tick >= s.tick && d.tick <= tick) continue; }
+    if (u && u !== 'lasting' && 'event' in u) { const d = state.settled.get(u.event); if (d && d.tick >= s.tick && d.tick <= tick) continue; }
     if (s.while && state.combat.fights.some((f) => f.seq >= s.seq && f.tick <= tick && (!f.ongoing || f.ended?.includes(s.while!)))) continue;
     out.push(s);
   }

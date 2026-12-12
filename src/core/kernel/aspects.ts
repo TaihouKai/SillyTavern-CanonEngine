@@ -139,7 +139,7 @@ export function lintAspects(pack: WorldSource, err: Report, warn: Report): void 
 /** What a reader needs: the pack's entities, this game's runtime entities and which events occurred. */
 export interface AspectSource {
   pack: { entities: Map<Id, PackEntity> };
-  state: { runtimeEntities: Map<Id, { aspects?: Aspects }>; dispositions: Map<Id, { disposition: string }> };
+  state: { runtimeEntities: Map<Id, { aspects?: Aspects }>; settled: Map<Id, { happened: boolean }> };
 }
 
 /** An entity's aspects as written (the pack's, or a runtime entity's: the player character from the Persona). Only
@@ -148,7 +148,7 @@ function raw(src: AspectSource, id: Id): Aspects | undefined {
   return src.pack.entities.get(id)?.aspects || src.state.runtimeEntities.get(id)?.aspects;
 }
 
-const occurredIn = (src: AspectSource) => (e?: Id | null) => !!e && src.state.dispositions.get(e)?.disposition === 'occurred';
+const occurredIn = (src: AspectSource) => (e?: Id | null) => !!e && !!src.state.settled.get(e)?.happened;
 
 /** The version in force of a versioned aspect: the last whose from_event has occurred and whose until_event has not
  *  (the first holds from the start). */

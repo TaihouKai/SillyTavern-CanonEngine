@@ -52,7 +52,7 @@ describe('time leap', () => {
     expect(ev.time_leap).toBeTruthy();
     expect(ev.player_voice.player_only).toEqual([]);
     const s = x.engine.current!.replay.state;
-    for (const id of ALL) expect(s.dispositions.get(id)?.disposition, id).toBe('occurred');
+    for (const id of ALL) expect(s.settled.get(id)?.disposition, id).toBe('occurred');
     expect(s.clock.lo).toBeGreaterThanOrEqual(tick(5, 8, 0));
   });
 
@@ -63,8 +63,8 @@ describe('time leap', () => {
     x.model.draft('The festival never happens; the days pass. [LP4]');
     expect(await x.engine.runOperation('normal')).toBe(true);
     const s = x.engine.current!.replay.state;
-    expect(s.dispositions.get('harbor-festival')?.disposition).toBe('omitted');
-    expect(s.dispositions.get('conflict-ends')?.disposition).toBe('occurred');
+    expect(s.settled.get('harbor-festival')?.disposition).toBe('omitted');
+    expect(s.settled.get('conflict-ends')?.disposition).toBe('occurred');
     expect(x.model.tasks('draft')[0].input.engineContext).toMatch(/Harbor festival — does not happen: The festival is called off\./);
   });
 
@@ -76,7 +76,7 @@ describe('time leap', () => {
     expect(x.model.tasks('draft')).toHaveLength(0);
     expect(x.engine.campaign()!.recoveryState.errorKind).toBe('invalid_input');
     expect(x.engine.campaign()!.recoveryState.reason).toMatch(/Union victory/);
-    expect(x.engine.current!.replay.state.dispositions.has('conflict-ends')).toBe(false);
+    expect(x.engine.current!.replay.state.settled.has('conflict-ends')).toBe(false);
   });
 
   it('LP6 a HARD event the plan would change is never changed: the message is sent back', async () => {
@@ -104,7 +104,7 @@ describe('time leap', () => {
     x.host.remove(x.host.chat.length - 1);
     await x.engine.reconcile('test');
     const s = x.engine.current!.replay.state;
-    for (const id of ALL) expect(s.dispositions.has(id), id).toBe(false);
+    for (const id of ALL) expect(s.settled.has(id), id).toBe(false);
     expect(s.clock.lo).toBe(tick(0, 8, 0));
   });
 
@@ -119,7 +119,7 @@ describe('time leap', () => {
     expect(x.model.tasks('leap')).toHaveLength(2);
     const s = x.engine.current!.replay.state;
     expect(x.engine.campaign()!.recoveryState.status).toBe('ok');
-    for (const id of ALL) expect(s.dispositions.get(id)?.disposition, id).toBe('occurred');
+    for (const id of ALL) expect(s.settled.get(id)?.disposition, id).toBe('occurred');
     expect(s.clock.lo).toBeGreaterThanOrEqual(tick(5, 8, 0));
   });
 

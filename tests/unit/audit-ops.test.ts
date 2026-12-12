@@ -31,8 +31,8 @@ describe('audit: continue', () => {
     const x = await setup();
     expect(await turn(x, 'I wait in the square until after noon.', 'It is 12:30 when you stop waiting in the square. [C1]', { scene_end: at(1, 12, 30) })).toBe(true);
     expect(st(x).clock.lo).toBe(tick(1, 12, 30));
-    expect(st(x).dispositions.get('council-broadcast')?.disposition).toBeTruthy();
-    const before = { clock: st(x).clock.lo, broadcast: factAt(st(x), 'council', 'broadcast')?.value, disp: st(x).dispositions.get('council-broadcast')?.disposition };
+    expect(st(x).settled.get('council-broadcast')?.disposition).toBeTruthy();
+    const before = { clock: st(x).clock.lo, broadcast: factAt(st(x), 'council', 'broadcast')?.value, disp: st(x).settled.get('council-broadcast')?.disposition };
 
     // the continuation adds a sentence in the same scene: no time passes
     x.model.draft('The gulls keep circling overhead. [C2]');
@@ -41,7 +41,7 @@ describe('audit: continue', () => {
     expect(x.host.chat[x.host.chat.length - 1].text).toContain('[C1]');
     expect(x.host.chat[x.host.chat.length - 1].text).toContain('[C2]');
 
-    const after = { clock: st(x).clock.lo, broadcast: factAt(st(x), 'council', 'broadcast')?.value, disp: st(x).dispositions.get('council-broadcast')?.disposition };
+    const after = { clock: st(x).clock.lo, broadcast: factAt(st(x), 'council', 'broadcast')?.value, disp: st(x).settled.get('council-broadcast')?.disposition };
     expect(after).toEqual(before);
   });
 });
