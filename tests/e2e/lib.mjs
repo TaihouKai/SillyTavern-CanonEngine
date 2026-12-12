@@ -132,7 +132,7 @@ export async function engineState(page) {
     if (!s) return null;
     const facts = {};
     for (const [k, list] of s.facts) { const last = list[list.length - 1]; facts[k] = last.op === 'set' ? last.value : null; }
-    return { status: E.status, facts, clock: s.clock, dispositions: Object.fromEntries([...s.dispositions].map(([k, v]) => [k, v.disposition])), occurrences: [...s.occurrences.values()].map((o) => ({ id: o.occurrenceId, title: o.title, account: o.account, packEventId: o.packEventId || null, origin: o.origin })), recovery: E.campaign()?.recoveryState, notices: E.notices.slice(-5), trace: E.lastTrace };
+    return { status: E.status, facts, clock: s.clock, dispositions: Object.fromEntries([...s.settled].map(([k, v]) => [k, v.disposition])), occurrences: [...s.occurrences.values()].map((o) => ({ id: o.occurrenceId, title: o.title, account: o.account, packEventId: o.packEventId || null, origin: o.origin })), recovery: E.campaign()?.recoveryState, notices: E.notices.slice(-5), trace: E.lastTrace };
   });
 }
 

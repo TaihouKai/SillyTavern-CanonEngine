@@ -973,7 +973,7 @@ try {
     await page.click('.cg-linkopen');
     const rows = await page.$$eval('.cg-linkrow', (els) => els.map((e) => e.innerText));    await page.evaluate(() => { const row = [...document.querySelectorAll('.cg-linkrow')].find((r) => r.innerText.includes('路上有人偷袭 Mira')); row?.querySelector('input')?.click(); });
     await page.click('[data-act="link-diverged"]');
-    await page.waitForFunction(() => window.CanonEngine.engine.current.replay.state.dispositions.get('medic-ambush'), null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => window.CanonEngine.engine.current.replay.state.settled.get('medic-ambush'), null, { timeout: 30000 }).catch(() => {});
     const stL = await engineState(page);
     await page.waitForSelector('.cg-node[data-id="medic-ambush"]', { timeout: 10000 });
     await page.evaluate(() => document.querySelector('.cg-node[data-id="medic-ambush"]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
