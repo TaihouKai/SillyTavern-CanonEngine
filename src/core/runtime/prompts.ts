@@ -1,12 +1,12 @@
 // Internal task instructions and the scoped GM integration instruction (GM_INTEGRATION_RULES §2).
 
-import { deliberateSystem, relationsRule } from '../kernel';
+import { deliberateSystem, lastsRule, relationsRule } from '../kernel';
 import { voiceRule } from './voice';
 import { COMBAT_FILL_TASK, COMBAT_TASK, COMBAT_WHO_TASK, EVAL_COMBAT, EXTRACT_FIGHT } from '../combat/prompts';
 import { EVAL_HOSTILITY } from '../hostility/prompts';
 
 /** How long a recorded fact holds (src/core/runtime/ends.ts reads it; one missing is asked again). */
-export const UNTIL_RULE = `"until" says how long the new value holds — "lasting": until a later change of it, however long (a death, a new home or post, joining or leaving, a lasting injury or disability, imprisonment, a new identity, something learned, a place destroyed); {"minutes": n}: over by itself after about n minutes, whatever happens (knocked out ~30, a short stay at a place or a scene's situation ~60–180, exhaustion a few hours, a hospital stay or a healing injury some days: hours and days in minutes); {"event": "<id>"}: over when that canon event is over (only an id from the input). A state of the moment is never "lasting". Who holds an object ("holder") is always "lasting": it changes only when the object changes hands. Where someone is: "lasting" only for where they live, work or are based; a place they went to (an outing, a shop, a park, someone else's home, a trip, a hospital stay) holds the minutes until they would leave it.`;
+export const UNTIL_RULE = lastsRule({"field": "\"until\"", "timed": "{\"minutes\": n}: over by itself after about n minutes, whatever happens (knocked out ~30, a short stay at a place or a scene's situation ~60–180, exhaustion a few hours, a hospital stay or a healing injury some days: hours and days in minutes)", "marked": "; {\"event\": \"<id>\"}: over when that canon event is over (only an id from the input)", "timedWord": "the minutes until"});
 
 export const GM_INTEGRATION_RULES = `[Canon Engine — scoped timeline integration. Active only while Canon Engine is enabled for this chat.]
 You remain an external, non-diegetic GM. Canon Engine supplies explicit persisted context in separate categories: ACTUAL FACTS, ACTUAL HISTORY, CANON REFERENCE, FUTURE OBLIGATIONS and PROPOSED ACTIONS. Only actual facts and validated story events are accomplished history. Original canon can be displaced by actual play; future plans are intentions, not accomplished events. This context replaces any older instruction that historical events come from World Info.

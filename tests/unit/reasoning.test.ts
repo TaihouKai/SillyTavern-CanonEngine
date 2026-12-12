@@ -459,4 +459,28 @@ describe('reasoning: read reports how relations change', () => {
     const after = reduce(w(), r.entries);
     expect(query.relation(after, 'anna', 'kol')).toMatchObject({ bond: 'enemies', views: [{ who: 'anna', sees: 'a thief', address: [{ term: 'Thief', use: 'always' }] }] });
   });
+  it('RD21 the open turning points of the world are shown; a text settles one, and a change may hold until one', () => {
+    const mw = () => createWorld({ predicates: [{ id: 'condition', value_type: 'string' }],
+      entities: [{ id: 'anna', name: 'Anna', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }],
+      markers: [{ id: 'trial', title: "Kol's trial" }, { id: 'discharge', title: 'Anna leaves the infirmary' }, { id: 'fair' }] });
+    const first: Entry[] = [{ type: 'settle', at: 5, marker: 'fair' }];
+    const s = reduce(mw(), first);
+    const text = 'The court found Kol guilty that morning. Anna, hurt in the crush, was carried to the infirmary.';
+    const step = read.prepare(s, { text });
+    expect(JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{'))).markers).toEqual(["trial | Kol's trial", 'discharge | Anna leaves the infirmary']);
+    const r = read.accept(s, step, answer({ events: [{ ref: 'v1', title: 'The verdict', quote: 'found Kol guilty', actors: ['kol'], affected: ['anna'],
+      changes: [{ entity: 'anna', predicate: 'condition', op: 'set', value: 'in the infirmary', lasts: { marker: 'discharge' } }, { entity: 'kol', predicate: 'condition', op: 'set', value: 'condemned', lasts: { marker: 'fair' } }] }],
+      turning_points: [{ marker: 'trial', happened: true, quote: 'found Kol guilty' }, { marker: 'fair', quote: 'that morning' }, { marker: 'discharge', quote: 'she walked out' }] }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.entries.filter((e) => e.type === 'settle')).toEqual([{ type: 'settle', at: 5, marker: 'trial', happened: true }]);
+    const after = reduce(mw(), [...first, ...r.entries]);
+    expect(query.marker(after, 'trial')).toMatchObject({ settled: true, happened: true });
+    expect(query.fact(after, 'anna', 'condition').value).toBe('in the infirmary');
+    expect(query.fact(reduce(mw(), [...first, ...r.entries, { type: 'settle', at: 900, marker: 'discharge' }]), 'anna', 'condition').known).toBe(false);
+    expect(r.notes.filter((n) => /marker|turning/.test(n)).length).toBe(3);
+    // a world without markers is asked nothing about them
+    expect(read.prepare(reduce(createWorld({ entities: [{ id: 'a', name: 'A', kind: 'person' }] }), []), { text: 'x y z' }).messages[1].content).not.toContain('"markers"');
+  });
+
 });

@@ -29,6 +29,8 @@ export interface World {
   /** The world's markers (turning points named ahead of time; reducer.ts Settled), with the time each is over at the
    *  latest when nothing settles it earlier (Infinity: none). A history pack's events are such markers. */
   markers: Map<Id, number>;
+  /** What each marker is called, where the world says (shown to a model that reads a text). */
+  markerTitles?: Map<Id, string>;
 }
 
 export interface WorldEntityDef {
@@ -77,11 +79,13 @@ export function createWorld(def: WorldDef = {}): World {
   for (const e of def.entities || []) if (e.frame !== undefined && !frames.has(e.frame)) bad(`entity "${e.id}": no frame "${e.frame}"`);
   for (const r of def.relations || []) for (const p of r.people) if (!ids.has(p)) bad(`relation: no entity "${p}"`);
   const markers = new Map<Id, number>();
+  const markerTitles = new Map<Id, string>();
   for (const m of def.markers || []) {
     if (!m || typeof m.id !== 'string' || !m.id) bad('every marker has an id');
     if (markers.has(m.id)) bad(`marker "${m.id}" is defined twice`);
     if (m.by !== undefined && !Number.isInteger(m.by)) bad(`marker "${m.id}": "by" is a whole number of ticks`);
     markers.set(m.id, m.by ?? Infinity);
+    if (m.title) markerTitles.set(m.id, String(m.title).slice(0, 200));
   }
   for (const r of def.relations || []) for (const s of r.stages || []) if (s.from_event != null && !markers.has(s.from_event)) bad(`relation: stage from "${s.from_event}", which is no marker of the world`);
   const start = def.start ?? 0;
@@ -103,7 +107,7 @@ export function createWorld(def: WorldDef = {}): World {
     ...(def.markers?.length ? { markers: def.markers.map((m) => ({ id: m.id, ...(m.title ? { title: m.title } : {}), ...(m.by !== undefined ? { by: m.by } : {}) })) } : {}),
   };
   // (identity: the definition as a history pack with an empty timeline would write it)
-  return { ...indexWorld(pack as WorldSource), hash: hashObject(pack), markers };
+  return { ...indexWorld(pack as WorldSource), hash: hashObject(pack), markers, ...(markerTitles.size ? { markerTitles } : {}) };
 }
 
 /** The indexes of a world written as a history pack writes one (a pack's world part; createWorld's definition). */

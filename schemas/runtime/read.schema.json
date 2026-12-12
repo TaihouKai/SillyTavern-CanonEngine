@@ -118,10 +118,24 @@
                 },
                 "value": {},
                 "lasts": {
-                  "type": [
-                    "string",
-                    "integer",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "marker": {
+                          "type": "string"
+                        }
+                      }
+                    }
                   ]
                 }
               }
@@ -380,6 +394,26 @@
             "type": "string"
           },
           "ended": {
+            "type": "boolean"
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "turning_points": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "marker"
+        ],
+        "properties": {
+          "marker": {
+            "type": "string"
+          },
+          "happened": {
             "type": "boolean"
           },
           "quote": {
