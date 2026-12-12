@@ -10,7 +10,7 @@
 import { type FactDelta, type Id, type StoryTime, factAt, ABILITY_PARTS, normalizeName, valuesEqual, quoteInText, uniq } from '../kernel';
 import { type Outcome } from '../game/types';
 import { deltaMeets } from '../game/effects';
-import type { CombatLinkChange, StatusChange, StyleChange, Witnessed } from '../game/types';
+import type { CombatLinkChange, StatusChange, StyleChange, Witnessed } from '../kernel';
 import { nearHard, pendingHard } from '../game/schedule';
 import type { GameIndex } from '../game/game-index';
 import { keyMatch, type LoreEntry } from '../runtime/lore';

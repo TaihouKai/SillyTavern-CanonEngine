@@ -1,5 +1,6 @@
 // Pure history replay, the kernel's part: a world + ordered ledger records -> the general state (ledger.ts: the whole).
 // Occurrences are kept separate from fluent state; a later reversal never erases an occurrence.
+import { applyCombat, emptyCombatState, type CombatState } from './confrontation';
 import type { ConsequenceChange, RelationChange, TieInfo, FactDelta, FactValue, Id, LedgerRecord, Occurrence, RuntimeEntity, StoryTime } from './types';
 import type { World } from './world';
 import { normalizeValue, valuesEqual } from './values';
@@ -64,6 +65,8 @@ export interface KernelState {
   occurrences: Map<string, OccurrenceEntry>;
   /** The markers settled so far (see Settled). */
   settled: Map<Id, Settled>;
+  /** The confrontation state (confrontation.ts), replayed in record order. */
+  combat: CombatState;
   /** Who knows what about whom, as the records changed it (record order). */
   ties: TieEntry[];
   /** Relations between two people as the records set them (record order; see WorldIndex.relationNow). */
@@ -91,6 +94,7 @@ export function emptyKernelState(world: World): KernelState {
     idleChanges: new Map(),
     occurrences: new Map(),
     settled: new Map(),
+    combat: emptyCombatState(),
     ties: [],
     relations: [],
     consequences: [],
@@ -114,6 +118,7 @@ export function applyKernel(state: KernelState, rec: LedgerRecord): void {
   for (const m of rec.settles || []) settle(state, m.marker, { tick: rec.storyTime.lo, seq: rec.sequence, recordId: rec.recordId, happened: m.happened }, true);
   const tick = rec.storyTime.lo;
   for (const d of rec.factsSetOrUnset) applyDelta(state, d, rec, tick);
+  applyCombat(state.combat, rec, tick);
   for (const occ of rec.occurrences || []) {
     if (state.occurrences.has(occ.occurrenceId)) continue;
     state.occurrences.set(occ.occurrenceId, {

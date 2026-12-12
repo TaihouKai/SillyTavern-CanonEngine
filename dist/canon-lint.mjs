@@ -29397,6 +29397,9 @@ function indexWorld(pack2) {
   };
 }
 
+// src/core/kernel/confrontation.ts
+var READ = aspectReader(["abilities", "setting", "combat_style"]);
+
 // src/core/kernel/delta.ts
 var items = (v) => Array.isArray(v) ? v : [v];
 function applyChange(cur, d) {

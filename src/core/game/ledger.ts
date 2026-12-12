@@ -4,7 +4,6 @@
 import { type Id, type LedgerRecord, type Tri, UNKNOWN, type World, valuesEqual, applyKernel, emptyKernelState, settle, factAt, type Checkpoint, type KernelState, type Settled } from '../kernel';
 import type { Condition, ContactInfo, EngagementInfo } from './types';
 import type { LoadedPack } from './pack';
-import { applyCombat, emptyCombatState, type CombatState } from '../combat/state';
 import { applyHostility, emptyHostilityState, type HostilityState } from '../hostility/state';
 
 export interface Disposition extends Settled {
@@ -27,8 +26,6 @@ export interface WorldState extends KernelState {
   /** Narrative integration: the player's decisions and the contacts that reached them, in record order. */
   engagements: EngagementEntry[];
   contacts: ContactEntry[];
-  /** 战斗: this game's combat changes (combat/state.ts). */
-  combat: CombatState;
   /** 主动敌对: the dangers that came to the player (hostility/state.ts). */
   hostility: HostilityState;
   enactedSteps: Map<string, string>;
@@ -40,7 +37,7 @@ export interface WorldState extends KernelState {
 }
 
 export function emptyState(pack: World): WorldState {
-  return { ...emptyKernelState(pack), settled: new Map(), declines: new Map(), engagements: [], contacts: [], combat: emptyCombatState(), hostility: emptyHostilityState(), enactedSteps: new Map(), sceneFrame: null, told: new Map() };
+  return { ...emptyKernelState(pack), settled: new Map(), declines: new Map(), engagements: [], contacts: [], hostility: emptyHostilityState(), enactedSteps: new Map(), sceneFrame: null, told: new Map() };
 }
 
 /** Apply one record. Idempotent: re-applying the same recordId is a no-op (P16). */
@@ -62,7 +59,6 @@ export function applyRecord(state: WorldState, rec: LedgerRecord): void {
   if (rec.kind === 'participation_decline' && rec.declinedEventId) state.declines.set(rec.declinedEventId, rec.recordId);
   if (rec.engagement) state.engagements.push({ ...rec.engagement, recordId: rec.recordId, seq: rec.sequence, tick });
   if (rec.contact) state.contacts.push({ ...rec.contact, recordId: rec.recordId, seq: rec.sequence, tick });
-  applyCombat(state.combat, rec, tick);
   applyHostility(state.hostility, rec, tick);
   for (const s of rec.enactedStepIds || []) if (!state.enactedSteps.has(s)) state.enactedSteps.set(s, rec.recordId);
   if (rec.kind === 'scene_frame' && rec.frameId) state.sceneFrame = { frameId: rec.frameId, since: tick, recordId: rec.recordId };

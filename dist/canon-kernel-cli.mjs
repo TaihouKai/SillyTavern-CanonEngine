@@ -541,6 +541,18 @@ function indexWorld(pack) {
   };
 }
 
+// src/core/kernel/confrontation.ts
+var READ = aspectReader(["abilities", "setting", "combat_style"]);
+var emptyCombatState = () => ({ links: [], statuses: [], styles: [], fights: [], witnessed: [] });
+function applyCombat(cs, rec, tick) {
+  const at = { recordId: rec.recordId, seq: rec.sequence, tick };
+  for (const x of rec.combatLinks || []) cs.links.push({ ...x, ...at });
+  for (const x of rec.statuses || []) cs.statuses.push({ ...x, ...at });
+  for (const x of rec.styles || []) cs.styles.push({ ...x, ...at });
+  if (rec.fight) cs.fights.push({ ...rec.fight, ...at });
+  for (const x of rec.witnessed || []) cs.witnessed.push({ ...x, ...at });
+}
+
 // src/core/kernel/delta.ts
 var items = (v) => Array.isArray(v) ? v : [v];
 function applyChange(cur, d) {
@@ -615,6 +627,7 @@ function emptyKernelState(world) {
     idleChanges: /* @__PURE__ */ new Map(),
     occurrences: /* @__PURE__ */ new Map(),
     settled: /* @__PURE__ */ new Map(),
+    combat: emptyCombatState(),
     ties: [],
     relations: [],
     consequences: [],
@@ -635,6 +648,7 @@ function applyKernel(state, rec) {
   for (const m of rec.settles || []) settle(state, m.marker, { tick: rec.storyTime.lo, seq: rec.sequence, recordId: rec.recordId, happened: m.happened }, true);
   const tick = rec.storyTime.lo;
   for (const d of rec.factsSetOrUnset) applyDelta(state, d, rec, tick);
+  applyCombat(state.combat, rec, tick);
   for (const occ of rec.occurrences || []) {
     if (state.occurrences.has(occ.occurrenceId)) continue;
     state.occurrences.set(occ.occurrenceId, {
