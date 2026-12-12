@@ -36,6 +36,12 @@
           },
           "quote": {
             "type": "string"
+          },
+          "same_as": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       }

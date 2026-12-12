@@ -1727,7 +1727,7 @@ var CanonKernel = (() => {
 
   // src/core/generated/kernel-validators.js
   var read = validate20;
-  var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }, { "type": "object", "properties": { "marker": { "type": "string" } } }] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } }, "settled": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "event": { "type": ["string", "null"] }, "quote": { "type": "string" } } } }, "mentions": { "type": "array", "items": { "type": "object", "required": ["entity", "words"], "properties": { "entity": { "type": "string" }, "words": { "type": "string" } } } }, "knows": { "type": "array", "items": { "type": "object", "required": ["knower", "subject"], "properties": { "knower": { "type": "string" }, "subject": { "type": "string" }, "about": { "type": "string" }, "events": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" } } } }, "relations": { "type": "array", "maxItems": 8, "items": { "type": "object", "required": ["people"], "properties": { "people": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }, "bond": { "type": "string" }, "views": { "type": "array", "maxItems": 2, "items": { "type": "object", "required": ["who"], "properties": { "who": { "type": "string" }, "sees": { "type": "string" } } } }, "address": { "type": "array", "maxItems": 6, "items": { "type": "object", "required": ["by", "term", "use"], "properties": { "by": { "type": "string" }, "term": { "type": "string" }, "use": { "enum": ["always", "usually", "sometimes", "dropped"] }, "when": { "type": "string" }, "to": { "type": "string" }, "quote": { "type": "string" } } } }, "together": { "type": "string" }, "ended": { "type": "boolean" }, "quote": { "type": "string" } } } }, "turning_points": { "type": "array", "items": { "type": "object", "required": ["marker"], "properties": { "marker": { "type": "string" }, "happened": { "type": "boolean" }, "quote": { "type": "string" } } } } } };
+  var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" }, "same_as": { "type": ["string", "null"] } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "null" }, { "type": "object", "properties": { "marker": { "type": "string" } } }] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } }, "settled": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "event": { "type": ["string", "null"] }, "quote": { "type": "string" } } } }, "mentions": { "type": "array", "items": { "type": "object", "required": ["entity", "words"], "properties": { "entity": { "type": "string" }, "words": { "type": "string" } } } }, "knows": { "type": "array", "items": { "type": "object", "required": ["knower", "subject"], "properties": { "knower": { "type": "string" }, "subject": { "type": "string" }, "about": { "type": "string" }, "events": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" } } } }, "relations": { "type": "array", "maxItems": 8, "items": { "type": "object", "required": ["people"], "properties": { "people": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }, "bond": { "type": "string" }, "views": { "type": "array", "maxItems": 2, "items": { "type": "object", "required": ["who"], "properties": { "who": { "type": "string" }, "sees": { "type": "string" } } } }, "address": { "type": "array", "maxItems": 6, "items": { "type": "object", "required": ["by", "term", "use"], "properties": { "by": { "type": "string" }, "term": { "type": "string" }, "use": { "enum": ["always", "usually", "sometimes", "dropped"] }, "when": { "type": "string" }, "to": { "type": "string" }, "quote": { "type": "string" } } } }, "together": { "type": "string" }, "ended": { "type": "boolean" }, "quote": { "type": "string" } } } }, "turning_points": { "type": "array", "items": { "type": "object", "required": ["marker"], "properties": { "marker": { "type": "string" }, "happened": { "type": "boolean" }, "quote": { "type": "string" } } } } } };
   function validate20(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
     ;
     let vErrors = null;
@@ -1841,56 +1841,57 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data2.same_as !== void 0) {
+                let data8 = data2.same_as;
+                if (typeof data8 !== "string" && data8 !== null) {
+                  const err9 = { instancePath: instancePath + "/new_entities/" + i0 + "/same_as", schemaPath: "#/properties/new_entities/items/properties/same_as/type", keyword: "type", params: { type: schema31.properties.new_entities.items.properties.same_as.type }, message: "must be string,null" };
+                  if (vErrors === null) {
+                    vErrors = [err9];
+                  } else {
+                    vErrors.push(err9);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err9 = { instancePath: instancePath + "/new_entities/" + i0, schemaPath: "#/properties/new_entities/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err10 = { instancePath: instancePath + "/new_entities/" + i0, schemaPath: "#/properties/new_entities/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err9];
+                vErrors = [err10];
               } else {
-                vErrors.push(err9);
+                vErrors.push(err10);
               }
               errors++;
             }
           }
         } else {
-          const err10 = { instancePath: instancePath + "/new_entities", schemaPath: "#/properties/new_entities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err11 = { instancePath: instancePath + "/new_entities", schemaPath: "#/properties/new_entities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err10];
+            vErrors = [err11];
           } else {
-            vErrors.push(err10);
+            vErrors.push(err11);
           }
           errors++;
         }
       }
       if (data.events !== void 0) {
-        let data8 = data.events;
-        if (Array.isArray(data8)) {
-          const len1 = data8.length;
+        let data9 = data.events;
+        if (Array.isArray(data9)) {
+          const len1 = data9.length;
           for (let i1 = 0; i1 < len1; i1++) {
-            let data9 = data8[i1];
-            if (data9 && typeof data9 == "object" && !Array.isArray(data9)) {
-              if (data9.title === void 0) {
-                const err11 = { instancePath: instancePath + "/events/" + i1, schemaPath: "#/properties/events/items/required", keyword: "required", params: { missingProperty: "title" }, message: "must have required property 'title'" };
+            let data10 = data9[i1];
+            if (data10 && typeof data10 == "object" && !Array.isArray(data10)) {
+              if (data10.title === void 0) {
+                const err12 = { instancePath: instancePath + "/events/" + i1, schemaPath: "#/properties/events/items/required", keyword: "required", params: { missingProperty: "title" }, message: "must have required property 'title'" };
                 if (vErrors === null) {
-                  vErrors = [err11];
+                  vErrors = [err12];
                 } else {
-                  vErrors.push(err11);
+                  vErrors.push(err12);
                 }
                 errors++;
               }
-              if (data9.ref !== void 0) {
-                if (typeof data9.ref !== "string") {
-                  const err12 = { instancePath: instancePath + "/events/" + i1 + "/ref", schemaPath: "#/properties/events/items/properties/ref/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err12];
-                  } else {
-                    vErrors.push(err12);
-                  }
-                  errors++;
-                }
-              }
-              if (data9.title !== void 0) {
-                if (typeof data9.title !== "string") {
-                  const err13 = { instancePath: instancePath + "/events/" + i1 + "/title", schemaPath: "#/properties/events/items/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data10.ref !== void 0) {
+                if (typeof data10.ref !== "string") {
+                  const err13 = { instancePath: instancePath + "/events/" + i1 + "/ref", schemaPath: "#/properties/events/items/properties/ref/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err13];
                   } else {
@@ -1899,9 +1900,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data9.account !== void 0) {
-                if (typeof data9.account !== "string") {
-                  const err14 = { instancePath: instancePath + "/events/" + i1 + "/account", schemaPath: "#/properties/events/items/properties/account/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data10.title !== void 0) {
+                if (typeof data10.title !== "string") {
+                  const err14 = { instancePath: instancePath + "/events/" + i1 + "/title", schemaPath: "#/properties/events/items/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err14];
                   } else {
@@ -1910,109 +1911,109 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data9.actors !== void 0) {
-                let data13 = data9.actors;
-                if (Array.isArray(data13)) {
-                  const len2 = data13.length;
+              if (data10.account !== void 0) {
+                if (typeof data10.account !== "string") {
+                  const err15 = { instancePath: instancePath + "/events/" + i1 + "/account", schemaPath: "#/properties/events/items/properties/account/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err15];
+                  } else {
+                    vErrors.push(err15);
+                  }
+                  errors++;
+                }
+              }
+              if (data10.actors !== void 0) {
+                let data14 = data10.actors;
+                if (Array.isArray(data14)) {
+                  const len2 = data14.length;
                   for (let i2 = 0; i2 < len2; i2++) {
-                    if (typeof data13[i2] !== "string") {
-                      const err15 = { instancePath: instancePath + "/events/" + i1 + "/actors/" + i2, schemaPath: "#/properties/events/items/properties/actors/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data14[i2] !== "string") {
+                      const err16 = { instancePath: instancePath + "/events/" + i1 + "/actors/" + i2, schemaPath: "#/properties/events/items/properties/actors/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err15];
+                        vErrors = [err16];
                       } else {
-                        vErrors.push(err15);
+                        vErrors.push(err16);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err16 = { instancePath: instancePath + "/events/" + i1 + "/actors", schemaPath: "#/properties/events/items/properties/actors/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                  const err17 = { instancePath: instancePath + "/events/" + i1 + "/actors", schemaPath: "#/properties/events/items/properties/actors/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
-                    vErrors = [err16];
+                    vErrors = [err17];
                   } else {
-                    vErrors.push(err16);
+                    vErrors.push(err17);
                   }
                   errors++;
                 }
               }
-              if (data9.affected !== void 0) {
-                let data15 = data9.affected;
-                if (Array.isArray(data15)) {
-                  const len3 = data15.length;
+              if (data10.affected !== void 0) {
+                let data16 = data10.affected;
+                if (Array.isArray(data16)) {
+                  const len3 = data16.length;
                   for (let i3 = 0; i3 < len3; i3++) {
-                    if (typeof data15[i3] !== "string") {
-                      const err17 = { instancePath: instancePath + "/events/" + i1 + "/affected/" + i3, schemaPath: "#/properties/events/items/properties/affected/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data16[i3] !== "string") {
+                      const err18 = { instancePath: instancePath + "/events/" + i1 + "/affected/" + i3, schemaPath: "#/properties/events/items/properties/affected/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err17];
+                        vErrors = [err18];
                       } else {
-                        vErrors.push(err17);
+                        vErrors.push(err18);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err18 = { instancePath: instancePath + "/events/" + i1 + "/affected", schemaPath: "#/properties/events/items/properties/affected/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                  const err19 = { instancePath: instancePath + "/events/" + i1 + "/affected", schemaPath: "#/properties/events/items/properties/affected/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
-                    vErrors = [err18];
+                    vErrors = [err19];
                   } else {
-                    vErrors.push(err18);
+                    vErrors.push(err19);
                   }
                   errors++;
                 }
               }
-              if (data9.places !== void 0) {
-                let data17 = data9.places;
-                if (Array.isArray(data17)) {
-                  const len4 = data17.length;
+              if (data10.places !== void 0) {
+                let data18 = data10.places;
+                if (Array.isArray(data18)) {
+                  const len4 = data18.length;
                   for (let i4 = 0; i4 < len4; i4++) {
-                    if (typeof data17[i4] !== "string") {
-                      const err19 = { instancePath: instancePath + "/events/" + i1 + "/places/" + i4, schemaPath: "#/properties/events/items/properties/places/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data18[i4] !== "string") {
+                      const err20 = { instancePath: instancePath + "/events/" + i1 + "/places/" + i4, schemaPath: "#/properties/events/items/properties/places/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err19];
+                        vErrors = [err20];
                       } else {
-                        vErrors.push(err19);
+                        vErrors.push(err20);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err20 = { instancePath: instancePath + "/events/" + i1 + "/places", schemaPath: "#/properties/events/items/properties/places/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                  const err21 = { instancePath: instancePath + "/events/" + i1 + "/places", schemaPath: "#/properties/events/items/properties/places/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
-                    vErrors = [err20];
+                    vErrors = [err21];
                   } else {
-                    vErrors.push(err20);
+                    vErrors.push(err21);
                   }
                   errors++;
                 }
               }
-              if (data9.caused_by !== void 0) {
-                let data19 = data9.caused_by;
-                if (Array.isArray(data19)) {
-                  const len5 = data19.length;
+              if (data10.caused_by !== void 0) {
+                let data20 = data10.caused_by;
+                if (Array.isArray(data20)) {
+                  const len5 = data20.length;
                   for (let i5 = 0; i5 < len5; i5++) {
-                    if (typeof data19[i5] !== "string") {
-                      const err21 = { instancePath: instancePath + "/events/" + i1 + "/caused_by/" + i5, schemaPath: "#/properties/events/items/properties/caused_by/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data20[i5] !== "string") {
+                      const err22 = { instancePath: instancePath + "/events/" + i1 + "/caused_by/" + i5, schemaPath: "#/properties/events/items/properties/caused_by/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err21];
+                        vErrors = [err22];
                       } else {
-                        vErrors.push(err21);
+                        vErrors.push(err22);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err22 = { instancePath: instancePath + "/events/" + i1 + "/caused_by", schemaPath: "#/properties/events/items/properties/caused_by/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-                  if (vErrors === null) {
-                    vErrors = [err22];
-                  } else {
-                    vErrors.push(err22);
-                  }
-                  errors++;
-                }
-              }
-              if (data9.quote !== void 0) {
-                if (typeof data9.quote !== "string") {
-                  const err23 = { instancePath: instancePath + "/events/" + i1 + "/quote", schemaPath: "#/properties/events/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  const err23 = { instancePath: instancePath + "/events/" + i1 + "/caused_by", schemaPath: "#/properties/events/items/properties/caused_by/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
                     vErrors = [err23];
                   } else {
@@ -2021,10 +2022,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data9.known_to !== void 0) {
-                let data22 = data9.known_to;
-                if (!Array.isArray(data22) && data22 !== null) {
-                  const err24 = { instancePath: instancePath + "/events/" + i1 + "/known_to", schemaPath: "#/properties/events/items/properties/known_to/type", keyword: "type", params: { type: schema31.properties.events.items.properties.known_to.type }, message: "must be array,null" };
+              if (data10.quote !== void 0) {
+                if (typeof data10.quote !== "string") {
+                  const err24 = { instancePath: instancePath + "/events/" + i1 + "/quote", schemaPath: "#/properties/events/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err24];
                   } else {
@@ -2032,39 +2032,42 @@ var CanonKernel = (() => {
                   }
                   errors++;
                 }
-                if (Array.isArray(data22)) {
-                  const len6 = data22.length;
+              }
+              if (data10.known_to !== void 0) {
+                let data23 = data10.known_to;
+                if (!Array.isArray(data23) && data23 !== null) {
+                  const err25 = { instancePath: instancePath + "/events/" + i1 + "/known_to", schemaPath: "#/properties/events/items/properties/known_to/type", keyword: "type", params: { type: schema31.properties.events.items.properties.known_to.type }, message: "must be array,null" };
+                  if (vErrors === null) {
+                    vErrors = [err25];
+                  } else {
+                    vErrors.push(err25);
+                  }
+                  errors++;
+                }
+                if (Array.isArray(data23)) {
+                  const len6 = data23.length;
                   for (let i6 = 0; i6 < len6; i6++) {
-                    if (typeof data22[i6] !== "string") {
-                      const err25 = { instancePath: instancePath + "/events/" + i1 + "/known_to/" + i6, schemaPath: "#/properties/events/items/properties/known_to/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data23[i6] !== "string") {
+                      const err26 = { instancePath: instancePath + "/events/" + i1 + "/known_to/" + i6, schemaPath: "#/properties/events/items/properties/known_to/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err25];
+                        vErrors = [err26];
                       } else {
-                        vErrors.push(err25);
+                        vErrors.push(err26);
                       }
                       errors++;
                     }
                   }
                 }
               }
-              if (data9.changes !== void 0) {
-                let data24 = data9.changes;
-                if (Array.isArray(data24)) {
-                  const len7 = data24.length;
+              if (data10.changes !== void 0) {
+                let data25 = data10.changes;
+                if (Array.isArray(data25)) {
+                  const len7 = data25.length;
                   for (let i7 = 0; i7 < len7; i7++) {
-                    let data25 = data24[i7];
-                    if (data25 && typeof data25 == "object" && !Array.isArray(data25)) {
-                      if (data25.entity === void 0) {
-                        const err26 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
-                        if (vErrors === null) {
-                          vErrors = [err26];
-                        } else {
-                          vErrors.push(err26);
-                        }
-                        errors++;
-                      }
-                      if (data25.predicate === void 0) {
-                        const err27 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/required", keyword: "required", params: { missingProperty: "predicate" }, message: "must have required property 'predicate'" };
+                    let data26 = data25[i7];
+                    if (data26 && typeof data26 == "object" && !Array.isArray(data26)) {
+                      if (data26.entity === void 0) {
+                        const err27 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
                         if (vErrors === null) {
                           vErrors = [err27];
                         } else {
@@ -2072,20 +2075,18 @@ var CanonKernel = (() => {
                         }
                         errors++;
                       }
-                      if (data25.entity !== void 0) {
-                        if (typeof data25.entity !== "string") {
-                          const err28 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/entity", schemaPath: "#/properties/events/items/properties/changes/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                          if (vErrors === null) {
-                            vErrors = [err28];
-                          } else {
-                            vErrors.push(err28);
-                          }
-                          errors++;
+                      if (data26.predicate === void 0) {
+                        const err28 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/required", keyword: "required", params: { missingProperty: "predicate" }, message: "must have required property 'predicate'" };
+                        if (vErrors === null) {
+                          vErrors = [err28];
+                        } else {
+                          vErrors.push(err28);
                         }
+                        errors++;
                       }
-                      if (data25.predicate !== void 0) {
-                        if (typeof data25.predicate !== "string") {
-                          const err29 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/predicate", schemaPath: "#/properties/events/items/properties/changes/items/properties/predicate/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (data26.entity !== void 0) {
+                        if (typeof data26.entity !== "string") {
+                          const err29 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/entity", schemaPath: "#/properties/events/items/properties/changes/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err29];
                           } else {
@@ -2094,10 +2095,9 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
-                      if (data25.op !== void 0) {
-                        let data28 = data25.op;
-                        if (!(data28 === "set" || data28 === "clear" || data28 === "add" || data28 === "drop")) {
-                          const err30 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/op", schemaPath: "#/properties/events/items/properties/changes/items/properties/op/enum", keyword: "enum", params: { allowedValues: schema31.properties.events.items.properties.changes.items.properties.op.enum }, message: "must be equal to one of the allowed values" };
+                      if (data26.predicate !== void 0) {
+                        if (typeof data26.predicate !== "string") {
+                          const err30 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/predicate", schemaPath: "#/properties/events/items/properties/changes/items/properties/predicate/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err30];
                           } else {
@@ -2106,13 +2106,10 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
-                      if (data25.lasts !== void 0) {
-                        let data29 = data25.lasts;
-                        const _errs59 = errors;
-                        let valid20 = false;
-                        const _errs60 = errors;
-                        if (typeof data29 !== "string") {
-                          const err31 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (data26.op !== void 0) {
+                        let data29 = data26.op;
+                        if (!(data29 === "set" || data29 === "clear" || data29 === "add" || data29 === "drop")) {
+                          const err31 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/op", schemaPath: "#/properties/events/items/properties/changes/items/properties/op/enum", keyword: "enum", params: { allowedValues: schema31.properties.events.items.properties.changes.items.properties.op.enum }, message: "must be equal to one of the allowed values" };
                           if (vErrors === null) {
                             vErrors = [err31];
                           } else {
@@ -2120,11 +2117,14 @@ var CanonKernel = (() => {
                           }
                           errors++;
                         }
-                        var _valid0 = _errs60 === errors;
-                        valid20 = valid20 || _valid0;
+                      }
+                      if (data26.lasts !== void 0) {
+                        let data30 = data26.lasts;
+                        const _errs61 = errors;
+                        let valid20 = false;
                         const _errs62 = errors;
-                        if (!(typeof data29 == "number")) {
-                          const err32 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/1/type", keyword: "type", params: { type: "number" }, message: "must be number" };
+                        if (typeof data30 !== "string") {
+                          const err32 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err32];
                           } else {
@@ -2135,8 +2135,8 @@ var CanonKernel = (() => {
                         var _valid0 = _errs62 === errors;
                         valid20 = valid20 || _valid0;
                         const _errs64 = errors;
-                        if (data29 !== null) {
-                          const err33 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/2/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                        if (!(typeof data30 == "number")) {
+                          const err33 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/1/type", keyword: "type", params: { type: "number" }, message: "must be number" };
                           if (vErrors === null) {
                             vErrors = [err33];
                           } else {
@@ -2147,46 +2147,58 @@ var CanonKernel = (() => {
                         var _valid0 = _errs64 === errors;
                         valid20 = valid20 || _valid0;
                         const _errs66 = errors;
-                        if (data29 && typeof data29 == "object" && !Array.isArray(data29)) {
-                          if (data29.marker !== void 0) {
-                            if (typeof data29.marker !== "string") {
-                              const err34 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts/marker", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/3/properties/marker/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                              if (vErrors === null) {
-                                vErrors = [err34];
-                              } else {
-                                vErrors.push(err34);
-                              }
-                              errors++;
-                            }
-                          }
-                        } else {
-                          const err35 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/3/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                        if (data30 !== null) {
+                          const err34 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/2/type", keyword: "type", params: { type: "null" }, message: "must be null" };
                           if (vErrors === null) {
-                            vErrors = [err35];
+                            vErrors = [err34];
                           } else {
-                            vErrors.push(err35);
+                            vErrors.push(err34);
                           }
                           errors++;
                         }
                         var _valid0 = _errs66 === errors;
                         valid20 = valid20 || _valid0;
-                        if (_valid0) {
-                          var props0 = {};
-                          props0.marker = true;
-                        }
-                        if (!valid20) {
-                          const err36 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                        const _errs68 = errors;
+                        if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
+                          if (data30.marker !== void 0) {
+                            if (typeof data30.marker !== "string") {
+                              const err35 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts/marker", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/3/properties/marker/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                              if (vErrors === null) {
+                                vErrors = [err35];
+                              } else {
+                                vErrors.push(err35);
+                              }
+                              errors++;
+                            }
+                          }
+                        } else {
+                          const err36 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf/3/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                           if (vErrors === null) {
                             vErrors = [err36];
                           } else {
                             vErrors.push(err36);
                           }
                           errors++;
+                        }
+                        var _valid0 = _errs68 === errors;
+                        valid20 = valid20 || _valid0;
+                        if (_valid0) {
+                          var props0 = {};
+                          props0.marker = true;
+                        }
+                        if (!valid20) {
+                          const err37 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7 + "/lasts", schemaPath: "#/properties/events/items/properties/changes/items/properties/lasts/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                          if (vErrors === null) {
+                            vErrors = [err37];
+                          } else {
+                            vErrors.push(err37);
+                          }
+                          errors++;
                         } else {
-                          errors = _errs59;
+                          errors = _errs61;
                           if (vErrors !== null) {
-                            if (_errs59) {
-                              vErrors.length = _errs59;
+                            if (_errs61) {
+                              vErrors.length = _errs61;
                             } else {
                               vErrors = null;
                             }
@@ -2194,63 +2206,54 @@ var CanonKernel = (() => {
                         }
                       }
                     } else {
-                      const err37 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                      const err38 = { instancePath: instancePath + "/events/" + i1 + "/changes/" + i7, schemaPath: "#/properties/events/items/properties/changes/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                       if (vErrors === null) {
-                        vErrors = [err37];
+                        vErrors = [err38];
                       } else {
-                        vErrors.push(err37);
+                        vErrors.push(err38);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err38 = { instancePath: instancePath + "/events/" + i1 + "/changes", schemaPath: "#/properties/events/items/properties/changes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                  const err39 = { instancePath: instancePath + "/events/" + i1 + "/changes", schemaPath: "#/properties/events/items/properties/changes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
-                    vErrors = [err38];
+                    vErrors = [err39];
                   } else {
-                    vErrors.push(err38);
+                    vErrors.push(err39);
                   }
                   errors++;
                 }
               }
             } else {
-              const err39 = { instancePath: instancePath + "/events/" + i1, schemaPath: "#/properties/events/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err40 = { instancePath: instancePath + "/events/" + i1, schemaPath: "#/properties/events/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err39];
+                vErrors = [err40];
               } else {
-                vErrors.push(err39);
+                vErrors.push(err40);
               }
               errors++;
             }
           }
         } else {
-          const err40 = { instancePath: instancePath + "/events", schemaPath: "#/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err41 = { instancePath: instancePath + "/events", schemaPath: "#/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err40];
+            vErrors = [err41];
           } else {
-            vErrors.push(err40);
+            vErrors.push(err41);
           }
           errors++;
         }
       }
       if (data.names !== void 0) {
-        let data31 = data.names;
-        if (Array.isArray(data31)) {
-          const len8 = data31.length;
+        let data32 = data.names;
+        if (Array.isArray(data32)) {
+          const len8 = data32.length;
           for (let i8 = 0; i8 < len8; i8++) {
-            let data32 = data31[i8];
-            if (data32 && typeof data32 == "object" && !Array.isArray(data32)) {
-              if (data32.words === void 0) {
-                const err41 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/required", keyword: "required", params: { missingProperty: "words" }, message: "must have required property 'words'" };
-                if (vErrors === null) {
-                  vErrors = [err41];
-                } else {
-                  vErrors.push(err41);
-                }
-                errors++;
-              }
-              if (data32.entity === void 0) {
-                const err42 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
+            let data33 = data32[i8];
+            if (data33 && typeof data33 == "object" && !Array.isArray(data33)) {
+              if (data33.words === void 0) {
+                const err42 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/required", keyword: "required", params: { missingProperty: "words" }, message: "must have required property 'words'" };
                 if (vErrors === null) {
                   vErrors = [err42];
                 } else {
@@ -2258,20 +2261,18 @@ var CanonKernel = (() => {
                 }
                 errors++;
               }
-              if (data32.words !== void 0) {
-                if (typeof data32.words !== "string") {
-                  const err43 = { instancePath: instancePath + "/names/" + i8 + "/words", schemaPath: "#/properties/names/items/properties/words/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err43];
-                  } else {
-                    vErrors.push(err43);
-                  }
-                  errors++;
+              if (data33.entity === void 0) {
+                const err43 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
+                if (vErrors === null) {
+                  vErrors = [err43];
+                } else {
+                  vErrors.push(err43);
                 }
+                errors++;
               }
-              if (data32.entity !== void 0) {
-                if (typeof data32.entity !== "string") {
-                  const err44 = { instancePath: instancePath + "/names/" + i8 + "/entity", schemaPath: "#/properties/names/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data33.words !== void 0) {
+                if (typeof data33.words !== "string") {
+                  const err44 = { instancePath: instancePath + "/names/" + i8 + "/words", schemaPath: "#/properties/names/items/properties/words/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err44];
                   } else {
@@ -2280,44 +2281,46 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data33.entity !== void 0) {
+                if (typeof data33.entity !== "string") {
+                  const err45 = { instancePath: instancePath + "/names/" + i8 + "/entity", schemaPath: "#/properties/names/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err45];
+                  } else {
+                    vErrors.push(err45);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err45 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err46 = { instancePath: instancePath + "/names/" + i8, schemaPath: "#/properties/names/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err45];
+                vErrors = [err46];
               } else {
-                vErrors.push(err45);
+                vErrors.push(err46);
               }
               errors++;
             }
           }
         } else {
-          const err46 = { instancePath: instancePath + "/names", schemaPath: "#/properties/names/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err47 = { instancePath: instancePath + "/names", schemaPath: "#/properties/names/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err46];
+            vErrors = [err47];
           } else {
-            vErrors.push(err46);
+            vErrors.push(err47);
           }
           errors++;
         }
       }
       if (data.grudges !== void 0) {
-        let data35 = data.grudges;
-        if (Array.isArray(data35)) {
-          const len9 = data35.length;
+        let data36 = data.grudges;
+        if (Array.isArray(data36)) {
+          const len9 = data36.length;
           for (let i9 = 0; i9 < len9; i9++) {
-            let data36 = data35[i9];
-            if (data36 && typeof data36 == "object" && !Array.isArray(data36)) {
-              if (data36.holder === void 0) {
-                const err47 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/required", keyword: "required", params: { missingProperty: "holder" }, message: "must have required property 'holder'" };
-                if (vErrors === null) {
-                  vErrors = [err47];
-                } else {
-                  vErrors.push(err47);
-                }
-                errors++;
-              }
-              if (data36.target === void 0) {
-                const err48 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/required", keyword: "required", params: { missingProperty: "target" }, message: "must have required property 'target'" };
+            let data37 = data36[i9];
+            if (data37 && typeof data37 == "object" && !Array.isArray(data37)) {
+              if (data37.holder === void 0) {
+                const err48 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/required", keyword: "required", params: { missingProperty: "holder" }, message: "must have required property 'holder'" };
                 if (vErrors === null) {
                   vErrors = [err48];
                 } else {
@@ -2325,20 +2328,18 @@ var CanonKernel = (() => {
                 }
                 errors++;
               }
-              if (data36.holder !== void 0) {
-                if (typeof data36.holder !== "string") {
-                  const err49 = { instancePath: instancePath + "/grudges/" + i9 + "/holder", schemaPath: "#/properties/grudges/items/properties/holder/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err49];
-                  } else {
-                    vErrors.push(err49);
-                  }
-                  errors++;
+              if (data37.target === void 0) {
+                const err49 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/required", keyword: "required", params: { missingProperty: "target" }, message: "must have required property 'target'" };
+                if (vErrors === null) {
+                  vErrors = [err49];
+                } else {
+                  vErrors.push(err49);
                 }
+                errors++;
               }
-              if (data36.target !== void 0) {
-                if (typeof data36.target !== "string") {
-                  const err50 = { instancePath: instancePath + "/grudges/" + i9 + "/target", schemaPath: "#/properties/grudges/items/properties/target/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data37.holder !== void 0) {
+                if (typeof data37.holder !== "string") {
+                  const err50 = { instancePath: instancePath + "/grudges/" + i9 + "/holder", schemaPath: "#/properties/grudges/items/properties/holder/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err50];
                   } else {
@@ -2347,9 +2348,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data36.why !== void 0) {
-                if (typeof data36.why !== "string") {
-                  const err51 = { instancePath: instancePath + "/grudges/" + i9 + "/why", schemaPath: "#/properties/grudges/items/properties/why/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data37.target !== void 0) {
+                if (typeof data37.target !== "string") {
+                  const err51 = { instancePath: instancePath + "/grudges/" + i9 + "/target", schemaPath: "#/properties/grudges/items/properties/target/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err51];
                   } else {
@@ -2358,10 +2359,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data36.comes_in !== void 0) {
-                let data40 = data36.comes_in;
-                if (!(typeof data40 == "number" && (!(data40 % 1) && !isNaN(data40))) && data40 !== null) {
-                  const err52 = { instancePath: instancePath + "/grudges/" + i9 + "/comes_in", schemaPath: "#/properties/grudges/items/properties/comes_in/type", keyword: "type", params: { type: schema31.properties.grudges.items.properties.comes_in.type }, message: "must be integer,null" };
+              if (data37.why !== void 0) {
+                if (typeof data37.why !== "string") {
+                  const err52 = { instancePath: instancePath + "/grudges/" + i9 + "/why", schemaPath: "#/properties/grudges/items/properties/why/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err52];
                   } else {
@@ -2370,9 +2370,10 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data36.over !== void 0) {
-                if (typeof data36.over !== "boolean") {
-                  const err53 = { instancePath: instancePath + "/grudges/" + i9 + "/over", schemaPath: "#/properties/grudges/items/properties/over/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+              if (data37.comes_in !== void 0) {
+                let data41 = data37.comes_in;
+                if (!(typeof data41 == "number" && (!(data41 % 1) && !isNaN(data41))) && data41 !== null) {
+                  const err53 = { instancePath: instancePath + "/grudges/" + i9 + "/comes_in", schemaPath: "#/properties/grudges/items/properties/comes_in/type", keyword: "type", params: { type: schema31.properties.grudges.items.properties.comes_in.type }, message: "must be integer,null" };
                   if (vErrors === null) {
                     vErrors = [err53];
                   } else {
@@ -2381,9 +2382,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data36.quote !== void 0) {
-                if (typeof data36.quote !== "string") {
-                  const err54 = { instancePath: instancePath + "/grudges/" + i9 + "/quote", schemaPath: "#/properties/grudges/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data37.over !== void 0) {
+                if (typeof data37.over !== "boolean") {
+                  const err54 = { instancePath: instancePath + "/grudges/" + i9 + "/over", schemaPath: "#/properties/grudges/items/properties/over/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                   if (vErrors === null) {
                     vErrors = [err54];
                   } else {
@@ -2392,44 +2393,46 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data37.quote !== void 0) {
+                if (typeof data37.quote !== "string") {
+                  const err55 = { instancePath: instancePath + "/grudges/" + i9 + "/quote", schemaPath: "#/properties/grudges/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err55];
+                  } else {
+                    vErrors.push(err55);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err55 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err56 = { instancePath: instancePath + "/grudges/" + i9, schemaPath: "#/properties/grudges/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err55];
+                vErrors = [err56];
               } else {
-                vErrors.push(err55);
+                vErrors.push(err56);
               }
               errors++;
             }
           }
         } else {
-          const err56 = { instancePath: instancePath + "/grudges", schemaPath: "#/properties/grudges/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err57 = { instancePath: instancePath + "/grudges", schemaPath: "#/properties/grudges/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err56];
+            vErrors = [err57];
           } else {
-            vErrors.push(err56);
+            vErrors.push(err57);
           }
           errors++;
         }
       }
       if (data.learned !== void 0) {
-        let data43 = data.learned;
-        if (Array.isArray(data43)) {
-          const len10 = data43.length;
+        let data44 = data.learned;
+        if (Array.isArray(data44)) {
+          const len10 = data44.length;
           for (let i10 = 0; i10 < len10; i10++) {
-            let data44 = data43[i10];
-            if (data44 && typeof data44 == "object" && !Array.isArray(data44)) {
-              if (data44.who === void 0) {
-                const err57 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/required", keyword: "required", params: { missingProperty: "who" }, message: "must have required property 'who'" };
-                if (vErrors === null) {
-                  vErrors = [err57];
-                } else {
-                  vErrors.push(err57);
-                }
-                errors++;
-              }
-              if (data44.event === void 0) {
-                const err58 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/required", keyword: "required", params: { missingProperty: "event" }, message: "must have required property 'event'" };
+            let data45 = data44[i10];
+            if (data45 && typeof data45 == "object" && !Array.isArray(data45)) {
+              if (data45.who === void 0) {
+                const err58 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/required", keyword: "required", params: { missingProperty: "who" }, message: "must have required property 'who'" };
                 if (vErrors === null) {
                   vErrors = [err58];
                 } else {
@@ -2437,34 +2440,32 @@ var CanonKernel = (() => {
                 }
                 errors++;
               }
-              if (data44.who !== void 0) {
-                let data45 = data44.who;
-                if (Array.isArray(data45)) {
-                  const len11 = data45.length;
+              if (data45.event === void 0) {
+                const err59 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/required", keyword: "required", params: { missingProperty: "event" }, message: "must have required property 'event'" };
+                if (vErrors === null) {
+                  vErrors = [err59];
+                } else {
+                  vErrors.push(err59);
+                }
+                errors++;
+              }
+              if (data45.who !== void 0) {
+                let data46 = data45.who;
+                if (Array.isArray(data46)) {
+                  const len11 = data46.length;
                   for (let i11 = 0; i11 < len11; i11++) {
-                    if (typeof data45[i11] !== "string") {
-                      const err59 = { instancePath: instancePath + "/learned/" + i10 + "/who/" + i11, schemaPath: "#/properties/learned/items/properties/who/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data46[i11] !== "string") {
+                      const err60 = { instancePath: instancePath + "/learned/" + i10 + "/who/" + i11, schemaPath: "#/properties/learned/items/properties/who/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err59];
+                        vErrors = [err60];
                       } else {
-                        vErrors.push(err59);
+                        vErrors.push(err60);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err60 = { instancePath: instancePath + "/learned/" + i10 + "/who", schemaPath: "#/properties/learned/items/properties/who/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-                  if (vErrors === null) {
-                    vErrors = [err60];
-                  } else {
-                    vErrors.push(err60);
-                  }
-                  errors++;
-                }
-              }
-              if (data44.event !== void 0) {
-                if (typeof data44.event !== "string") {
-                  const err61 = { instancePath: instancePath + "/learned/" + i10 + "/event", schemaPath: "#/properties/learned/items/properties/event/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  const err61 = { instancePath: instancePath + "/learned/" + i10 + "/who", schemaPath: "#/properties/learned/items/properties/who/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
                     vErrors = [err61];
                   } else {
@@ -2473,9 +2474,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data44.quote !== void 0) {
-                if (typeof data44.quote !== "string") {
-                  const err62 = { instancePath: instancePath + "/learned/" + i10 + "/quote", schemaPath: "#/properties/learned/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data45.event !== void 0) {
+                if (typeof data45.event !== "string") {
+                  const err62 = { instancePath: instancePath + "/learned/" + i10 + "/event", schemaPath: "#/properties/learned/items/properties/event/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err62];
                   } else {
@@ -2484,44 +2485,46 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data45.quote !== void 0) {
+                if (typeof data45.quote !== "string") {
+                  const err63 = { instancePath: instancePath + "/learned/" + i10 + "/quote", schemaPath: "#/properties/learned/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err63];
+                  } else {
+                    vErrors.push(err63);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err63 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err64 = { instancePath: instancePath + "/learned/" + i10, schemaPath: "#/properties/learned/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err63];
+                vErrors = [err64];
               } else {
-                vErrors.push(err63);
+                vErrors.push(err64);
               }
               errors++;
             }
           }
         } else {
-          const err64 = { instancePath: instancePath + "/learned", schemaPath: "#/properties/learned/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err65 = { instancePath: instancePath + "/learned", schemaPath: "#/properties/learned/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err64];
+            vErrors = [err65];
           } else {
-            vErrors.push(err64);
+            vErrors.push(err65);
           }
           errors++;
         }
       }
       if (data.claims !== void 0) {
-        let data49 = data.claims;
-        if (Array.isArray(data49)) {
-          const len12 = data49.length;
+        let data50 = data.claims;
+        if (Array.isArray(data50)) {
+          const len12 = data50.length;
           for (let i12 = 0; i12 < len12; i12++) {
-            let data50 = data49[i12];
-            if (data50 && typeof data50 == "object" && !Array.isArray(data50)) {
-              if (data50.entity === void 0) {
-                const err65 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
-                if (vErrors === null) {
-                  vErrors = [err65];
-                } else {
-                  vErrors.push(err65);
-                }
-                errors++;
-              }
-              if (data50.predicate === void 0) {
-                const err66 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/required", keyword: "required", params: { missingProperty: "predicate" }, message: "must have required property 'predicate'" };
+            let data51 = data50[i12];
+            if (data51 && typeof data51 == "object" && !Array.isArray(data51)) {
+              if (data51.entity === void 0) {
+                const err66 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
                 if (vErrors === null) {
                   vErrors = [err66];
                 } else {
@@ -2529,20 +2532,18 @@ var CanonKernel = (() => {
                 }
                 errors++;
               }
-              if (data50.entity !== void 0) {
-                if (typeof data50.entity !== "string") {
-                  const err67 = { instancePath: instancePath + "/claims/" + i12 + "/entity", schemaPath: "#/properties/claims/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err67];
-                  } else {
-                    vErrors.push(err67);
-                  }
-                  errors++;
+              if (data51.predicate === void 0) {
+                const err67 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/required", keyword: "required", params: { missingProperty: "predicate" }, message: "must have required property 'predicate'" };
+                if (vErrors === null) {
+                  vErrors = [err67];
+                } else {
+                  vErrors.push(err67);
                 }
+                errors++;
               }
-              if (data50.predicate !== void 0) {
-                if (typeof data50.predicate !== "string") {
-                  const err68 = { instancePath: instancePath + "/claims/" + i12 + "/predicate", schemaPath: "#/properties/claims/items/properties/predicate/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data51.entity !== void 0) {
+                if (typeof data51.entity !== "string") {
+                  const err68 = { instancePath: instancePath + "/claims/" + i12 + "/entity", schemaPath: "#/properties/claims/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err68];
                   } else {
@@ -2551,9 +2552,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data50.quote !== void 0) {
-                if (typeof data50.quote !== "string") {
-                  const err69 = { instancePath: instancePath + "/claims/" + i12 + "/quote", schemaPath: "#/properties/claims/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data51.predicate !== void 0) {
+                if (typeof data51.predicate !== "string") {
+                  const err69 = { instancePath: instancePath + "/claims/" + i12 + "/predicate", schemaPath: "#/properties/claims/items/properties/predicate/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err69];
                   } else {
@@ -2562,9 +2563,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data50.conflicts !== void 0) {
-                if (typeof data50.conflicts !== "boolean") {
-                  const err70 = { instancePath: instancePath + "/claims/" + i12 + "/conflicts", schemaPath: "#/properties/claims/items/properties/conflicts/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+              if (data51.quote !== void 0) {
+                if (typeof data51.quote !== "string") {
+                  const err70 = { instancePath: instancePath + "/claims/" + i12 + "/quote", schemaPath: "#/properties/claims/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err70];
                   } else {
@@ -2573,57 +2574,56 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data51.conflicts !== void 0) {
+                if (typeof data51.conflicts !== "boolean") {
+                  const err71 = { instancePath: instancePath + "/claims/" + i12 + "/conflicts", schemaPath: "#/properties/claims/items/properties/conflicts/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                  if (vErrors === null) {
+                    vErrors = [err71];
+                  } else {
+                    vErrors.push(err71);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err71 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err72 = { instancePath: instancePath + "/claims/" + i12, schemaPath: "#/properties/claims/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err71];
+                vErrors = [err72];
               } else {
-                vErrors.push(err71);
+                vErrors.push(err72);
               }
               errors++;
             }
           }
         } else {
-          const err72 = { instancePath: instancePath + "/claims", schemaPath: "#/properties/claims/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err73 = { instancePath: instancePath + "/claims", schemaPath: "#/properties/claims/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err72];
+            vErrors = [err73];
           } else {
-            vErrors.push(err72);
+            vErrors.push(err73);
           }
           errors++;
         }
       }
       if (data.settled !== void 0) {
-        let data55 = data.settled;
-        if (Array.isArray(data55)) {
-          const len13 = data55.length;
+        let data56 = data.settled;
+        if (Array.isArray(data56)) {
+          const len13 = data56.length;
           for (let i13 = 0; i13 < len13; i13++) {
-            let data56 = data55[i13];
-            if (data56 && typeof data56 == "object" && !Array.isArray(data56)) {
-              if (data56.id === void 0) {
-                const err73 = { instancePath: instancePath + "/settled/" + i13, schemaPath: "#/properties/settled/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+            let data57 = data56[i13];
+            if (data57 && typeof data57 == "object" && !Array.isArray(data57)) {
+              if (data57.id === void 0) {
+                const err74 = { instancePath: instancePath + "/settled/" + i13, schemaPath: "#/properties/settled/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
                 if (vErrors === null) {
-                  vErrors = [err73];
+                  vErrors = [err74];
                 } else {
-                  vErrors.push(err73);
+                  vErrors.push(err74);
                 }
                 errors++;
               }
-              if (data56.id !== void 0) {
-                if (typeof data56.id !== "string") {
-                  const err74 = { instancePath: instancePath + "/settled/" + i13 + "/id", schemaPath: "#/properties/settled/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err74];
-                  } else {
-                    vErrors.push(err74);
-                  }
-                  errors++;
-                }
-              }
-              if (data56.event !== void 0) {
-                let data58 = data56.event;
-                if (typeof data58 !== "string" && data58 !== null) {
-                  const err75 = { instancePath: instancePath + "/settled/" + i13 + "/event", schemaPath: "#/properties/settled/items/properties/event/type", keyword: "type", params: { type: schema31.properties.settled.items.properties.event.type }, message: "must be string,null" };
+              if (data57.id !== void 0) {
+                if (typeof data57.id !== "string") {
+                  const err75 = { instancePath: instancePath + "/settled/" + i13 + "/id", schemaPath: "#/properties/settled/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err75];
                   } else {
@@ -2632,9 +2632,10 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data56.quote !== void 0) {
-                if (typeof data56.quote !== "string") {
-                  const err76 = { instancePath: instancePath + "/settled/" + i13 + "/quote", schemaPath: "#/properties/settled/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data57.event !== void 0) {
+                let data59 = data57.event;
+                if (typeof data59 !== "string" && data59 !== null) {
+                  const err76 = { instancePath: instancePath + "/settled/" + i13 + "/event", schemaPath: "#/properties/settled/items/properties/event/type", keyword: "type", params: { type: schema31.properties.settled.items.properties.event.type }, message: "must be string,null" };
                   if (vErrors === null) {
                     vErrors = [err76];
                   } else {
@@ -2643,44 +2644,46 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data57.quote !== void 0) {
+                if (typeof data57.quote !== "string") {
+                  const err77 = { instancePath: instancePath + "/settled/" + i13 + "/quote", schemaPath: "#/properties/settled/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err77];
+                  } else {
+                    vErrors.push(err77);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err77 = { instancePath: instancePath + "/settled/" + i13, schemaPath: "#/properties/settled/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err78 = { instancePath: instancePath + "/settled/" + i13, schemaPath: "#/properties/settled/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err77];
+                vErrors = [err78];
               } else {
-                vErrors.push(err77);
+                vErrors.push(err78);
               }
               errors++;
             }
           }
         } else {
-          const err78 = { instancePath: instancePath + "/settled", schemaPath: "#/properties/settled/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err79 = { instancePath: instancePath + "/settled", schemaPath: "#/properties/settled/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err78];
+            vErrors = [err79];
           } else {
-            vErrors.push(err78);
+            vErrors.push(err79);
           }
           errors++;
         }
       }
       if (data.mentions !== void 0) {
-        let data60 = data.mentions;
-        if (Array.isArray(data60)) {
-          const len14 = data60.length;
+        let data61 = data.mentions;
+        if (Array.isArray(data61)) {
+          const len14 = data61.length;
           for (let i14 = 0; i14 < len14; i14++) {
-            let data61 = data60[i14];
-            if (data61 && typeof data61 == "object" && !Array.isArray(data61)) {
-              if (data61.entity === void 0) {
-                const err79 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
-                if (vErrors === null) {
-                  vErrors = [err79];
-                } else {
-                  vErrors.push(err79);
-                }
-                errors++;
-              }
-              if (data61.words === void 0) {
-                const err80 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "words" }, message: "must have required property 'words'" };
+            let data62 = data61[i14];
+            if (data62 && typeof data62 == "object" && !Array.isArray(data62)) {
+              if (data62.entity === void 0) {
+                const err80 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "entity" }, message: "must have required property 'entity'" };
                 if (vErrors === null) {
                   vErrors = [err80];
                 } else {
@@ -2688,20 +2691,18 @@ var CanonKernel = (() => {
                 }
                 errors++;
               }
-              if (data61.entity !== void 0) {
-                if (typeof data61.entity !== "string") {
-                  const err81 = { instancePath: instancePath + "/mentions/" + i14 + "/entity", schemaPath: "#/properties/mentions/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err81];
-                  } else {
-                    vErrors.push(err81);
-                  }
-                  errors++;
+              if (data62.words === void 0) {
+                const err81 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/required", keyword: "required", params: { missingProperty: "words" }, message: "must have required property 'words'" };
+                if (vErrors === null) {
+                  vErrors = [err81];
+                } else {
+                  vErrors.push(err81);
                 }
+                errors++;
               }
-              if (data61.words !== void 0) {
-                if (typeof data61.words !== "string") {
-                  const err82 = { instancePath: instancePath + "/mentions/" + i14 + "/words", schemaPath: "#/properties/mentions/items/properties/words/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data62.entity !== void 0) {
+                if (typeof data62.entity !== "string") {
+                  const err82 = { instancePath: instancePath + "/mentions/" + i14 + "/entity", schemaPath: "#/properties/mentions/items/properties/entity/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err82];
                   } else {
@@ -2710,44 +2711,46 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data62.words !== void 0) {
+                if (typeof data62.words !== "string") {
+                  const err83 = { instancePath: instancePath + "/mentions/" + i14 + "/words", schemaPath: "#/properties/mentions/items/properties/words/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err83];
+                  } else {
+                    vErrors.push(err83);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err83 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err84 = { instancePath: instancePath + "/mentions/" + i14, schemaPath: "#/properties/mentions/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err83];
+                vErrors = [err84];
               } else {
-                vErrors.push(err83);
+                vErrors.push(err84);
               }
               errors++;
             }
           }
         } else {
-          const err84 = { instancePath: instancePath + "/mentions", schemaPath: "#/properties/mentions/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err85 = { instancePath: instancePath + "/mentions", schemaPath: "#/properties/mentions/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err84];
+            vErrors = [err85];
           } else {
-            vErrors.push(err84);
+            vErrors.push(err85);
           }
           errors++;
         }
       }
       if (data.knows !== void 0) {
-        let data64 = data.knows;
-        if (Array.isArray(data64)) {
-          const len15 = data64.length;
+        let data65 = data.knows;
+        if (Array.isArray(data65)) {
+          const len15 = data65.length;
           for (let i15 = 0; i15 < len15; i15++) {
-            let data65 = data64[i15];
-            if (data65 && typeof data65 == "object" && !Array.isArray(data65)) {
-              if (data65.knower === void 0) {
-                const err85 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "knower" }, message: "must have required property 'knower'" };
-                if (vErrors === null) {
-                  vErrors = [err85];
-                } else {
-                  vErrors.push(err85);
-                }
-                errors++;
-              }
-              if (data65.subject === void 0) {
-                const err86 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "subject" }, message: "must have required property 'subject'" };
+            let data66 = data65[i15];
+            if (data66 && typeof data66 == "object" && !Array.isArray(data66)) {
+              if (data66.knower === void 0) {
+                const err86 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "knower" }, message: "must have required property 'knower'" };
                 if (vErrors === null) {
                   vErrors = [err86];
                 } else {
@@ -2755,20 +2758,18 @@ var CanonKernel = (() => {
                 }
                 errors++;
               }
-              if (data65.knower !== void 0) {
-                if (typeof data65.knower !== "string") {
-                  const err87 = { instancePath: instancePath + "/knows/" + i15 + "/knower", schemaPath: "#/properties/knows/items/properties/knower/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err87];
-                  } else {
-                    vErrors.push(err87);
-                  }
-                  errors++;
+              if (data66.subject === void 0) {
+                const err87 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/required", keyword: "required", params: { missingProperty: "subject" }, message: "must have required property 'subject'" };
+                if (vErrors === null) {
+                  vErrors = [err87];
+                } else {
+                  vErrors.push(err87);
                 }
+                errors++;
               }
-              if (data65.subject !== void 0) {
-                if (typeof data65.subject !== "string") {
-                  const err88 = { instancePath: instancePath + "/knows/" + i15 + "/subject", schemaPath: "#/properties/knows/items/properties/subject/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data66.knower !== void 0) {
+                if (typeof data66.knower !== "string") {
+                  const err88 = { instancePath: instancePath + "/knows/" + i15 + "/knower", schemaPath: "#/properties/knows/items/properties/knower/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err88];
                   } else {
@@ -2777,9 +2778,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data65.about !== void 0) {
-                if (typeof data65.about !== "string") {
-                  const err89 = { instancePath: instancePath + "/knows/" + i15 + "/about", schemaPath: "#/properties/knows/items/properties/about/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data66.subject !== void 0) {
+                if (typeof data66.subject !== "string") {
+                  const err89 = { instancePath: instancePath + "/knows/" + i15 + "/subject", schemaPath: "#/properties/knows/items/properties/subject/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err89];
                   } else {
@@ -2788,34 +2789,34 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data65.events !== void 0) {
-                let data69 = data65.events;
-                if (Array.isArray(data69)) {
-                  const len16 = data69.length;
+              if (data66.about !== void 0) {
+                if (typeof data66.about !== "string") {
+                  const err90 = { instancePath: instancePath + "/knows/" + i15 + "/about", schemaPath: "#/properties/knows/items/properties/about/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err90];
+                  } else {
+                    vErrors.push(err90);
+                  }
+                  errors++;
+                }
+              }
+              if (data66.events !== void 0) {
+                let data70 = data66.events;
+                if (Array.isArray(data70)) {
+                  const len16 = data70.length;
                   for (let i16 = 0; i16 < len16; i16++) {
-                    if (typeof data69[i16] !== "string") {
-                      const err90 = { instancePath: instancePath + "/knows/" + i15 + "/events/" + i16, schemaPath: "#/properties/knows/items/properties/events/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data70[i16] !== "string") {
+                      const err91 = { instancePath: instancePath + "/knows/" + i15 + "/events/" + i16, schemaPath: "#/properties/knows/items/properties/events/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err90];
+                        vErrors = [err91];
                       } else {
-                        vErrors.push(err90);
+                        vErrors.push(err91);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err91 = { instancePath: instancePath + "/knows/" + i15 + "/events", schemaPath: "#/properties/knows/items/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-                  if (vErrors === null) {
-                    vErrors = [err91];
-                  } else {
-                    vErrors.push(err91);
-                  }
-                  errors++;
-                }
-              }
-              if (data65.quote !== void 0) {
-                if (typeof data65.quote !== "string") {
-                  const err92 = { instancePath: instancePath + "/knows/" + i15 + "/quote", schemaPath: "#/properties/knows/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  const err92 = { instancePath: instancePath + "/knows/" + i15 + "/events", schemaPath: "#/properties/knows/items/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
                     vErrors = [err92];
                   } else {
@@ -2824,65 +2825,67 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data66.quote !== void 0) {
+                if (typeof data66.quote !== "string") {
+                  const err93 = { instancePath: instancePath + "/knows/" + i15 + "/quote", schemaPath: "#/properties/knows/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err93];
+                  } else {
+                    vErrors.push(err93);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err93 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err94 = { instancePath: instancePath + "/knows/" + i15, schemaPath: "#/properties/knows/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err93];
+                vErrors = [err94];
               } else {
-                vErrors.push(err93);
+                vErrors.push(err94);
               }
               errors++;
             }
           }
         } else {
-          const err94 = { instancePath: instancePath + "/knows", schemaPath: "#/properties/knows/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err95 = { instancePath: instancePath + "/knows", schemaPath: "#/properties/knows/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err94];
+            vErrors = [err95];
           } else {
-            vErrors.push(err94);
+            vErrors.push(err95);
           }
           errors++;
         }
       }
       if (data.relations !== void 0) {
-        let data72 = data.relations;
-        if (Array.isArray(data72)) {
-          if (data72.length > 8) {
-            const err95 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" };
+        let data73 = data.relations;
+        if (Array.isArray(data73)) {
+          if (data73.length > 8) {
+            const err96 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" };
             if (vErrors === null) {
-              vErrors = [err95];
+              vErrors = [err96];
             } else {
-              vErrors.push(err95);
+              vErrors.push(err96);
             }
             errors++;
           }
-          const len17 = data72.length;
+          const len17 = data73.length;
           for (let i17 = 0; i17 < len17; i17++) {
-            let data73 = data72[i17];
-            if (data73 && typeof data73 == "object" && !Array.isArray(data73)) {
-              if (data73.people === void 0) {
-                const err96 = { instancePath: instancePath + "/relations/" + i17, schemaPath: "#/properties/relations/items/required", keyword: "required", params: { missingProperty: "people" }, message: "must have required property 'people'" };
+            let data74 = data73[i17];
+            if (data74 && typeof data74 == "object" && !Array.isArray(data74)) {
+              if (data74.people === void 0) {
+                const err97 = { instancePath: instancePath + "/relations/" + i17, schemaPath: "#/properties/relations/items/required", keyword: "required", params: { missingProperty: "people" }, message: "must have required property 'people'" };
                 if (vErrors === null) {
-                  vErrors = [err96];
+                  vErrors = [err97];
                 } else {
-                  vErrors.push(err96);
+                  vErrors.push(err97);
                 }
                 errors++;
               }
-              if (data73.people !== void 0) {
-                let data74 = data73.people;
-                if (Array.isArray(data74)) {
-                  if (data74.length > 2) {
-                    const err97 = { instancePath: instancePath + "/relations/" + i17 + "/people", schemaPath: "#/properties/relations/items/properties/people/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" };
-                    if (vErrors === null) {
-                      vErrors = [err97];
-                    } else {
-                      vErrors.push(err97);
-                    }
-                    errors++;
-                  }
-                  if (data74.length < 2) {
-                    const err98 = { instancePath: instancePath + "/relations/" + i17 + "/people", schemaPath: "#/properties/relations/items/properties/people/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" };
+              if (data74.people !== void 0) {
+                let data75 = data74.people;
+                if (Array.isArray(data75)) {
+                  if (data75.length > 2) {
+                    const err98 = { instancePath: instancePath + "/relations/" + i17 + "/people", schemaPath: "#/properties/relations/items/properties/people/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" };
                     if (vErrors === null) {
                       vErrors = [err98];
                     } else {
@@ -2890,31 +2893,29 @@ var CanonKernel = (() => {
                     }
                     errors++;
                   }
-                  const len18 = data74.length;
+                  if (data75.length < 2) {
+                    const err99 = { instancePath: instancePath + "/relations/" + i17 + "/people", schemaPath: "#/properties/relations/items/properties/people/minItems", keyword: "minItems", params: { limit: 2 }, message: "must NOT have fewer than 2 items" };
+                    if (vErrors === null) {
+                      vErrors = [err99];
+                    } else {
+                      vErrors.push(err99);
+                    }
+                    errors++;
+                  }
+                  const len18 = data75.length;
                   for (let i18 = 0; i18 < len18; i18++) {
-                    if (typeof data74[i18] !== "string") {
-                      const err99 = { instancePath: instancePath + "/relations/" + i17 + "/people/" + i18, schemaPath: "#/properties/relations/items/properties/people/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (typeof data75[i18] !== "string") {
+                      const err100 = { instancePath: instancePath + "/relations/" + i17 + "/people/" + i18, schemaPath: "#/properties/relations/items/properties/people/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                       if (vErrors === null) {
-                        vErrors = [err99];
+                        vErrors = [err100];
                       } else {
-                        vErrors.push(err99);
+                        vErrors.push(err100);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err100 = { instancePath: instancePath + "/relations/" + i17 + "/people", schemaPath: "#/properties/relations/items/properties/people/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-                  if (vErrors === null) {
-                    vErrors = [err100];
-                  } else {
-                    vErrors.push(err100);
-                  }
-                  errors++;
-                }
-              }
-              if (data73.bond !== void 0) {
-                if (typeof data73.bond !== "string") {
-                  const err101 = { instancePath: instancePath + "/relations/" + i17 + "/bond", schemaPath: "#/properties/relations/items/properties/bond/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  const err101 = { instancePath: instancePath + "/relations/" + i17 + "/people", schemaPath: "#/properties/relations/items/properties/people/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
                     vErrors = [err101];
                   } else {
@@ -2923,45 +2924,45 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data73.views !== void 0) {
-                let data77 = data73.views;
-                if (Array.isArray(data77)) {
-                  if (data77.length > 2) {
-                    const err102 = { instancePath: instancePath + "/relations/" + i17 + "/views", schemaPath: "#/properties/relations/items/properties/views/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" };
+              if (data74.bond !== void 0) {
+                if (typeof data74.bond !== "string") {
+                  const err102 = { instancePath: instancePath + "/relations/" + i17 + "/bond", schemaPath: "#/properties/relations/items/properties/bond/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err102];
+                  } else {
+                    vErrors.push(err102);
+                  }
+                  errors++;
+                }
+              }
+              if (data74.views !== void 0) {
+                let data78 = data74.views;
+                if (Array.isArray(data78)) {
+                  if (data78.length > 2) {
+                    const err103 = { instancePath: instancePath + "/relations/" + i17 + "/views", schemaPath: "#/properties/relations/items/properties/views/maxItems", keyword: "maxItems", params: { limit: 2 }, message: "must NOT have more than 2 items" };
                     if (vErrors === null) {
-                      vErrors = [err102];
+                      vErrors = [err103];
                     } else {
-                      vErrors.push(err102);
+                      vErrors.push(err103);
                     }
                     errors++;
                   }
-                  const len19 = data77.length;
+                  const len19 = data78.length;
                   for (let i19 = 0; i19 < len19; i19++) {
-                    let data78 = data77[i19];
-                    if (data78 && typeof data78 == "object" && !Array.isArray(data78)) {
-                      if (data78.who === void 0) {
-                        const err103 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19, schemaPath: "#/properties/relations/items/properties/views/items/required", keyword: "required", params: { missingProperty: "who" }, message: "must have required property 'who'" };
+                    let data79 = data78[i19];
+                    if (data79 && typeof data79 == "object" && !Array.isArray(data79)) {
+                      if (data79.who === void 0) {
+                        const err104 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19, schemaPath: "#/properties/relations/items/properties/views/items/required", keyword: "required", params: { missingProperty: "who" }, message: "must have required property 'who'" };
                         if (vErrors === null) {
-                          vErrors = [err103];
+                          vErrors = [err104];
                         } else {
-                          vErrors.push(err103);
+                          vErrors.push(err104);
                         }
                         errors++;
                       }
-                      if (data78.who !== void 0) {
-                        if (typeof data78.who !== "string") {
-                          const err104 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19 + "/who", schemaPath: "#/properties/relations/items/properties/views/items/properties/who/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                          if (vErrors === null) {
-                            vErrors = [err104];
-                          } else {
-                            vErrors.push(err104);
-                          }
-                          errors++;
-                        }
-                      }
-                      if (data78.sees !== void 0) {
-                        if (typeof data78.sees !== "string") {
-                          const err105 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19 + "/sees", schemaPath: "#/properties/relations/items/properties/views/items/properties/sees/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (data79.who !== void 0) {
+                        if (typeof data79.who !== "string") {
+                          const err105 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19 + "/who", schemaPath: "#/properties/relations/items/properties/views/items/properties/who/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err105];
                           } else {
@@ -2970,53 +2971,55 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
+                      if (data79.sees !== void 0) {
+                        if (typeof data79.sees !== "string") {
+                          const err106 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19 + "/sees", schemaPath: "#/properties/relations/items/properties/views/items/properties/sees/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                          if (vErrors === null) {
+                            vErrors = [err106];
+                          } else {
+                            vErrors.push(err106);
+                          }
+                          errors++;
+                        }
+                      }
                     } else {
-                      const err106 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19, schemaPath: "#/properties/relations/items/properties/views/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                      const err107 = { instancePath: instancePath + "/relations/" + i17 + "/views/" + i19, schemaPath: "#/properties/relations/items/properties/views/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                       if (vErrors === null) {
-                        vErrors = [err106];
+                        vErrors = [err107];
                       } else {
-                        vErrors.push(err106);
+                        vErrors.push(err107);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err107 = { instancePath: instancePath + "/relations/" + i17 + "/views", schemaPath: "#/properties/relations/items/properties/views/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                  const err108 = { instancePath: instancePath + "/relations/" + i17 + "/views", schemaPath: "#/properties/relations/items/properties/views/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
-                    vErrors = [err107];
+                    vErrors = [err108];
                   } else {
-                    vErrors.push(err107);
+                    vErrors.push(err108);
                   }
                   errors++;
                 }
               }
-              if (data73.address !== void 0) {
-                let data81 = data73.address;
-                if (Array.isArray(data81)) {
-                  if (data81.length > 6) {
-                    const err108 = { instancePath: instancePath + "/relations/" + i17 + "/address", schemaPath: "#/properties/relations/items/properties/address/maxItems", keyword: "maxItems", params: { limit: 6 }, message: "must NOT have more than 6 items" };
+              if (data74.address !== void 0) {
+                let data82 = data74.address;
+                if (Array.isArray(data82)) {
+                  if (data82.length > 6) {
+                    const err109 = { instancePath: instancePath + "/relations/" + i17 + "/address", schemaPath: "#/properties/relations/items/properties/address/maxItems", keyword: "maxItems", params: { limit: 6 }, message: "must NOT have more than 6 items" };
                     if (vErrors === null) {
-                      vErrors = [err108];
+                      vErrors = [err109];
                     } else {
-                      vErrors.push(err108);
+                      vErrors.push(err109);
                     }
                     errors++;
                   }
-                  const len20 = data81.length;
+                  const len20 = data82.length;
                   for (let i20 = 0; i20 < len20; i20++) {
-                    let data82 = data81[i20];
-                    if (data82 && typeof data82 == "object" && !Array.isArray(data82)) {
-                      if (data82.by === void 0) {
-                        const err109 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/required", keyword: "required", params: { missingProperty: "by" }, message: "must have required property 'by'" };
-                        if (vErrors === null) {
-                          vErrors = [err109];
-                        } else {
-                          vErrors.push(err109);
-                        }
-                        errors++;
-                      }
-                      if (data82.term === void 0) {
-                        const err110 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/required", keyword: "required", params: { missingProperty: "term" }, message: "must have required property 'term'" };
+                    let data83 = data82[i20];
+                    if (data83 && typeof data83 == "object" && !Array.isArray(data83)) {
+                      if (data83.by === void 0) {
+                        const err110 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/required", keyword: "required", params: { missingProperty: "by" }, message: "must have required property 'by'" };
                         if (vErrors === null) {
                           vErrors = [err110];
                         } else {
@@ -3024,8 +3027,8 @@ var CanonKernel = (() => {
                         }
                         errors++;
                       }
-                      if (data82.use === void 0) {
-                        const err111 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/required", keyword: "required", params: { missingProperty: "use" }, message: "must have required property 'use'" };
+                      if (data83.term === void 0) {
+                        const err111 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/required", keyword: "required", params: { missingProperty: "term" }, message: "must have required property 'term'" };
                         if (vErrors === null) {
                           vErrors = [err111];
                         } else {
@@ -3033,20 +3036,18 @@ var CanonKernel = (() => {
                         }
                         errors++;
                       }
-                      if (data82.by !== void 0) {
-                        if (typeof data82.by !== "string") {
-                          const err112 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/by", schemaPath: "#/properties/relations/items/properties/address/items/properties/by/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                          if (vErrors === null) {
-                            vErrors = [err112];
-                          } else {
-                            vErrors.push(err112);
-                          }
-                          errors++;
+                      if (data83.use === void 0) {
+                        const err112 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/required", keyword: "required", params: { missingProperty: "use" }, message: "must have required property 'use'" };
+                        if (vErrors === null) {
+                          vErrors = [err112];
+                        } else {
+                          vErrors.push(err112);
                         }
+                        errors++;
                       }
-                      if (data82.term !== void 0) {
-                        if (typeof data82.term !== "string") {
-                          const err113 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/term", schemaPath: "#/properties/relations/items/properties/address/items/properties/term/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (data83.by !== void 0) {
+                        if (typeof data83.by !== "string") {
+                          const err113 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/by", schemaPath: "#/properties/relations/items/properties/address/items/properties/by/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err113];
                           } else {
@@ -3055,10 +3056,9 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
-                      if (data82.use !== void 0) {
-                        let data85 = data82.use;
-                        if (!(data85 === "always" || data85 === "usually" || data85 === "sometimes" || data85 === "dropped")) {
-                          const err114 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/use", schemaPath: "#/properties/relations/items/properties/address/items/properties/use/enum", keyword: "enum", params: { allowedValues: schema31.properties.relations.items.properties.address.items.properties.use.enum }, message: "must be equal to one of the allowed values" };
+                      if (data83.term !== void 0) {
+                        if (typeof data83.term !== "string") {
+                          const err114 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/term", schemaPath: "#/properties/relations/items/properties/address/items/properties/term/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err114];
                           } else {
@@ -3067,9 +3067,10 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
-                      if (data82.when !== void 0) {
-                        if (typeof data82.when !== "string") {
-                          const err115 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/when", schemaPath: "#/properties/relations/items/properties/address/items/properties/when/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (data83.use !== void 0) {
+                        let data86 = data83.use;
+                        if (!(data86 === "always" || data86 === "usually" || data86 === "sometimes" || data86 === "dropped")) {
+                          const err115 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/use", schemaPath: "#/properties/relations/items/properties/address/items/properties/use/enum", keyword: "enum", params: { allowedValues: schema31.properties.relations.items.properties.address.items.properties.use.enum }, message: "must be equal to one of the allowed values" };
                           if (vErrors === null) {
                             vErrors = [err115];
                           } else {
@@ -3078,9 +3079,9 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
-                      if (data82.to !== void 0) {
-                        if (typeof data82.to !== "string") {
-                          const err116 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/to", schemaPath: "#/properties/relations/items/properties/address/items/properties/to/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (data83.when !== void 0) {
+                        if (typeof data83.when !== "string") {
+                          const err116 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/when", schemaPath: "#/properties/relations/items/properties/address/items/properties/when/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err116];
                           } else {
@@ -3089,9 +3090,9 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
-                      if (data82.quote !== void 0) {
-                        if (typeof data82.quote !== "string") {
-                          const err117 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/quote", schemaPath: "#/properties/relations/items/properties/address/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                      if (data83.to !== void 0) {
+                        if (typeof data83.to !== "string") {
+                          const err117 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/to", schemaPath: "#/properties/relations/items/properties/address/items/properties/to/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                           if (vErrors === null) {
                             vErrors = [err117];
                           } else {
@@ -3100,29 +3101,29 @@ var CanonKernel = (() => {
                           errors++;
                         }
                       }
+                      if (data83.quote !== void 0) {
+                        if (typeof data83.quote !== "string") {
+                          const err118 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/quote", schemaPath: "#/properties/relations/items/properties/address/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                          if (vErrors === null) {
+                            vErrors = [err118];
+                          } else {
+                            vErrors.push(err118);
+                          }
+                          errors++;
+                        }
+                      }
                     } else {
-                      const err118 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                      const err119 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                       if (vErrors === null) {
-                        vErrors = [err118];
+                        vErrors = [err119];
                       } else {
-                        vErrors.push(err118);
+                        vErrors.push(err119);
                       }
                       errors++;
                     }
                   }
                 } else {
-                  const err119 = { instancePath: instancePath + "/relations/" + i17 + "/address", schemaPath: "#/properties/relations/items/properties/address/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-                  if (vErrors === null) {
-                    vErrors = [err119];
-                  } else {
-                    vErrors.push(err119);
-                  }
-                  errors++;
-                }
-              }
-              if (data73.together !== void 0) {
-                if (typeof data73.together !== "string") {
-                  const err120 = { instancePath: instancePath + "/relations/" + i17 + "/together", schemaPath: "#/properties/relations/items/properties/together/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  const err120 = { instancePath: instancePath + "/relations/" + i17 + "/address", schemaPath: "#/properties/relations/items/properties/address/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                   if (vErrors === null) {
                     vErrors = [err120];
                   } else {
@@ -3131,9 +3132,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data73.ended !== void 0) {
-                if (typeof data73.ended !== "boolean") {
-                  const err121 = { instancePath: instancePath + "/relations/" + i17 + "/ended", schemaPath: "#/properties/relations/items/properties/ended/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+              if (data74.together !== void 0) {
+                if (typeof data74.together !== "string") {
+                  const err121 = { instancePath: instancePath + "/relations/" + i17 + "/together", schemaPath: "#/properties/relations/items/properties/together/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err121];
                   } else {
@@ -3142,9 +3143,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data73.quote !== void 0) {
-                if (typeof data73.quote !== "string") {
-                  const err122 = { instancePath: instancePath + "/relations/" + i17 + "/quote", schemaPath: "#/properties/relations/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data74.ended !== void 0) {
+                if (typeof data74.ended !== "boolean") {
+                  const err122 = { instancePath: instancePath + "/relations/" + i17 + "/ended", schemaPath: "#/properties/relations/items/properties/ended/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                   if (vErrors === null) {
                     vErrors = [err122];
                   } else {
@@ -3153,56 +3154,56 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data74.quote !== void 0) {
+                if (typeof data74.quote !== "string") {
+                  const err123 = { instancePath: instancePath + "/relations/" + i17 + "/quote", schemaPath: "#/properties/relations/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err123];
+                  } else {
+                    vErrors.push(err123);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err123 = { instancePath: instancePath + "/relations/" + i17, schemaPath: "#/properties/relations/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err124 = { instancePath: instancePath + "/relations/" + i17, schemaPath: "#/properties/relations/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err123];
+                vErrors = [err124];
               } else {
-                vErrors.push(err123);
+                vErrors.push(err124);
               }
               errors++;
             }
           }
         } else {
-          const err124 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err125 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err124];
+            vErrors = [err125];
           } else {
-            vErrors.push(err124);
+            vErrors.push(err125);
           }
           errors++;
         }
       }
       if (data.turning_points !== void 0) {
-        let data92 = data.turning_points;
-        if (Array.isArray(data92)) {
-          const len21 = data92.length;
+        let data93 = data.turning_points;
+        if (Array.isArray(data93)) {
+          const len21 = data93.length;
           for (let i21 = 0; i21 < len21; i21++) {
-            let data93 = data92[i21];
-            if (data93 && typeof data93 == "object" && !Array.isArray(data93)) {
-              if (data93.marker === void 0) {
-                const err125 = { instancePath: instancePath + "/turning_points/" + i21, schemaPath: "#/properties/turning_points/items/required", keyword: "required", params: { missingProperty: "marker" }, message: "must have required property 'marker'" };
+            let data94 = data93[i21];
+            if (data94 && typeof data94 == "object" && !Array.isArray(data94)) {
+              if (data94.marker === void 0) {
+                const err126 = { instancePath: instancePath + "/turning_points/" + i21, schemaPath: "#/properties/turning_points/items/required", keyword: "required", params: { missingProperty: "marker" }, message: "must have required property 'marker'" };
                 if (vErrors === null) {
-                  vErrors = [err125];
+                  vErrors = [err126];
                 } else {
-                  vErrors.push(err125);
+                  vErrors.push(err126);
                 }
                 errors++;
               }
-              if (data93.marker !== void 0) {
-                if (typeof data93.marker !== "string") {
-                  const err126 = { instancePath: instancePath + "/turning_points/" + i21 + "/marker", schemaPath: "#/properties/turning_points/items/properties/marker/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                  if (vErrors === null) {
-                    vErrors = [err126];
-                  } else {
-                    vErrors.push(err126);
-                  }
-                  errors++;
-                }
-              }
-              if (data93.happened !== void 0) {
-                if (typeof data93.happened !== "boolean") {
-                  const err127 = { instancePath: instancePath + "/turning_points/" + i21 + "/happened", schemaPath: "#/properties/turning_points/items/properties/happened/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+              if (data94.marker !== void 0) {
+                if (typeof data94.marker !== "string") {
+                  const err127 = { instancePath: instancePath + "/turning_points/" + i21 + "/marker", schemaPath: "#/properties/turning_points/items/properties/marker/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                   if (vErrors === null) {
                     vErrors = [err127];
                   } else {
@@ -3211,9 +3212,9 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
-              if (data93.quote !== void 0) {
-                if (typeof data93.quote !== "string") {
-                  const err128 = { instancePath: instancePath + "/turning_points/" + i21 + "/quote", schemaPath: "#/properties/turning_points/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if (data94.happened !== void 0) {
+                if (typeof data94.happened !== "boolean") {
+                  const err128 = { instancePath: instancePath + "/turning_points/" + i21 + "/happened", schemaPath: "#/properties/turning_points/items/properties/happened/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
                   if (vErrors === null) {
                     vErrors = [err128];
                   } else {
@@ -3222,32 +3223,43 @@ var CanonKernel = (() => {
                   errors++;
                 }
               }
+              if (data94.quote !== void 0) {
+                if (typeof data94.quote !== "string") {
+                  const err129 = { instancePath: instancePath + "/turning_points/" + i21 + "/quote", schemaPath: "#/properties/turning_points/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err129];
+                  } else {
+                    vErrors.push(err129);
+                  }
+                  errors++;
+                }
+              }
             } else {
-              const err129 = { instancePath: instancePath + "/turning_points/" + i21, schemaPath: "#/properties/turning_points/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              const err130 = { instancePath: instancePath + "/turning_points/" + i21, schemaPath: "#/properties/turning_points/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
               if (vErrors === null) {
-                vErrors = [err129];
+                vErrors = [err130];
               } else {
-                vErrors.push(err129);
+                vErrors.push(err130);
               }
               errors++;
             }
           }
         } else {
-          const err130 = { instancePath: instancePath + "/turning_points", schemaPath: "#/properties/turning_points/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          const err131 = { instancePath: instancePath + "/turning_points", schemaPath: "#/properties/turning_points/type", keyword: "type", params: { type: "array" }, message: "must be array" };
           if (vErrors === null) {
-            vErrors = [err130];
+            vErrors = [err131];
           } else {
-            vErrors.push(err130);
+            vErrors.push(err131);
           }
           errors++;
         }
       }
     } else {
-      const err131 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+      const err132 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
       if (vErrors === null) {
-        vErrors = [err131];
+        vErrors = [err132];
       } else {
-        vErrors.push(err131);
+        vErrors.push(err132);
       }
       errors++;
     }
@@ -3976,6 +3988,12 @@ var CanonKernel = (() => {
             },
             quote: {
               type: "string"
+            },
+            same_as: {
+              type: [
+                "string",
+                "null"
+              ]
             }
           }
         }
@@ -4581,6 +4599,25 @@ var CanonKernel = (() => {
     return { is: "fine" };
   }
 
+  // src/core/kernel/newcomers.ts
+  function whoIsNew(index, ne, c) {
+    const same = ne.same_as ? String(ne.same_as).trim() : "";
+    if (same && index.entityExists(same) && index.entityKind(same) === ne.kind) return { new: false, id: same, why: "same" };
+    const existing = index.whoIs(ne.name, { text: c.text, extra: c.names, at: c.at }).find((id) => index.entityKind(id) === ne.kind || !index.entityExists(id) && ne.kind === "person");
+    if (existing) return { new: false, id: existing, why: "words" };
+    if (ne.kind === "person") {
+      const words = `${ne.name} ${ne.quote || ""} ${ne.description || ""}`;
+      const holder = c.holder || ((o) => {
+        const v = factAt(index.state, o, HOLDER, { tick: index.state.clock.lo });
+        return v.known && typeof v.value === "string" ? v.value : null;
+      });
+      const by = [...new Set(index.scanEntities(words).filter((m) => index.entityKind(m.id) === "object" && !c.moving?.has(m.id)).map((m) => holder(m.id)).filter((h) => !!h && !c.never?.(h) && index.entityKind(h) === "person"))];
+      const plain = normalizeName(c.text);
+      if (by.length === 1 && !index.allNames(by[0]).some((n) => normalizeName(n).length >= 2 && plain.includes(normalizeName(n)))) return { new: false, id: by[0], why: "holds" };
+    }
+    return { new: true };
+  }
+
   // src/core/kernel/relating.ts
   var RELATIONS_SHAPE = '"relations":[{"people":["",""],"bond":"","views":[{"who":"","sees":""}],"address":[{"by":"","to":"","term":"","use":"usually","when":"","quote":""}],"together":"","ended":false,"quote":""}]';
   function relationsRule(o) {
@@ -4662,14 +4699,14 @@ var CanonKernel = (() => {
 INPUT: text (the piece to read), by (who wrote or said it, if given), kind, now (the story time before this text, in ticks), tick (what one tick is), entities ("id | name | aliases | kind | description": everyone and everything known that matters here), predicates (the kinds of facts this world keeps, "id | type | description | allowed values"; others may be used when none fits), state (what the ledger has now about the entities here), recent_events ("id | time | title": refer to them by id), grudges_now, knowledge ("knower about subject: what": what people already know about each other), relations_now (how two of those in entities stand with each other: "a & b: what they are to each other | a: how a sees b; calls the other: forms of address | b: ... | together: ..."), coming ("id | by | to | what": what the ledger expects to come of earlier events and has not yet happened), markers (when the world has them: "id | what it is": turning points named ahead of time that are not settled yet).
 
 OUTPUT: one JSON object, no other text:
-{"now": <ticks or null>, "new_entities": [{"ref":"n1","name":"","kind":"person|organization|place|object|other","description":"","quote":""}],
+{"now": <ticks or null>, "new_entities": [{"ref":"n1","name":"","kind":"person|organization|place|object|other","description":"","quote":"","same_as":null}],
  "events": [{"ref":"v1","title":"","account":"","actors":[],"affected":[],"places":[],"caused_by":[],"quote":"","known_to":null,"changes":[{"entity":"","predicate":"","op":"set","value":"","lasts":"lasting"}]}],
  "mentions": [{"entity":"","words":""}], "names": [{"words":"","entity":""}], "grudges": [{"holder":"","target":"","why":"","comes_in":null,"over":false,"quote":""}],
  "learned": [{"who":[],"event":"","quote":""}], "knows": [{"knower":"","subject":"","about":"","events":[],"quote":""}], "settled": [{"id":"","event":null,"quote":""}],
  "turning_points": [{"marker":"","happened":true,"quote":""}], RELATIONS_SHAPE, "claims": [{"entity":"","predicate":"","value":"","conflicts":false,"quote":""}]}
 
 RULES
-- Refer to an entity by its id from entities, or by the ref of a new_entities entry. new_entities: only someone or something the text brings in that is not in entities (someone the text calls by what they are \u2014 their trade, their office, their looks \u2014 is the one in entities whose description says so, not someone new) and that takes part in what happens (not something only mentioned, such as whose thing an object is); description: one sentence.
+- Refer to an entity by its id from entities, or by the ref of a new_entities entry. new_entities: only someone or something the text brings in that is not in entities (someone the text calls by what they are \u2014 their trade, their office, their looks \u2014 is the one in entities whose description says so, not someone new) and that takes part in what happens (not something only mentioned, such as whose thing an object is); description: one sentence; same_as: the id from entities when the entry is someone entities already has under another name or only a description, whose name this text gives, else null.
 NOW_RULE
 - mentions: the text is the only witness. Someone or something takes part in what you report (who did it, to whom, who knows, who learned, who holds a grudge, whose fact changes) only when the text itself speaks of them. Whoever you refer to whose name from entities does not stand in the text as written: the words of the text that mean them (a pronoun, a title, a description), copied exactly, one entry each. Someone the text does not speak of is left out of everything, however likely it is that they were there: not because they were in recent_events, in state, or in the scene before.
 - events: each thing of consequence that happens in the text, one entry each. One scene is usually one event: what leads up to it, what is said in it and how people react belong in its account, not in events of their own (a threat spoken during a quarrel is part of the quarrel). A second event only for a second thing that happens. title (short), account (one or two sentences: what happened and how it ended), actors (who did it), affected (to whom or what), places, quote (words copied exactly from the text that show it), caused_by (ids from recent_events, or refs of earlier events of this answer, that this one clearly follows from). known_to: null when anyone around could know of it; else the ids of the only ones who know of it besides those who did it (a secret deed; someone it was done to is listed only when they know of it: the victim of an unseen theft is not).
@@ -4757,6 +4794,13 @@ NOW_RULE
         const inText = quoteInText(name, ctx.text) ? name : n2.quote && quoteInText(n2.quote, ctx.text) ? n2.quote : "";
         if (!inText) {
           notes.push(`new entity "${name}" left out: neither its name nor its quote is in the text`);
+          continue;
+        }
+        const who = whoIsNew(idx, { name, kind: KINDS2.includes(n2.kind || "") ? n2.kind : "other", description: n2.description, quote: n2.quote, same_as: n2.same_as }, { text: ctx.text, at: ctx.now });
+        if (!who.new) {
+          refs.set(n2.ref, who.id);
+          spoken.add(who.id);
+          notes.push(`new entity "${name}" is ${idx.entityName(who.id)} (${who.id}), not new`);
           continue;
         }
         const { id, known } = newcomer(s, name);

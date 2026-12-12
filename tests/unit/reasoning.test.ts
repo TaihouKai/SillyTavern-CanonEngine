@@ -503,4 +503,22 @@ describe('reasoning: read reports how relations change', () => {
     expect(r.notes).toEqual(['claim quarter.condition left out: the text does not mention that place', 'claim box.holder left out: the sentence does not speak of that holder']);
   });
 
+  it('RD23 someone the reader calls new who is known already is that one: said so by the reader, or holding what one person holds', () => {
+    const nw = () => createWorld({ predicates: [{ id: 'holder', value_type: 'entity_ref' }],
+      entities: [{ id: 'boy', name: 'the errand boy', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }, { id: 'knife', name: 'the bone knife', kind: 'object' }] });
+    const s = reduce(nw(), [{ type: 'event', at: 5, id: 'e', title: 'Kol takes the knife', actors: ['kol'], changes: [{ entity: 'knife', predicate: 'holder', set: 'kol' }] }]);
+    const text = 'The lad gave his name at last: Tam. Behind him a hooded man turned the bone knife in his fingers. A pedlar came by.';
+    const step = read.prepare(s, { text });
+    const r = read.accept(s, step, answer({ new_entities: [
+      { ref: 'n1', name: 'Tam', kind: 'person', quote: 'his name at last: Tam', same_as: 'boy' },
+      { ref: 'n2', name: 'a hooded man', kind: 'person', description: 'turns the bone knife in his fingers', quote: 'a hooded man turned the bone knife' },
+      { ref: 'n3', name: 'a pedlar', kind: 'person', quote: 'A pedlar came by' }],
+      events: [{ ref: 'v1', title: 'A meeting', quote: 'gave his name at last', actors: ['n1', 'n2', 'n3'] }] }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.entries.filter((e) => e.type === 'entity').map((e) => e.type === 'entity' && e.entity.name)).toEqual(['a pedlar']);
+    const ev = r.entries.find((e) => e.type === 'event');
+    expect(ev && ev.type === 'event' && ev.actors!.slice(0, 2)).toEqual(['boy', 'kol']);
+  });
+
 });

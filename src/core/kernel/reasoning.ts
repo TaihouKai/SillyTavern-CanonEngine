@@ -17,6 +17,7 @@ import mindSchema from '../../../schemas/runtime/mind.schema.json';
 import { aspectReader, type AspectSource } from './aspects';
 import { READ_LASTS_WORDS, lastsRule } from './lasting';
 import { checkClaim } from './claims';
+import { whoIsNew } from './newcomers';
 import { READ_RELATIONS_WORDS, RELATIONS_SHAPE, relationChanges, relationsRule, type RelationRead } from './relating';
 
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
@@ -72,14 +73,14 @@ const READ_SYSTEM = `You read a piece of story text for a ledger of what is true
 INPUT: text (the piece to read), by (who wrote or said it, if given), kind, now (the story time before this text, in ticks), tick (what one tick is), entities ("id | name | aliases | kind | description": everyone and everything known that matters here), predicates (the kinds of facts this world keeps, "id | type | description | allowed values"; others may be used when none fits), state (what the ledger has now about the entities here), recent_events ("id | time | title": refer to them by id), grudges_now, knowledge ("knower about subject: what": what people already know about each other), relations_now (how two of those in entities stand with each other: "a & b: what they are to each other | a: how a sees b; calls the other: forms of address | b: ... | together: ..."), coming ("id | by | to | what": what the ledger expects to come of earlier events and has not yet happened), markers (when the world has them: "id | what it is": turning points named ahead of time that are not settled yet).
 
 OUTPUT: one JSON object, no other text:
-{"now": <ticks or null>, "new_entities": [{"ref":"n1","name":"","kind":"person|organization|place|object|other","description":"","quote":""}],
+{"now": <ticks or null>, "new_entities": [{"ref":"n1","name":"","kind":"person|organization|place|object|other","description":"","quote":"","same_as":null}],
  "events": [{"ref":"v1","title":"","account":"","actors":[],"affected":[],"places":[],"caused_by":[],"quote":"","known_to":null,"changes":[{"entity":"","predicate":"","op":"set","value":"","lasts":"lasting"}]}],
  "mentions": [{"entity":"","words":""}], "names": [{"words":"","entity":""}], "grudges": [{"holder":"","target":"","why":"","comes_in":null,"over":false,"quote":""}],
  "learned": [{"who":[],"event":"","quote":""}], "knows": [{"knower":"","subject":"","about":"","events":[],"quote":""}], "settled": [{"id":"","event":null,"quote":""}],
  "turning_points": [{"marker":"","happened":true,"quote":""}], RELATIONS_SHAPE, "claims": [{"entity":"","predicate":"","value":"","conflicts":false,"quote":""}]}
 
 RULES
-- Refer to an entity by its id from entities, or by the ref of a new_entities entry. new_entities: only someone or something the text brings in that is not in entities (someone the text calls by what they are — their trade, their office, their looks — is the one in entities whose description says so, not someone new) and that takes part in what happens (not something only mentioned, such as whose thing an object is); description: one sentence.
+- Refer to an entity by its id from entities, or by the ref of a new_entities entry. new_entities: only someone or something the text brings in that is not in entities (someone the text calls by what they are — their trade, their office, their looks — is the one in entities whose description says so, not someone new) and that takes part in what happens (not something only mentioned, such as whose thing an object is); description: one sentence; same_as: the id from entities when the entry is someone entities already has under another name or only a description, whose name this text gives, else null.
 NOW_RULE
 - mentions: the text is the only witness. Someone or something takes part in what you report (who did it, to whom, who knows, who learned, who holds a grudge, whose fact changes) only when the text itself speaks of them. Whoever you refer to whose name from entities does not stand in the text as written: the words of the text that mean them (a pronoun, a title, a description), copied exactly, one entry each. Someone the text does not speak of is left out of everything, however likely it is that they were there: not because they were in recent_events, in state, or in the scene before.
 - events: each thing of consequence that happens in the text, one entry each. One scene is usually one event: what leads up to it, what is said in it and how people react belong in its account, not in events of their own (a threat spoken during a quarrel is part of the quarrel). A second event only for a second thing that happens. title (short), account (one or two sentences: what happened and how it ended), actors (who did it), affected (to whom or what), places, quote (words copied exactly from the text that show it), caused_by (ids from recent_events, or refs of earlier events of this answer, that this one clearly follows from). known_to: null when anyone around could know of it; else the ids of the only ones who know of it besides those who did it (a secret deed; someone it was done to is listed only when they know of it: the victim of an unseen theft is not).
@@ -96,7 +97,7 @@ NOW_RULE
 
 interface ReadOut {
   now?: number | null;
-  new_entities?: { ref: string; name: string; kind?: string; description?: string; quote?: string }[];
+  new_entities?: { ref: string; name: string; kind?: string; description?: string; quote?: string; same_as?: string | null }[];
   events: { ref?: string; title: string; account?: string; actors?: string[]; affected?: string[]; places?: string[]; caused_by?: string[]; quote?: string; known_to?: string[] | null;
     changes?: { entity: string; predicate: string; op?: 'set' | 'clear' | 'add' | 'drop'; value?: unknown; lasts?: string | number | { marker?: string } | null }[] }[];
   mentions?: { entity: string; words: string }[];
@@ -179,6 +180,9 @@ export const read = {
       if (!name) continue;
       const inText = quoteInText(name, ctx.text) ? name : n.quote && quoteInText(n.quote, ctx.text) ? n.quote : '';
       if (!inText) { notes.push(`new entity "${name}" left out: neither its name nor its quote is in the text`); continue; }
+      // known already, under other words or by what they hold (newcomers.ts)
+      const who = whoIsNew(idx, { name, kind: KINDS.includes(n.kind || '') ? n.kind! : 'other', description: n.description, quote: n.quote, same_as: n.same_as }, { text: ctx.text, at: ctx.now });
+      if (!who.new) { refs.set(n.ref, who.id); spoken.add(who.id); notes.push(`new entity "${name}" is ${idx.entityName(who.id)} (${who.id}), not new`); continue; }
       const { id, known } = newcomer(s, name);
       refs.set(n.ref, id); spoken.add(id);
       if (!known) entries.push({ type: 'entity', at, entity: { id, name, kind: (KINDS.includes(n.kind || '') ? n.kind : 'other') as 'other', description: String(n.description || '').slice(0, 400) }, quote: inText });

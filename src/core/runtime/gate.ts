@@ -1,7 +1,7 @@
 // Deterministic gate over evaluator output: evidence, references, time, Hard invariants,
 // player agency, plan transitions, state contradictions, containment and coverage.
 // The evaluator's own verdicts never bypass these checks.
-import { relationChanges, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
+import { relationChanges, whoIsNew, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
 import { deltaMeets, outcomeDelta, withPackEnd } from '../game/effects';
 import { breaksSceneBox, sceneRoot } from './scenes';
 import type { ContactInfo, ScopeKind } from '../game/types';
@@ -223,43 +223,30 @@ export function runGate(g: GateInput): GateResult {
   const at = ev.flashback ? g.clockTick : Math.max(g.clockTick, toStoryTime(ev.scene_end)?.lo ?? g.clockTick);
   for (const ne of ev.new_entities || []) {
     if (!hasQuote(ne.quote)) { warnings.push(`new entity "${ne.name}" dropped: evidence not found in text`); continue; }
-    // someone already known under a description or another name, now named (live: 「初中男生」 and 「小仓航」 became two people)
-    const same = ne.same_as ? String(ne.same_as).trim() : '';
-    if (same && index.entityExists(same) && index.entityKind(same) === ne.kind) {
-      refToId.set(ne.ref, same);
-      refToId.set(ne.name, same);
-      if (index.state.runtimeEntities.has(same) && index.entityName(same) !== ne.name) renames.push({ id: same, name: ne.name.slice(0, 80) });
-      else if (!index.isNameOf(ne.name, same) && describes(ne.name)) { const b = bindingFrom(ne.name, same, ne.quote, 'reply', 'the review: the same one'); if (b) names.push(b); }
-      continue;
-    }
-    // someone the words already mean is not new (live: the blond thug the fight knew as 滨面 became a new person
-    // 「金发混混」 of the reply): renaming or duplicating a known identity cannot bypass its history (W17)
-    // (of the same kind: a newcomer 「扎着双马尾的风纪委员少女」 is not the organization her words have in them)
-    const existing = index.whoIs(ne.name, { text, extra: names, at }).find((id) => index.entityKind(id) === ne.kind || (!index.entityExists(id) && ne.kind === 'person'));
-    if (existing) {
-      refToId.set(ne.ref, existing);
-      refToId.set(ne.name, existing);
-      warnings.push(`"${ne.name}" is ${index.entityName(existing)} (${existing}); not registered as new`);
-      continue;
-    }
-    // someone new with an object in hand that the world says someone holds now is that one, unless the reply names
-    // them besides (live: the thug with the gun 滨面 held was a new person 「金发刺猬头混混」, and the gun then in
-    // nobody's hands as the story had it)
-    if (ne.kind === 'person') {
-      const words = `${ne.name} ${ne.quote} ${ne.description || ''}`;
-      // (not an object that changes hands in this reply: someone taking it is not who held it)
-      const moving = new Set((ev.transitions || []).filter((t) => t.predicate === 'holder').map((t) => index.whoOne(t.entity_id) || String(t.entity_id)));
-      const by = uniq(index.scanEntities(words).filter((m) => index.entityKind(m.id) === 'object' && !moving.has(m.id)).map((m) => holderOf(pack, index.state, m.id))
-        .filter((h): h is Id => !!h && !isPC(h) && index.entityKind(h) === 'person'));
-      const plain = normalizeName(text);
-      if (by.length === 1 && !index.allNames(by[0]).some((n) => normalizeName(n).length >= 2 && plain.includes(normalizeName(n)))) {
-        refToId.set(ne.ref, by[0]);
-        refToId.set(ne.name, by[0]);
-        const b = describes(ne.name) ? bindingFrom(ne.name, by[0], ne.quote, 'reply', `holds what ${index.entityName(by[0])} holds now`) : null;
+    // is this one new? (the kernel's check, newcomers.ts: known under other words, or holding what someone holds)
+    // (not an object that changes hands in this reply: someone taking it is not who held it)
+    const moving = new Set((ev.transitions || []).filter((t) => t.predicate === 'holder').map((t) => index.whoOne(t.entity_id) || String(t.entity_id)));
+    const who = whoIsNew(index, ne, { text, names, at, moving, holder: (o) => holderOf(pack, index.state, o), never: isPC });
+    if (!who.new) {
+      const known = who.id;
+      refToId.set(ne.ref, known);
+      refToId.set(ne.name, known);
+      if (who.why === 'same') {
+        // someone already known under a description or another name, now named (live: 「初中男生」 and 「小仓航」 became two people)
+        if (index.state.runtimeEntities.has(known) && index.entityName(known) !== ne.name) renames.push({ id: known, name: ne.name.slice(0, 80) });
+        else if (!index.isNameOf(ne.name, known) && describes(ne.name)) { const b = bindingFrom(ne.name, known, ne.quote, 'reply', 'the review: the same one'); if (b) names.push(b); }
+      } else if (who.why === 'words') {
+        // someone the words already mean is not new (live: the blond thug the fight knew as 滨面 became a new person
+        // 「金发混混」 of the reply): renaming or duplicating a known identity cannot bypass its history (W17)
+        warnings.push(`"${ne.name}" is ${index.entityName(known)} (${known}); not registered as new`);
+      } else {
+        // someone new with an object in hand that the world says someone holds now is that one, unless the reply
+        // names them besides (live: the thug with the gun 滨面 held was a new person 「金发刺猬头混混」)
+        const b = describes(ne.name) ? bindingFrom(ne.name, known, ne.quote, 'reply', `holds what ${index.entityName(known)} holds now`) : null;
         if (b) names.push(b);
-        warnings.push(`"${ne.name}" is ${index.entityName(by[0])}: holds what they hold now; not registered as new`);
-        continue;
+        warnings.push(`"${ne.name}" is ${index.entityName(known)}: holds what they hold now; not registered as new`);
       }
+      continue;
     }
     const id = `rt.${slug(ne.name)}.${newId('e').slice(2, 8)}`;
     runtimeEntities.push({ id, name: ne.name, aliases: [], kind: ne.kind, description: ne.description });
