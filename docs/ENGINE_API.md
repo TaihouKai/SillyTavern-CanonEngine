@@ -348,6 +348,36 @@ const r = deliberate.accept(s, step, answer);
 - **Nothing is written to the ledger**: a plan is not something that happened. What they then do is read by `read` from the text that tells it.
 - An answer that cannot be used, or was cut off, comes back as with `read` (`ok: false`, `retry`, `cut`).
 
+### `judge`: one turn of a confrontation, ruled by the setting
+
+A confrontation is a contest whose result depends on one side's abilities against the other's: a fight, a chase, sneaking past a guard, a duel of skill. A world that wants them judged gives a **setting graph** (`createWorld` `setting`: what the world runs on, its rules and concepts as nodes, links between them) and writes on its entities what they can do (`aspects.abilities`, told in parts: principle, effect, conditions, cost, limits, counters) and how they act in a confrontation (`aspects.combat_style`).
+
+The ledger keeps the confrontation state, written by entries like everything else:
+
+```js
+{ type: 'confrontation', at, participants: [ids], over?, things?: [{ node, why }], ended?: [nodes], why? }
+{ type: 'state', at, who, text, count?, lasts?: 'lasting' | { ticks }, removed?, node?, while? }   // hurt, exhausted, carrying something
+{ type: 'link', at, who, node, label, removed? }     // what someone has of the setting from now on
+{ type: 'saw', at, who: [ids], node, part? }          // they saw that ability used: they know it now
+```
+
+and read by `query.confrontation(s)`, `query.states(s, id)`, `query.links(s, id)` and `query.setting(s)`.
+
+```js
+const step = judge.prepare(state, { message, played?, present?, places?, sources?, fixed?, recent?, time?, budget?, language? });
+let r = judge.accept(state, step, await yourModel(step.messages));
+if (r.ok === 'again') r = judge.accept(state, r.step, await yourModel(r.step.messages));
+// r.ruling: { exchanges: [{ actor, text, basis: [{ ref, quote? }], unsupported? }], outcomes, statuses, witnessed, handovers?, joined, ended?, over, overWhy, stopAt, reasoning, notes }
+// r.entries: the states, handovers, who saw what and the end of the confrontation, ready to append
+```
+
+- **What the judge is shown is taken from the ledger by the kernel**: those in it with their states, what they hold, what the ledger says of them now, how they act; the part of the setting graph they reach (their abilities, what the objects they hold and the groups they belong to bring, the rules those are linked to), nearest first and within a budget; what each knows of the others' abilities (an ability marked as not public is known to who has it and to who saw it used, part by part).
+- **`played`**: those whose acts `message` gives, because someone plays them. They do nothing the message does not say, and an outcome the message states for their act **stands unless an objective mechanism stops it**: a node of the setting, a source's own words, what the ledger says is so of someone now. A ruling that stops one by mere judgement is not taken: `accept` answers `ok: 'again'` with the same request told that the outcome stands. With nobody played, the judge decides everyone by how they act and what they know.
+- **Every exchange has its basis**, and the code holds it to what the judge was shown: a node id, a source `ref` with its words, `style:<id>`, `world:<id>` with words of what is so of them, or `judgement` (then `unsupported`). A basis that is none of these is dropped.
+- `fixed`: what this turn must not bring about because something later does (`{ ref, entity, predicate, value, only_by }`): an attempt at it falls short, and an outcome that would bring it about is stopped.
+- **The turn stops where someone played must decide next** (`stopAt`). What happened in it is told by the text written from the ruling: `read` that text for its events.
+- An answer that cannot be used, or was cut off, comes back as with `read`.
+
 ## From zero
 
 ```js
@@ -399,7 +429,7 @@ node dist/canon-kernel-cli.mjs request.json        (or the request on standard i
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-The answer is one line of JSON: `{ "api": "0.5.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
+The answer is one line of JSON: `{ "api": "0.6.0", "ok": true, "now": 5760, "answers": [ ... ] }`, one answer per
 `ask`, or `{ "ok": false, "error": { "code", "message" } }` (`code` is the error's `kind`) with exit code 1. The ops are the functions of `query`
 by name (arguments after the state), `read.prepare` (`args: [input]`) and `read.accept` (`args: [step, answer]`, or `[step, answer, { "cut": true }]`), `foresee.prepare` and `foresee.accept` likewise.
 Every request carries the whole ledger: the command keeps no state between calls. A sample request:
@@ -413,6 +443,7 @@ Every request carries the whole ledger: the command keeps no state between calls
   major one does. Adding an entry type, a query or an optional field is not breaking.
 - Contract tests ([`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)) hold a golden request and its
   answer and the list of exported names; a change that alters either fails until the version is raised with it.
+- `0.6.0` (adds to `0.5`; every `0.5` request gives the same answer): the confrontation state (`confrontation`, `state`, `link`, `saw` entries; `query.confrontation` / `states` / `links` / `setting`) and the `judge` step. `read` works with the world's markers (lists the open ones, takes `lasts: { marker }`, gives a `settle` entry for one the text settles), takes `same_as` for someone known under other words, and holds what a text presupposes against the ledger with the checks of a long-run game (a claim filed on a place the text does not mention or on a holder the sentence does not speak of is left out; something with no state of its own inside a ruined place contradicts: `Contradiction.inside`).
 - `0.5.0` (adds to `0.4`; every `0.4` request gives the same answer): markers (`createWorld` `markers`, the `settle` entry, `query.marker`, `lasts: { marker }`); relations (`createWorld` `relations`, the `relation` entry, `query.relation` / `relations`); the `deliberate` step and `aspects.mind`; `read` reports how relations change (the request shows how the two stand now, a change in the answer becomes a `relation` entry: growing close, a falling-out, a new form of address) and works with the world's markers (the request lists the ones not settled yet; a text in which one comes to pass, or is made impossible, gives a `settle` entry; a change can hold `{ marker }`: "held until the hearing"). Stricter: a `lasts` or a relation stage that names a marker the world does not define is refused (before, it was kept and never ended).
 - `0.4.1`: a consequence has `informs` (who comes to know of its causes when it happens), by which `foresee` no
   longer takes "nobody does it, and someone learns of what is not public"; `read` no longer keeps generic words as

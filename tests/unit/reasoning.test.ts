@@ -2,7 +2,7 @@
 // pure functions; the model call is the caller's (here: a written answer).
 import { describe, expect, it } from 'vitest';
 import { createWorld, reduce, query, type Entry } from '../../src/core/kernel/kernel';
-import { read, foresee, deliberate } from '../../src/core/kernel/reasoning';
+import { read, foresee, deliberate, judge } from '../../src/core/kernel/reasoning';
 
 const world = () => createWorld({
   predicates: [{ id: 'condition', value_type: 'string' }, { id: 'holder', value_type: 'entity_ref' }, { id: 'alive', value_type: 'boolean' }],
@@ -522,3 +522,76 @@ describe('reasoning: read reports how relations change', () => {
   });
 
 });
+
+describe('reasoning: judge rules a turn of a confrontation by the setting graph', () => {
+  const jw = () => createWorld({
+    predicates: [{ id: 'holder', value_type: 'entity_ref' }],
+    setting: { basis: 'A low-magic world: steel and a few born gifts.', nodes: [{ id: 'r-metal', kind: 'rule', name: 'Metal carries lightning', gist: 'Lightning passes through metal.', text: 'Lightning passes through any metal and into whoever touches it.', source_refs: [] }],
+      links: [{ from: 'iron-skin', to: 'r-metal', label: 'is subject to' }] },
+    entities: [
+      { id: 'rook', name: 'Rook', kind: 'person', description: 'a mercenary', aspects: { abilities: [{ id: 'iron-skin', name: 'Iron skin', gist: 'His skin turns to iron.', text: 'His skin turns to iron: blades do not cut it.', visibility: { mode: 'restricted', knower_ids: [] }, parts: [{ part: 'effect', text: 'Blades do not cut him.' }, { part: 'counters', text: 'Lightning passes through.' }], source_refs: [] }],
+        combat_style: [{ from_event: null, start: 'when paid', force: 'never kills', response: 'stands and takes it', limit: 'his crew', stop: 'when the job is done' }] } },
+      { id: 'vey', name: 'Vey', kind: 'person', description: 'a storm-caller', aspects: { abilities: [{ id: 'storm-call', name: 'Storm call', gist: 'She calls lightning.', text: 'She calls lightning down on what she points at.', parts: [{ part: 'effect', text: 'Lightning strikes what she points at.' }], source_refs: [] }] } },
+      { id: 'bel', name: 'Bel', kind: 'person', description: "Vey's sister" },
+      { id: 'spear', name: 'the ash spear', kind: 'object' },
+    ] } as never);
+  const before: Entry[] = [
+    { type: 'facts', at: 5, changes: [{ entity: 'spear', predicate: 'holder', set: 'vey' }] },
+    { type: 'confrontation', at: 10, participants: ['rook', 'vey'] },
+    { type: 'state', at: 10, who: 'rook', text: 'winded', lasts: { ticks: 30 } },
+    { type: 'saw', at: 10, who: ['vey'], node: 'iron-skin', part: 'effect' },
+  ];
+  const ruling = (o: object) => answer({ reasoning: 'r', exchanges: [{ actor: 'rook', text: 'Rook swings.', basis: [{ ref: 'iron-skin' }] }, { actor: 'vey', text: 'Vey calls lightning.', basis: [{ ref: 'nowhere' }] }], statuses: [], over: false, ...o });
+
+  it('J1 the confrontation state is written and asked like any other: under way, states, links, the setting', () => {
+    const s = reduce(jw(), before);
+    expect(query.confrontation(s)).toEqual({ under_way: true, participants: ['rook', 'vey'], since: 10, things: [] });
+    expect(query.states(s, 'rook')).toEqual([{ text: 'winded', since: 10, until: 40 }]);
+    expect(query.states(reduce(jw(), [...before, { type: 'time', at: 50 }]), 'rook')).toEqual([]);
+    expect(query.links(s, 'rook').map((l) => l.node)).toEqual(['iron-skin']);
+    expect(query.setting(s).nodes.map((n) => n.id).sort()).toEqual(['iron-skin', 'r-metal', 'storm-call']);
+    expect(() => reduce(jw(), [{ type: 'link', at: 1, who: 'rook', node: 'ghost', label: 'has' }])).toThrow(/no node of the setting/);
+    expect(query.links(reduce(jw(), [...before, { type: 'link', at: 11, who: 'bel', node: 'storm-call', label: 'learned' }]), 'bel').map((l) => [l.node, l.label])).toEqual([['storm-call', 'learned']]);
+  });
+
+  it('J2 the judge is shown those in it, what they reach of the setting and what each knows; nothing under way: no step', () => {
+    const s = reduce(jw(), before);
+    const step = judge.prepare(s, { message: 'Rook swings his axe and splits her shield.', played: ['rook'], present: ['bel'] });
+    const body = JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{')));
+    expect(body.fighters.map((f: { id: string; played?: boolean; states: string[] }) => [f.id, !!f.played, f.states])).toEqual([['rook', true, ['winded']], ['vey', false, []]]);
+    expect(body.nodes.map((n: { id: string }) => n.id).sort()).toEqual(['iron-skin', 'r-metal', 'storm-call']);
+    // (an ability nobody is said to know is known by who has it and who saw it used, part by part; one not marked is known to all)
+    expect(body.knows).toEqual([{ who: 'rook', of: ['storm-call:effect'] }, { who: 'vey', of: ['iron-skin:effect'] }]);
+    expect(body.present.map((p: { id: string }) => p.id)).toEqual(['bel']);
+    expect(body.message).toBe('Rook swings his axe and splits her shield.');
+    expect(step.messages[0].content).not.toMatch(/player|Persona|game master|canon/);
+    expect(() => judge.prepare(reduce(jw(), []), { message: 'x' })).toThrow(/no confrontation is under way/);
+  });
+
+  it('J3 an outcome the message states is stopped only by a mechanism: else the judge is asked again and it stands', () => {
+    const s = reduce(jw(), before);
+    const input = { message: 'Rook swings his axe and splits her shield.', played: ['rook'] };
+    const step = judge.prepare(s, input);
+    const first = judge.accept(s, step, ruling({ stated_outcomes: [{ quote: 'splits her shield', stands: false, basis: [{ ref: 'judgement' }], why: 'she is quick' }] }));
+    expect(first.ok).toBe('again');
+    if (first.ok !== 'again') return;
+    expect(JSON.parse(first.step.messages[1].content.slice(first.step.messages[1].content.indexOf('{'))).outcomes_that_stand).toEqual(['splits her shield']);
+    const r = judge.accept(s, first.step, ruling({ stated_outcomes: [{ quote: 'splits her shield', stands: true }], over: true, over_why: 'Vey yields',
+      statuses: [{ who: 'vey', text: 'shield arm numb', until: { minutes: 20 }, quote: '' }, { who: 'rook', text: 'winded', removed: true, quote: '' }],
+      handovers: [{ object: 'spear', to: 'rook', quote: '' }], witnessed: [{ node: 'storm-call', part: 'effect', who: ['rook'] }] }));
+    expect(r.ok).toBe(true);
+    if (r.ok !== true) return;
+    expect(r.ruling.outcomes).toEqual([{ quote: 'splits her shield', stands: true, why: '', basis: [] }]);
+    expect(r.ruling.exchanges.map((x) => [x.actor, x.basis.map((b) => b.ref), !!x.unsupported])).toEqual([['rook', ['iron-skin'], false], ['vey', ['judgement'], true]]);
+    expect(r.entries.map((e) => e.type)).toEqual(['state', 'state', 'facts', 'saw', 'confrontation']);
+    const after = reduce(jw(), [...before, ...r.entries]);
+    expect(query.confrontation(after).under_way).toBe(false);
+    expect(query.states(after, 'vey').map((x) => x.text)).toEqual(['shield arm numb']);
+    expect(query.states(after, 'rook')).toEqual([]);
+    expect(query.fact(after, 'spear', 'holder').value).toBe('rook');
+    // a mechanism of the setting stops it at once
+    const stopped = judge.accept(s, step, ruling({ stated_outcomes: [{ quote: 'splits her shield', stands: false, basis: [{ ref: 'r-metal' }], why: 'the rule' }] }));
+    expect(stopped.ok === true && stopped.ruling.outcomes[0].stands).toBe(false);
+  });
+});
+

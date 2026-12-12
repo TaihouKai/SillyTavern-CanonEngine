@@ -4,6 +4,8 @@
 //
 // This file is a public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md): what it exports is the kernel's interface,
 // versioned by API_VERSION. Everything it imports is internal and may change.
+import { combatNodes, fightNow, linksOf, statusesOf } from './confrontation';
+import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
 import { WorldIndex } from './world-query';
@@ -12,7 +14,7 @@ import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Unt
 import { EngineError } from './util';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.5.0';
+export const API_VERSION = '0.6.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -55,6 +57,21 @@ export type Entry = {
    *  lasts until it is over from then on; stages and versions written from it on hold only when it happened. A later
    *  entry for the same marker replaces the earlier one. */
   | { type: 'settle'; at: Time; marker: Id; happened?: boolean }
+  /** A confrontation — a contest whose result depends on one side's abilities against the other's — is under way
+   *  (default) or over: who is in it, the things of the setting at work in it (a device running, a field on the
+   *  place), those of them that stopped. The judge step rules its turns. */
+  | { type: 'confrontation'; at: Time; participants: Id[]; over?: boolean; things?: { node: Id; why?: string }[]; ended?: Id[]; why?: string }
+  /** A state someone is in — hurt, bleeding, exhausted, carrying something — with a count where it is counted and
+   *  how long it holds. The same text again replaces it; removed takes it away. node: what of the setting it brings
+   *  (holding a sword brings what the sword is in a confrontation). */
+  | { type: 'state'; at: Time; who: Id; text: string; count?: number; lasts?: 'lasting' | { ticks: number }; removed?: boolean; node?: Id;
+      /** A thing at work in the confrontation the state lasts as long as: it ends when that thing stops or the confrontation is over. */
+      while?: Id }
+  /** What someone has of the setting from now on — a link to a node of the setting graph (label: what it is to
+   *  them: "has", "trained in") — or no longer has (removed). Over what the world's definition gives them. */
+  | { type: 'link'; at: Time; who: Id; node: Id; label: string; removed?: boolean }
+  /** People who saw an ability (or one part of it) used: they know it from then on. */
+  | { type: 'saw'; at: Time; who: Id[]; node: Id; part?: AbilityPart }
   /** Words of the story that mean someone ("the tall one" is Kol). */
   | { type: 'name'; at: Time; words: string; entity: Id }
   /** Something that will come of what happened: what (in words), the events it comes of (because), who will do it
@@ -179,6 +196,40 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
     // the clock follows the entries (never back: an entry about an earlier time is a memory, not a rewind)
     if (st.hi > clock) { clock = st.hi; push(i, 't', { kind: 'time_advance', storyTime: { lo: clock, hi: clock, precision: 'minute' }, summary: `Time: ${clock}` }); }
     if (e.type === 'time') return;
+    if (e.type === 'confrontation') {
+      if (!Array.isArray(e.participants) || !e.participants.length || !e.participants.every((x) => typeof x === 'string' && known(x))) bad(`${where}: "participants" are known entities`);
+      const node = (n: unknown) => typeof n === 'string' && world.combat.nodes.has(n);
+      for (const t of e.things || []) if (!t || !node(t.node)) bad(`${where}: a thing at work is a node of the setting ("${String(t?.node)}" is none)`);
+      for (const n of e.ended || []) if (!node(n)) bad(`${where}: "${String(n)}" is no node of the setting`);
+      push(i, '', { kind: 'combat', storyTime: st, summary: `Confrontation ${e.over ? 'over' : 'under way'}: ${e.participants.join(', ')}`.slice(0, 300),
+        fight: { ongoing: !e.over, participants: [...new Set(e.participants)], source: 'engine', ...(e.why ? { why: String(e.why).slice(0, 300) } : {}), ...(e.things?.length ? { things: e.things.map((t) => ({ node: t.node, why: String(t.why || '').slice(0, 200) })) } : {}), ...(e.ended?.length ? { ended: [...e.ended] } : {}) } });
+      return;
+    }
+    if (e.type === 'state') {
+      if (typeof e.who !== 'string' || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
+      if (typeof e.text !== 'string' || !e.text.trim()) bad(`${where}: a state has a text`);
+      if (e.count !== undefined && !(Number.isInteger(e.count) && e.count >= 0)) bad(`${where}: "count" is a whole number, 0 or more`);
+      if (e.node !== undefined && !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (e.lasts !== undefined && typeof e.lasts === 'object' && 'marker' in e.lasts) bad(`${where}: a state lasts "lasting" or { ticks }`);
+      push(i, '', { kind: 'combat', storyTime: st, summary: `State: ${e.who}: ${e.removed ? 'no longer ' : ''}${e.text}`.slice(0, 300),
+        statuses: [{ entity: e.who, text: e.text.trim().slice(0, 120), ...(e.count !== undefined ? { count: e.count } : {}), ...(e.removed ? { removed: true } : { until: lasting(e.lasts, world, where) }), ...(e.node ? { node: e.node } : {}), ...(e.while && world.combat.nodes.has(e.while) ? { while: e.while } : {}), source: 'play' }] });
+      return;
+    }
+    if (e.type === 'link') {
+      if (typeof e.who !== 'string' || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
+      if (typeof e.node !== 'string' || !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (!e.removed && (typeof e.label !== 'string' || !e.label.trim())) bad(`${where}: a link has a label (what the node is to them)`);
+      push(i, '', { kind: 'combat', storyTime: st, summary: `Link: ${e.who} ${e.removed ? 'no longer' : String(e.label)} ${e.node}`.slice(0, 300),
+        combatLinks: [{ entity: e.who, node: e.node, label: String(e.label || '').trim().slice(0, 40), ...(e.removed ? { removed: true } : {}), source: 'play' }] });
+      return;
+    }
+    if (e.type === 'saw') {
+      if (!Array.isArray(e.who) || !e.who.length || !e.who.every((x) => typeof x === 'string' && known(x))) bad(`${where}: "who" are known entities`);
+      if (typeof e.node !== 'string' || !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (e.part !== undefined && !(ABILITY_PARTS as readonly string[]).includes(e.part)) bad(`${where}: "part" is one of ${ABILITY_PARTS.join(', ')}`);
+      push(i, '', { kind: 'combat', storyTime: st, summary: `Saw ${e.node}: ${e.who.join(', ')}`.slice(0, 300), witnessed: [{ node: e.node, ...(e.part ? { part: e.part } : {}), who: [...new Set(e.who)] }] });
+      return;
+    }
     if (e.type === 'settle') {
       if (typeof e.marker !== 'string' || !world.markers.has(e.marker)) bad(`${where}: "${String(e.marker)}" is no marker of the world`);
       if (e.happened !== undefined && typeof e.happened !== 'boolean') bad(`${where}: "happened" is true or false`);
@@ -335,6 +386,32 @@ export const query = {
   relations(s: State, of: Id): RelationView_[] {
     if (!s._index.entityExists(of)) bad(`relations: unknown entity "${String(of)}"`);
     return s._index.relationsOf(of).map(({ rel: r }) => ({ people: r.people, bond: r.bond, views: r.views, ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), since: r.since }));
+  },
+  /** The confrontation under way, if one is: who is in it, since when, the things of the setting at work in it. */
+  confrontation(s: State): { under_way: boolean; participants: Id[]; since?: number; things: { node: Id; why: string }[] } {
+    const f = fightNow(s._state);
+    return { under_way: f.ongoing, participants: f.ongoing ? f.participants : [], ...(f.ongoing && f.since !== null ? { since: f.since } : {}), things: f.ongoing ? f.things : [] };
+  },
+  /** The states someone is in now (hurt, carrying something): each with its count where counted, since when, and
+   *  the time it is over by itself (until) when it does not last. */
+  states(s: State, of: Id): { text: string; count?: number; since: number; until?: number; node?: Id }[] {
+    there(s, of, 'states');
+    return statusesOf(s._state, of).map((x) => ({ text: x.text, ...(x.count != null ? { count: x.count } : {}), since: x.tick, ...(x.endsAt !== undefined ? { until: x.endsAt } : {}), ...(x.node ? { node: x.node } : {}) }));
+  },
+  /** What someone has of the setting now: the nodes of the setting graph they are linked to — by the world's
+   *  definition (their abilities, what they are written to have), by an object they hold or a group they belong to
+   *  (via, how), by a link entry. */
+  links(s: State, of: Id): { node: Id; name: string; label: string; via?: Id; how?: 'holds' | 'belongs' }[] {
+    there(s, of, 'links');
+    const N = combatNodes(s.world, s._state);
+    return linksOf(s.world, s._state, of).map((l) => ({ node: l.node, name: N.get(l.node)?.name || l.node, label: l.label, ...(l.via && l.via !== l.node ? { via: l.via, how: l.how === 'holds' ? 'holds' as const : 'belongs' as const } : {}) }));
+  },
+  /** The setting graph confrontations are judged by: what the world runs on (basis), its nodes (concepts, rules,
+   *  abilities, precedents; owner: whose ability it is) and the links between them. Empty for a world without one. */
+  setting(s: State): { basis: string; nodes: { id: Id; kind: string; name: string; gist: string; text: string; owner?: Id }[]; links: { from: Id; to: Id; label: string }[] } {
+    const N = combatNodes(s.world, s._state);
+    return { basis: s.world.combat.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.owner ? { owner: n.owner } : {}) })),
+      links: [...s.world.combat.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label })) };
   },
   /** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is
    *  over at the latest when nothing settles it (by). */

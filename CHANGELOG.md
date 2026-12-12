@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.62.0 — 2026-12-13
+
+General engine, interface `0.6.0` (adds to `0.5`; every `0.5` request gives the same answer). The extension's own requests and records are unchanged by this release (compared request by request and state by state).
+
+- **`judge`: one turn of a confrontation, ruled by the world's setting graph**, for any host: who does what with what result, each exchange with its basis in the setting; an outcome the given message states for someone played stands unless an objective mechanism stops it. The confrontation state (who is in it, states, what someone has of the setting, who saw what used) is written by `confrontation` / `state` / `link` / `saw` entries and read by `query.confrontation` / `states` / `links` / `setting`. The extension's 战斗 is built on it: the kernel builds what the judge is shown and checks the ruling; the module adds this game's parts (the Persona and lorebook entries as sources, what the story fixes for later).
+- **Reading a text: one implementation for the rules and checks that are general.** What the extension's review of a reply had worked out over many live games is now the kernel's, used by both the review and `read`: how a text changes a relation, how long a change holds, what a text presupposes against the ledger (and when a reader misfiled it), whether someone called new is new, a set given as a whole list.
+- **`read` works with markers**: it lists the ones not settled yet, a change can hold until one, and a text that settles one gives a `settle` entry.
+
 ## 1.61.0 — 2026-12-12
 
 General engine, interface `0.5.0` (adds to `0.4`; every `0.4` request gives the same answer).

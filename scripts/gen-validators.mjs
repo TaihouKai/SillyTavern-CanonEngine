@@ -13,7 +13,7 @@ for (const f of readdirSync('schemas/runtime')) {
 }
 
 // The general engine's own steps (src/core/kernel/reasoning.ts) are compiled apart: the kernel build carries no other task.
-const KERNEL = ['read', 'foresee', 'mind'];
+const KERNEL = ['read', 'foresee', 'mind', 'judge'];
 // (mind: the session's task of that name is the kernel's deliberate step; both builds validate its answer)
 const BOTH = ['mind'];
 function emit(file, names) {

@@ -247,6 +247,36 @@ const r = deliberate.accept(s, step, answer);
 - **不往账本里写任何东西**：打算不是发生了的事。他之后真做了什么，由 `read` 从讲述它的文字里读出来。
 - 答案不能用或被截断时，返回值与 `read` 相同（`ok: false`、`retry`、`cut`）。
 
+### `judge`：按设定判一回合对抗
+
+对抗指结果取决于双方本事高下的较量：打斗、追逐、从守卫眼皮底下溜过去、比试技艺。想让引擎来判的世界，要给出**设定图**（`createWorld` 的 `setting`：这个世界靠什么运转、它的规则与概念作为节点、节点之间的联系），并在各个实体上写明他们会什么（`aspects.abilities`，分部分写：原理、效果、条件、代价、限制、克制）和对抗时怎么行事（`aspects.combat_style`）。
+
+对抗状态和别的东西一样记在账本里，用条目写入：
+
+```js
+{ type: 'confrontation', at, participants: [ids], over?, things?: [{ node, why }], ended?: [nodes], why? }
+{ type: 'state', at, who, text, count?, lasts?: 'lasting' | { ticks }, removed?, node?, while? }   // 受伤、力竭、拿着什么
+{ type: 'link', at, who, node, label, removed? }     // 某人从此拥有设定里的某样东西
+{ type: 'saw', at, who: [ids], node, part? }          // 他们亲眼见过这项能力：从此知道
+```
+
+用 `query.confrontation(s)`、`query.states(s, id)`、`query.links(s, id)`、`query.setting(s)` 查询。
+
+```js
+const step = judge.prepare(state, { message, played?, present?, places?, sources?, fixed?, recent?, time?, budget?, language? });
+let r = judge.accept(state, step, await yourModel(step.messages));
+if (r.ok === 'again') r = judge.accept(state, r.step, await yourModel(r.step.messages));
+// r.ruling：{ exchanges: [{ actor, text, basis: [{ ref, quote? }], unsupported? }], outcomes, statuses, witnessed, handovers?, joined, ended?, over, overWhy, stopAt, reasoning, notes }
+// r.entries：状态、物品易手、谁见到了什么、对抗结束，可以直接追加进账本
+```
+
+- **裁定者看到什么，由内核从账本里取**：对抗中的每个人及其状态、手里拿着什么、账本此刻对他们的记载、对抗时怎么行事；他们够得着的那部分设定图（自己的能力、手中物品和所属组织带来的东西、与之相连的规则），由近及远、在预算之内；每个人对别人的能力知道多少（标为不公开的能力，只有拥有者和亲眼见过的人知道，按部分算）。
+- **`played`**：`message` 写的是谁的行动（有人在扮演他们）。他们不会做消息里没写的事；消息为他们的行动写明的结果，**除非有客观机制阻挡，否则成立**：设定里的一个节点、某份资料的原话、账本对某人此刻的记载。只凭主观判断就拦下的裁定不会被接受：`accept` 返回 `ok: 'again'`，附上同一份请求并注明该结果成立。没有人被扮演时，所有人都由裁定者按各自的行事方式和所知来决定。
+- **每一次交手都有依据**，并由代码核对它确实在给裁定者看的东西里：节点 id、资料的 `ref` 加原话、`style:<id>`、`world:<id>` 加账本里的原话，或 `judgement`（此时标 `unsupported`）。不属于这几种的依据会被去掉。
+- `fixed`：这一回合不能造成的事，因为它要由之后的某件事来造成（`{ ref, entity, predicate, value, only_by }`）：对它的尝试会差一点，会造成它的结果会被拦下。
+- **回合停在被扮演的人下一次必须做决定的地方**（`stopAt`）。这一回合发生了什么，由根据裁定写出来的文字来讲：用 `read` 读那段文字得到事件。
+- 不能用或被截断的回答，处理方式与 `read` 相同。
+
 ## 从零开始
 
 ```js
@@ -297,7 +327,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 { "world": { ... }, "entries": [ ... ], "ask": [ { "op": "fact", "args": ["manifest", "holder"] } ] }
 ```
 
-答案是一行 JSON：`{ "api": "0.5.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`，或 `[step, answer, { "cut": true }]`）、`foresee.prepare`（`args: [input]`）和 `foresee.accept`（参数同 `read.accept`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
+答案是一行 JSON：`{ "api": "0.6.0", "ok": true, "now": 5760, "answers": [ ... ] }`，每个 `ask` 对应一个答案；出错时是 `{ "ok": false, "error": { "code", "message" } }`，退出码为 1。`op` 是 `query` 里的函数名（参数是状态之后的那些），外加 `read.prepare`（`args: [input]`）和 `read.accept`（`args: [step, answer]`，或 `[step, answer, { "cut": true }]`）、`foresee.prepare`（`args: [input]`）和 `foresee.accept`（参数同 `read.accept`）。每个请求都带着完整的账本：这个命令在两次调用之间不保留任何状态。请求样例：[`examples/minimal-host/request.json`](../examples/minimal-host/request.json)。
 
 ## 稳定性
 
@@ -305,6 +335,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
 - 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。
+- `0.6.0`（在 `0.5` 上增加；`0.5` 的请求答案不变）：对抗状态（`confrontation`、`state`、`link`、`saw` 条目；`query.confrontation` / `states` / `links` / `setting`）与 `judge` 步骤。`read` 认得世界的转折点（列出未了结的、接受 `lasts: { marker }`、文字了结某个转折点时给出 `settle` 条目），接受 `same_as`（其实是已知的人换了个说法），并用长期实测得来的检查核对「文字默认为真的事」与账本（记在文字没提到的地方上、或句子没提到的持有人上的，不算；自身没有记载但位于已毁之地内的东西算矛盾：`Contradiction.inside`）。
 - `0.5.0`（在 `0.4` 上增加；`0.4` 的请求答案不变）：转折点（`createWorld` 的 `markers`、`settle` 条目、`query.marker`、`lasts: { marker }`）；两人关系（`createWorld` 的 `relations`、`relation` 条目、`query.relation` / `relations`）；`deliberate` 步骤与 `aspects.mind`；`read` 会读出两人关系的变化（请求里带上两人现在的关系，答案里的变化成为 `relation` 条目：结交、反目、改口换称呼等），并且认得世界的转折点（请求里列出尚未了结的转折点；文字里某个转折点发生了或再也不会发生，就得到一条 `settle`；一项状态可以「持续到某个转折点」，例如「关到开堂为止」）。变严的一处：`lasts` 或关系阶段点名了世界里没有定义的转折点，现在会被拒绝（以前会收下，但永远不会结束）。
 - `0.4.1`：后果多了 `informs`（发生时谁会得知起因），`foresee` 据此不再收「没人做却让人得知了不公开的事」的后果；`read` 不再把泛称记成别名。
 - `0.4.0`（不兼容 `0.3`）：`read` 可以由宿主定时间（`at`），只收文字里写到的人（`mentions`），条目带原句（`quote`），能读出 `knows`，结果多了 `at`；`foresee` 有了 `background`，可以带进账上还没有的人；被截断的答案明确报 `cut`；`consequences` / `due` 的 `by` 可以是一组 id。不兼容之处：原文没写到的人现在会被 `read.accept` 去掉；`read` 请求里的人物表多了一栏描述。

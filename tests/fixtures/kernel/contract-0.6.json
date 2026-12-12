@@ -1,5 +1,4 @@
 {
- "about": "Golden request and answer of the kernel command line for API 0.5: a change of this answer is a breaking change of the public interface.",
  "request": {
   "world": {
    "predicates": [
@@ -17,7 +16,24 @@
     {
      "id": "harl",
      "name": "Harl",
-     "kind": "person"
+     "kind": "person",
+     "aspects": {
+      "abilities": [
+       {
+        "id": "knife-work",
+        "name": "Knife work",
+        "gist": "Fast with a short blade.",
+        "text": "Fast with a short blade at arm's length.",
+        "parts": [
+         {
+          "part": "effect",
+          "text": "Cuts before the other has drawn."
+         }
+        ],
+        "source_refs": []
+       }
+      ]
+     }
     },
     {
      "id": "manifest",
@@ -65,7 +81,27 @@
       }
      ]
     }
-   ]
+   ],
+   "setting": {
+    "basis": "A harbour town: knives, ropes and nerve.",
+    "nodes": [
+     {
+      "id": "r-wet-deck",
+      "kind": "rule",
+      "name": "Wet decks",
+      "gist": "On a wet deck the heavier one slips first.",
+      "text": "On a wet deck the heavier one slips first.",
+      "source_refs": []
+     }
+    ],
+    "links": [
+     {
+      "from": "knife-work",
+      "to": "r-wet-deck",
+      "label": "is subject to"
+     }
+    ]
+   }
   },
   "entries": [
    {
@@ -244,6 +280,39 @@
     "type": "settle",
     "at": 6000,
     "marker": "reckoning"
+   },
+   {
+    "type": "confrontation",
+    "at": 6000,
+    "participants": [
+     "harl",
+     "mara"
+    ]
+   },
+   {
+    "type": "state",
+    "at": 6000,
+    "who": "mara",
+    "text": "cut on the forearm",
+    "lasts": {
+     "ticks": 120
+    }
+   },
+   {
+    "type": "link",
+    "at": 6000,
+    "who": "mara",
+    "node": "r-wet-deck",
+    "label": "knows to use"
+   },
+   {
+    "type": "saw",
+    "at": 6000,
+    "who": [
+     "mara"
+    ],
+    "node": "knife-work",
+    "part": "effect"
    }
   ],
   "ask": [
@@ -462,11 +531,37 @@
     "args": [
      "harl"
     ]
+   },
+   {
+    "op": "confrontation",
+    "args": []
+   },
+   {
+    "op": "states",
+    "args": [
+     "mara"
+    ]
+   },
+   {
+    "op": "links",
+    "args": [
+     "mara"
+    ]
+   },
+   {
+    "op": "links",
+    "args": [
+     "harl"
+    ]
+   },
+   {
+    "op": "setting",
+    "args": []
    }
   ]
  },
  "answer": {
-  "api": "0.5.0",
+  "api": "0.6.0",
   "ok": true,
   "now": 6000,
   "answers": [
@@ -997,7 +1092,64 @@
      "together": "they haggle",
      "since": 6000
     }
-   ]
+   ],
+   {
+    "under_way": true,
+    "participants": [
+     "harl",
+     "mara"
+    ],
+    "since": 6000,
+    "things": []
+   },
+   [
+    {
+     "text": "cut on the forearm",
+     "since": 6000,
+     "until": 6120
+    }
+   ],
+   [
+    {
+     "node": "r-wet-deck",
+     "name": "Wet decks",
+     "label": "knows to use"
+    }
+   ],
+   [
+    {
+     "node": "knife-work",
+     "name": "Knife work",
+     "label": "has"
+    }
+   ],
+   {
+    "basis": "A harbour town: knives, ropes and nerve.",
+    "nodes": [
+     {
+      "id": "r-wet-deck",
+      "kind": "rule",
+      "name": "Wet decks",
+      "gist": "On a wet deck the heavier one slips first.",
+      "text": "On a wet deck the heavier one slips first."
+     },
+     {
+      "id": "knife-work",
+      "kind": "ability",
+      "name": "Knife work",
+      "gist": "Fast with a short blade.",
+      "text": "Fast with a short blade at arm's length.",
+      "owner": "harl"
+     }
+    ],
+    "links": [
+     {
+      "from": "knife-work",
+      "to": "r-wet-deck",
+      "label": "is subject to"
+     }
+    ]
+   }
   ]
  }
 }

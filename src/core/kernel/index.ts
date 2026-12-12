@@ -10,7 +10,7 @@ export { lastsRule } from './lasting';
 export { checkClaim, claimsRule } from './claims';
 export { whoIsNew } from './newcomers';
 export { setDifference } from './reducer';
-export { cleanUntil, judgeTurn, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange, type StatedOutcome } from './judging';
+export { cleanUntil, judgeTask, judgeTurn, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange, type StatedOutcome } from './judging';
 export { applyCombat, combatNodes, emptyCombatState, fightNow, heldBy, holderOf, knowsNode, linksOf, statusesOf, styleOf, tiesOf, walkCombat, PRECEDENTS_EACH,
   type CombatState, type ComingHolder, type LinkNow, type Replayed, type StatusNow, type Style, type Walk, type WalkedNode } from './confrontation';
 export { PERCEIVE_KINDS, UNKNOWN } from './types';
