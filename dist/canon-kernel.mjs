@@ -34,6 +34,182 @@ var require_ucs2length = __commonJS({
   }
 });
 
+// src/core/kernel/types.ts
+var PERCEIVE_KINDS = ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"];
+var ABILITY_PARTS = ["principle", "effect", "conditions", "cost", "limits", "counters"];
+
+// src/core/kernel/aspects.ts
+var ASPECTS = {
+  nature: { name: "\u5E38\u6001", for: ["person"], check: (vs, at, c) => {
+    versions(vs, at, c);
+    vs.forEach((v, j) => {
+      for (const k of v.perceives?.kinds || []) if (!PERCEIVE_KINDS.includes(k)) c.err(`${at}/${j}/perceives`, `unknown kind "${k}"`);
+    });
+  } },
+  mind: { name: "\u601D\u8003\u65B9\u5F0F", for: ["person"], check: () => {
+  } },
+  combat_style: { name: "\u5BF9\u6297\u503E\u5411", for: ["person"], check: (vs, at, c) => versions(vs, at, c) },
+  abilities: { name: "\u80FD\u529B", for: ["person", "object", "organization", "other"], check: (as, at, c) => {
+    as.forEach((a, j) => checkAbility(a, `${at}/${j}`, c));
+    checkUses(as, at, c);
+  } },
+  setting: { name: "\u8BBE\u5B9A\u5F52\u5C5E", for: ["person", "object", "organization", "place", "world", "other"], check: (ls, at, c) => ls.forEach((l, j) => timed(l, `${at}/${j}`, c)) },
+  fighting: { name: "\u6218\u6597\u4E2D", for: ["object", "organization", "place", "world", "other"], check: (f, at, c) => {
+    if (!f.gist.trim() || !f.text.trim()) c.err(at, "fighting gives a gist and a text");
+    visibility(f.visibility, at, c);
+  } }
+};
+var ASPECT_KEYS = Object.keys(ASPECTS);
+function timed(v, at, c) {
+  for (const k of ["from_event", "until_event"]) if (v[k] && !c.events.has(v[k])) c.err(`${at}/${k}`, `unknown event "${v[k]}"`);
+}
+function versions(vs, at, c) {
+  vs.forEach((v, j) => {
+    if (j === 0 && v.from_event !== null) c.err(`${at}/${j}/from_event`, "the first version holds at the story start: from_event must be null");
+    if (j > 0 && v.from_event === null) c.err(`${at}/${j}/from_event`, "a later version starts at an event: from_event is missing");
+    timed(v, `${at}/${j}`, c);
+  });
+}
+function visibility(v, at, c) {
+  for (const k of v?.knower_ids || []) if (!c.entities.has(k)) c.err(at, `visibility names an unknown entity "${k}"`);
+}
+function checkUses(as, at, c) {
+  const byId = new Map(as.map((a) => [a.id, a]));
+  as.forEach((a, j) => {
+    if (a.of === void 0) return;
+    const p = byId.get(a.of);
+    if (a.of === a.id) c.err(`${at}/${j}/of`, "an ability is no use of itself");
+    else if (!p) c.err(`${at}/${j}/of`, `"${a.of}" is no ability of this entity: a use belongs to one of its own abilities`);
+    else if (p.of !== void 0) c.err(`${at}/${j}/of`, `"${a.of}" is itself a use (of "${p.of}"): a use belongs to the power, one level only`);
+  });
+}
+function checkAbility(a, at, c) {
+  const parts = a.parts.map((p) => p.part);
+  if (!parts.includes("effect")) c.err(`${at}/parts`, 'an ability says what it does (a part "effect")');
+  if (new Set(parts).size < parts.length) c.err(`${at}/parts`, "the same part twice");
+  for (const p of parts) if (!ABILITY_PARTS.includes(p)) c.err(`${at}/parts`, `unknown part "${p}"`);
+  visibility(a.visibility, at, c);
+  for (const p of a.parts) visibility(p.visibility, `${at}/parts`, c);
+  timed(a, at, c);
+  for (const s of a.source_refs) if (!c.sources.has(s)) c.err(`${at}/source_refs`, `unknown source "${s}"`);
+  if (!a.source_refs.length && !a.generated) c.err(`${at}/source_refs`, "an ability says where it comes from (source_refs), or that a model wrote it (generated: true)");
+}
+function raw(src, id) {
+  return src.pack.entities.get(id)?.aspects || src.state.runtimeEntities.get(id)?.aspects;
+}
+var occurredIn = (src) => (e) => !!e && !!src.state.settled.get(e)?.happened;
+function versionNow(vs, occurred) {
+  if (!vs?.length) return null;
+  let index = 0;
+  vs.forEach((v, i) => {
+    if (i > 0 && occurred(v.from_event) && !occurred(v.until_event)) index = i;
+  });
+  return { version: vs[index], index };
+}
+var holdsNow = (v, occurred) => (!v.from_event || occurred(v.from_event)) && !(v.until_event && occurred(v.until_event));
+var NOW = {
+  nature: (a, o) => versionNow(a?.nature, o),
+  mind: (a) => a?.mind || null,
+  combat_style: (a, o) => versionNow(a?.combat_style, o),
+  // (a use holds only while its power does)
+  abilities: (a, o) => {
+    const now = (a?.abilities || []).filter((x) => holdsNow(x, o));
+    const ids = new Set(now.map((x) => x.id));
+    return now.filter((x) => x.of === void 0 || ids.has(x.of));
+  },
+  setting: (a, o) => (a?.setting || []).filter((x) => holdsNow(x, o)),
+  fighting: (a) => a?.fighting || null
+};
+function aspectReader(keys) {
+  return (src, id) => {
+    const a = raw(src, id);
+    const o = occurredIn(src);
+    const out = {};
+    for (const k of keys) out[k] = NOW[k](a, o);
+    return out;
+  };
+}
+function packAbilities(pack) {
+  return pack.entities.flatMap((e) => (e.aspects?.abilities || []).map((ability) => ({ owner: e.id, ability })));
+}
+function packSetting(pack) {
+  return pack.entities.filter((e) => e.aspects?.setting?.length || e.aspects?.fighting).map((e) => ({ owner: e.id, setting: e.aspects.setting || [], fighting: e.aspects.fighting || null }));
+}
+function runtimeAbilities(state) {
+  return [...state.runtimeEntities.entries()].flatMap(([id, e]) => (e.aspects?.abilities || []).map((ability) => ({ owner: id, ability })));
+}
+
+// src/core/kernel/time.ts
+var DAY = 1440;
+function toTick(t) {
+  return t.day * DAY + t.minute;
+}
+function fromTick(tick) {
+  const day = Math.floor(tick / DAY);
+  return { day, minute: tick - day * DAY };
+}
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+function formatTick(tick, origin) {
+  const t = fromTick(tick);
+  const hhmm = `${pad2(Math.floor(t.minute / 60))}:${pad2(t.minute % 60)}`;
+  if (origin) {
+    const base = Date.UTC(origin.y, origin.m - 1, origin.d);
+    const d = new Date(base + t.day * 864e5);
+    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${hhmm} (D${t.day})`;
+  }
+  return `D${t.day} ${hhmm}`;
+}
+function formatStoryTime(st, origin) {
+  if (!st) return "?";
+  if (st.lo === st.hi) return formatTick(st.lo, origin);
+  return `${formatTick(st.lo, origin)} \u2013 ${formatTick(st.hi, origin)}`;
+}
+function occurrenceTime(o, origin, lang = "en") {
+  if (!o.undated) return formatStoryTime(o.time, origin);
+  return lang === "zh" ? `${formatTick(o.time.hi, origin)} \u4E4B\u524D\u67D0\u65F6\uFF08\u65F6\u95F4\u4E0D\u8BE6\uFF09` : `some time before ${formatTick(o.time.hi, origin)} (when is not given)`;
+}
+
+// src/core/kernel/frames.ts
+var MAIN_FRAME = "main";
+function indexFrames(pack) {
+  const frames = new Map((pack.frames || []).map((f) => [f.id, f]));
+  const placeFrame = /* @__PURE__ */ new Map();
+  for (const e of pack.entities) if (e.frame_id && frames.has(e.frame_id)) placeFrame.set(e.id, e.frame_id);
+  const eventFrame = /* @__PURE__ */ new Map();
+  for (const ev of pack.events || []) {
+    const f = ev.frame_id && (ev.frame_id === MAIN_FRAME || frames.has(ev.frame_id)) ? ev.frame_id : ev.location_ids.map((l) => placeFrame.get(l)).find(Boolean);
+    if (f && f !== MAIN_FRAME) eventFrame.set(ev.id, f);
+  }
+  return { frames, eventFrame, placeFrame, mainName: pack.calendar.main_frame_name || "" };
+}
+var LOCAL_RE = /^(-?\d{1,6})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/;
+function parseLocal(local, atMinute) {
+  const m = String(local).match(LOCAL_RE);
+  if (!m) return null;
+  const mo = Number(m[2]), d = Number(m[3]), hh = m[4] ? Number(m[4]) : Math.floor(atMinute / 60), mm = m[5] ? Number(m[5]) : atMinute % 60;
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || hh > 23 || mm > 59) return null;
+  const dt = /* @__PURE__ */ new Date(0);
+  dt.setUTCFullYear(Number(m[1]), mo - 1, d);
+  dt.setUTCHours(hh, mm, 0, 0);
+  if (dt.getUTCDate() !== d) return null;
+  return Math.round(dt.getTime() / 6e4);
+}
+function formatLocalMinutes(min) {
+  const dt = new Date(min * 6e4);
+  const y = dt.getUTCFullYear();
+  const ys = y <= 0 ? `BC${1 - y}` : String(y).padStart(4, "0");
+  return `${ys}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())} ${pad2(dt.getUTCHours())}:${pad2(dt.getUTCMinutes())}`;
+}
+function localTime(f, tick) {
+  if (f.clock.kind !== "linked") return f.clock.label;
+  const at = toTick(f.clock.at);
+  const base = parseLocal(f.clock.local, f.clock.at.minute);
+  if (base === null) return f.clock.local;
+  return formatLocalMinutes(base + Math.round((tick - at) * (f.clock.rate ?? 1)));
+}
+
 // src/core/kernel/util.ts
 function stableStringify(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -472,111 +648,6 @@ function factHistory(state, entity, predicate) {
   return [...state.facts.get(factKey(entity, predicate)) || []];
 }
 
-// src/core/kernel/types.ts
-var PERCEIVE_KINDS = ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"];
-var ABILITY_PARTS = ["principle", "effect", "conditions", "cost", "limits", "counters"];
-
-// src/core/kernel/aspects.ts
-var ASPECTS = {
-  nature: { name: "\u5E38\u6001", for: ["person"], check: (vs, at, c) => {
-    versions(vs, at, c);
-    vs.forEach((v, j) => {
-      for (const k of v.perceives?.kinds || []) if (!PERCEIVE_KINDS.includes(k)) c.err(`${at}/${j}/perceives`, `unknown kind "${k}"`);
-    });
-  } },
-  mind: { name: "\u601D\u8003\u65B9\u5F0F", for: ["person"], check: () => {
-  } },
-  combat_style: { name: "\u5BF9\u6297\u503E\u5411", for: ["person"], check: (vs, at, c) => versions(vs, at, c) },
-  abilities: { name: "\u80FD\u529B", for: ["person", "object", "organization", "other"], check: (as, at, c) => {
-    as.forEach((a, j) => checkAbility(a, `${at}/${j}`, c));
-    checkUses(as, at, c);
-  } },
-  setting: { name: "\u8BBE\u5B9A\u5F52\u5C5E", for: ["person", "object", "organization", "place", "world", "other"], check: (ls, at, c) => ls.forEach((l, j) => timed(l, `${at}/${j}`, c)) },
-  fighting: { name: "\u6218\u6597\u4E2D", for: ["object", "organization", "place", "world", "other"], check: (f, at, c) => {
-    if (!f.gist.trim() || !f.text.trim()) c.err(at, "fighting gives a gist and a text");
-    visibility(f.visibility, at, c);
-  } }
-};
-var ASPECT_KEYS = Object.keys(ASPECTS);
-function timed(v, at, c) {
-  for (const k of ["from_event", "until_event"]) if (v[k] && !c.events.has(v[k])) c.err(`${at}/${k}`, `unknown event "${v[k]}"`);
-}
-function versions(vs, at, c) {
-  vs.forEach((v, j) => {
-    if (j === 0 && v.from_event !== null) c.err(`${at}/${j}/from_event`, "the first version holds at the story start: from_event must be null");
-    if (j > 0 && v.from_event === null) c.err(`${at}/${j}/from_event`, "a later version starts at an event: from_event is missing");
-    timed(v, `${at}/${j}`, c);
-  });
-}
-function visibility(v, at, c) {
-  for (const k of v?.knower_ids || []) if (!c.entities.has(k)) c.err(at, `visibility names an unknown entity "${k}"`);
-}
-function checkUses(as, at, c) {
-  const byId = new Map(as.map((a) => [a.id, a]));
-  as.forEach((a, j) => {
-    if (a.of === void 0) return;
-    const p = byId.get(a.of);
-    if (a.of === a.id) c.err(`${at}/${j}/of`, "an ability is no use of itself");
-    else if (!p) c.err(`${at}/${j}/of`, `"${a.of}" is no ability of this entity: a use belongs to one of its own abilities`);
-    else if (p.of !== void 0) c.err(`${at}/${j}/of`, `"${a.of}" is itself a use (of "${p.of}"): a use belongs to the power, one level only`);
-  });
-}
-function checkAbility(a, at, c) {
-  const parts = a.parts.map((p) => p.part);
-  if (!parts.includes("effect")) c.err(`${at}/parts`, 'an ability says what it does (a part "effect")');
-  if (new Set(parts).size < parts.length) c.err(`${at}/parts`, "the same part twice");
-  for (const p of parts) if (!ABILITY_PARTS.includes(p)) c.err(`${at}/parts`, `unknown part "${p}"`);
-  visibility(a.visibility, at, c);
-  for (const p of a.parts) visibility(p.visibility, `${at}/parts`, c);
-  timed(a, at, c);
-  for (const s of a.source_refs) if (!c.sources.has(s)) c.err(`${at}/source_refs`, `unknown source "${s}"`);
-  if (!a.source_refs.length && !a.generated) c.err(`${at}/source_refs`, "an ability says where it comes from (source_refs), or that a model wrote it (generated: true)");
-}
-function raw(src, id) {
-  return src.pack.entities.get(id)?.aspects || src.state.runtimeEntities.get(id)?.aspects;
-}
-var occurredIn = (src) => (e) => !!e && !!src.state.settled.get(e)?.happened;
-function versionNow(vs, occurred) {
-  if (!vs?.length) return null;
-  let index = 0;
-  vs.forEach((v, i) => {
-    if (i > 0 && occurred(v.from_event) && !occurred(v.until_event)) index = i;
-  });
-  return { version: vs[index], index };
-}
-var holdsNow = (v, occurred) => (!v.from_event || occurred(v.from_event)) && !(v.until_event && occurred(v.until_event));
-var NOW = {
-  nature: (a, o) => versionNow(a?.nature, o),
-  mind: (a) => a?.mind || null,
-  combat_style: (a, o) => versionNow(a?.combat_style, o),
-  // (a use holds only while its power does)
-  abilities: (a, o) => {
-    const now = (a?.abilities || []).filter((x) => holdsNow(x, o));
-    const ids = new Set(now.map((x) => x.id));
-    return now.filter((x) => x.of === void 0 || ids.has(x.of));
-  },
-  setting: (a, o) => (a?.setting || []).filter((x) => holdsNow(x, o)),
-  fighting: (a) => a?.fighting || null
-};
-function aspectReader(keys) {
-  return (src, id) => {
-    const a = raw(src, id);
-    const o = occurredIn(src);
-    const out = {};
-    for (const k of keys) out[k] = NOW[k](a, o);
-    return out;
-  };
-}
-function packAbilities(pack) {
-  return pack.entities.flatMap((e) => (e.aspects?.abilities || []).map((ability) => ({ owner: e.id, ability })));
-}
-function packSetting(pack) {
-  return pack.entities.filter((e) => e.aspects?.setting?.length || e.aspects?.fighting).map((e) => ({ owner: e.id, setting: e.aspects.setting || [], fighting: e.aspects.fighting || null }));
-}
-function runtimeAbilities(state) {
-  return [...state.runtimeEntities.entries()].flatMap(([id, e]) => (e.aspects?.abilities || []).map((ability) => ({ owner: id, ability })));
-}
-
 // src/core/kernel/confrontation.ts
 var READ = aspectReader(["abilities", "setting", "combat_style"]);
 var emptyCombatState = () => ({ links: [], statuses: [], styles: [], fights: [], witnessed: [] });
@@ -862,52 +933,6 @@ function indexCombat(pack) {
   const precedentsOf = /* @__PURE__ */ new Map();
   for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
   return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, precedentsOf };
-}
-
-// src/core/kernel/time.ts
-var DAY = 1440;
-function toTick(t) {
-  return t.day * DAY + t.minute;
-}
-function fromTick(tick) {
-  const day = Math.floor(tick / DAY);
-  return { day, minute: tick - day * DAY };
-}
-function pad2(n) {
-  return String(n).padStart(2, "0");
-}
-function formatTick(tick, origin) {
-  const t = fromTick(tick);
-  const hhmm = `${pad2(Math.floor(t.minute / 60))}:${pad2(t.minute % 60)}`;
-  if (origin) {
-    const base = Date.UTC(origin.y, origin.m - 1, origin.d);
-    const d = new Date(base + t.day * 864e5);
-    return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${hhmm} (D${t.day})`;
-  }
-  return `D${t.day} ${hhmm}`;
-}
-function formatStoryTime(st, origin) {
-  if (!st) return "?";
-  if (st.lo === st.hi) return formatTick(st.lo, origin);
-  return `${formatTick(st.lo, origin)} \u2013 ${formatTick(st.hi, origin)}`;
-}
-function occurrenceTime(o, origin, lang = "en") {
-  if (!o.undated) return formatStoryTime(o.time, origin);
-  return lang === "zh" ? `${formatTick(o.time.hi, origin)} \u4E4B\u524D\u67D0\u65F6\uFF08\u65F6\u95F4\u4E0D\u8BE6\uFF09` : `some time before ${formatTick(o.time.hi, origin)} (when is not given)`;
-}
-
-// src/core/kernel/frames.ts
-var MAIN_FRAME = "main";
-function indexFrames(pack) {
-  const frames = new Map((pack.frames || []).map((f) => [f.id, f]));
-  const placeFrame = /* @__PURE__ */ new Map();
-  for (const e of pack.entities) if (e.frame_id && frames.has(e.frame_id)) placeFrame.set(e.id, e.frame_id);
-  const eventFrame = /* @__PURE__ */ new Map();
-  for (const ev of pack.events || []) {
-    const f = ev.frame_id && (ev.frame_id === MAIN_FRAME || frames.has(ev.frame_id)) ? ev.frame_id : ev.location_ids.map((l) => placeFrame.get(l)).find(Boolean);
-    if (f && f !== MAIN_FRAME) eventFrame.set(ev.id, f);
-  }
-  return { frames, eventFrame, placeFrame, mainName: pack.calendar.main_frame_name || "" };
 }
 
 // src/core/kernel/world.ts
@@ -1849,6 +1874,7 @@ function coming(s, at) {
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
+var WRITTEN = aspectReader(["nature", "mind", "combat_style", "abilities", "fighting"]);
 var query = {
   /** The clock: the latest time the entries reached. */
   now(s) {
@@ -1865,6 +1891,38 @@ var query = {
   relations(s, of) {
     if (!s._index.entityExists(of)) bad(`relations: unknown entity "${String(of)}"`);
     return s._index.relationsOf(of).map(({ rel: r }) => ({ people: r.people, bond: r.bond, views: r.views, ...r.together ? { together: r.together } : {}, ...r.ended ? { ended: true } : {}, since: r.since }));
+  },
+  /** What the world's definition writes of an entity, as it holds now: a part that has versions gives the one in
+   *  force (a version from a marker on holds once that marker happened), a list the items in force. nature: how
+   *  they are (habits, how they use what they can do, how they are with others, limits); mind: how they think;
+   *  style: how they act in a confrontation; abilities: what they can do, told in parts; fighting: what a thing or
+   *  a group is in a confrontation. */
+  written(s, id) {
+    there(s, id, "written");
+    const a = WRITTEN({ pack: s.world, state: s._state }, id);
+    const n = a.nature?.version, c = a.combat_style?.version;
+    return {
+      ...n ? { nature: { habits: n.habits, uses: n.uses, others: n.others, limits: n.limits } } : {},
+      ...a.mind ? { mind: a.mind } : {},
+      ...c ? { style: { start: c.start, force: c.force, response: c.response, limit: c.limit, stop: c.stop } } : {},
+      abilities: a.abilities.map((x) => ({ id: x.id, name: x.name, gist: x.gist, text: x.text, parts: (x.parts || []).map((p) => ({ part: p.part, text: p.text })) })),
+      ...a.fighting ? { fighting: { gist: a.fighting.gist, text: a.fighting.text } } : {}
+    };
+  },
+  /** What someone holds and what they belong to now (or at a time): the objects whose holder they are, the groups
+   *  whose members they are among. */
+  ties(s, id, at) {
+    there(s, id, "ties");
+    when(at, "ties");
+    const t = tiesOf(s._state, id, at ?? s._state.clock.hi);
+    return { holds: [...t.holds], memberOf: [...t.memberOf] };
+  },
+  /** Local time: the world's frames (places whose time is not the main clock's: another calendar, another speed),
+   *  each with its time at the main clock's `at` (now by default) and the places in it. */
+  frames(s, at) {
+    when(at, "frames");
+    const fx = s.world.frames, t = at ?? s._state.clock.hi;
+    return [...fx.frames.values()].map((f) => ({ id: f.id, name: f.name, local: localTime(f, t), linked: f.clock.kind === "linked", places: [...fx.placeFrame].filter(([, fid]) => fid === f.id).map(([p]) => p) }));
   },
   /** The confrontation under way, if one is: who is in it, since when, the things of the setting at work in it. */
   confrontation(s) {

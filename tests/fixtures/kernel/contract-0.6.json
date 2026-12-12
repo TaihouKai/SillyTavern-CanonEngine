@@ -557,6 +557,28 @@
    {
     "op": "setting",
     "args": []
+   },
+   {
+    "op": "written",
+    "args": [
+     "harl"
+    ]
+   },
+   {
+    "op": "ties",
+    "args": [
+     "harl"
+    ]
+   },
+   {
+    "op": "ties",
+    "args": [
+     "mara"
+    ]
+   },
+   {
+    "op": "frames",
+    "args": []
    }
   ]
  },
@@ -1149,7 +1171,34 @@
       "label": "is subject to"
      }
     ]
-   }
+   },
+   {
+    "abilities": [
+     {
+      "id": "knife-work",
+      "name": "Knife work",
+      "gist": "Fast with a short blade.",
+      "text": "Fast with a short blade at arm's length.",
+      "parts": [
+       {
+        "part": "effect",
+        "text": "Cuts before the other has drawn."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "holds": [],
+    "memberOf": []
+   },
+   {
+    "holds": [
+     "manifest"
+    ],
+    "memberOf": []
+   },
+   []
   ]
  }
 }

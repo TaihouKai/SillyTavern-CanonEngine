@@ -4,6 +4,10 @@
 //
 // This file is a public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md): what it exports is the kernel's interface,
 // versioned by API_VERSION. Everything it imports is internal and may change.
+import { aspectReader } from './aspects';
+import { localTime } from './frames';
+import { tiesOf } from './confrontation';
+import type { MindProfile } from './types';
 import { combatNodes, fightNow, linksOf, statusesOf } from './confrontation';
 import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
@@ -372,6 +376,7 @@ function coming(s: State, at: number): ConsequenceView[] {
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
 
+const WRITTEN = aspectReader(['nature', 'mind', 'combat_style', 'abilities', 'fighting'] as const);
 export const query = {
   /** The clock: the latest time the entries reached. */
   now(s: State): number { return s._state.clock.hi; },
@@ -386,6 +391,35 @@ export const query = {
   relations(s: State, of: Id): RelationView_[] {
     if (!s._index.entityExists(of)) bad(`relations: unknown entity "${String(of)}"`);
     return s._index.relationsOf(of).map(({ rel: r }) => ({ people: r.people, bond: r.bond, views: r.views, ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), since: r.since }));
+  },
+  /** What the world's definition writes of an entity, as it holds now: a part that has versions gives the one in
+   *  force (a version from a marker on holds once that marker happened), a list the items in force. nature: how
+   *  they are (habits, how they use what they can do, how they are with others, limits); mind: how they think;
+   *  style: how they act in a confrontation; abilities: what they can do, told in parts; fighting: what a thing or
+   *  a group is in a confrontation. */
+  written(s: State, id: Id): { nature?: { habits: string; uses: string; others: string; limits: string }; mind?: MindProfile; style?: { start: string; force: string; response: string; limit: string; stop: string };
+    abilities: { id: Id; name: string; gist: string; text: string; parts: { part: string; text: string }[] }[]; fighting?: { gist: string; text: string } } {
+    there(s, id, 'written');
+    const a = WRITTEN({ pack: s.world, state: s._state }, id);
+    const n = a.nature?.version, c = a.combat_style?.version;
+    return { ...(n ? { nature: { habits: n.habits, uses: n.uses, others: n.others, limits: n.limits } } : {}), ...(a.mind ? { mind: a.mind } : {}),
+      ...(c ? { style: { start: c.start, force: c.force, response: c.response, limit: c.limit, stop: c.stop } } : {}),
+      abilities: a.abilities.map((x) => ({ id: x.id, name: x.name, gist: x.gist, text: x.text, parts: (x.parts || []).map((p) => ({ part: p.part, text: p.text })) })),
+      ...(a.fighting ? { fighting: { gist: a.fighting.gist, text: a.fighting.text } } : {}) };
+  },
+  /** What someone holds and what they belong to now (or at a time): the objects whose holder they are, the groups
+   *  whose members they are among. */
+  ties(s: State, id: Id, at?: number): { holds: Id[]; memberOf: Id[] } {
+    there(s, id, 'ties'); when(at, 'ties');
+    const t = tiesOf(s._state, id, at ?? s._state.clock.hi);
+    return { holds: [...t.holds], memberOf: [...t.memberOf] };
+  },
+  /** Local time: the world's frames (places whose time is not the main clock's: another calendar, another speed),
+   *  each with its time at the main clock's `at` (now by default) and the places in it. */
+  frames(s: State, at?: number): { id: Id; name: string; local: string; linked: boolean; places: Id[] }[] {
+    when(at, 'frames');
+    const fx = s.world.frames, t = at ?? s._state.clock.hi;
+    return [...fx.frames.values()].map((f) => ({ id: f.id, name: f.name, local: localTime(f, t), linked: f.clock.kind === 'linked', places: [...fx.placeFrame].filter(([, fid]) => fid === f.id).map(([p]) => p) }));
   },
   /** The confrontation under way, if one is: who is in it, since when, the things of the setting at work in it. */
   confrontation(s: State): { under_way: boolean; participants: Id[]; since?: number; things: { node: Id; why: string }[] } {

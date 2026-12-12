@@ -355,4 +355,27 @@ describe('kernel: markers and relations', () => {
     no(() => reduce(w(), [{ type: 'relation', at: 1, people: ['anna', 'anna'] }]), /two different entities/);
     no(() => query.relation(s, 'anna', 'ghost'), /unknown entity "ghost"/);
   });
+  it('K22 what the world writes of someone is asked as it holds now; what they hold and belong to; local time of a place', () => {
+    const w = () => createWorld({
+      predicates: [{ id: 'holder', value_type: 'entity_ref' }, { id: 'members', value_type: 'entity_set' }],
+      markers: [{ id: 'oath' }],
+      frames: [{ id: 'isle', name: 'the Isle', description: 'time runs twice as fast', clock: { kind: 'linked', at: { day: 0, minute: 0 }, local: '0300-01-01 00:00', rate: 2 } }],
+      entities: [
+        { id: 'anna', name: 'Anna', kind: 'person', aspects: { nature: [{ from_event: null, habits: 'keeps to herself', uses: 'u', others: 'o', limits: 'l' }, { from_event: 'oath', habits: 'speaks for the guild', uses: 'u', others: 'o', limits: 'l' }],
+          mind: { deliberation: 'habitual', sharpness: 'sharp', approach: 'weighs debts', speaks: 'little' },
+          abilities: [{ id: 'loom-sight', name: 'Loom sight', gist: 'Reads a cloth.', text: 'Reads where a cloth was woven.', parts: [{ part: 'effect', text: 'Knows the loom.' }], source_refs: [] }] } },
+        { id: 'guild', name: 'the guild', kind: 'organization' }, { id: 'league', name: 'the league', kind: 'organization' },
+        { id: 'ring', name: 'the seal ring', kind: 'object' }, { id: 'port', name: 'the port', kind: 'place', frame: 'isle' },
+      ] } as never);
+    const led: Entry[] = [{ type: 'facts', at: 10, changes: [{ entity: 'ring', predicate: 'holder', set: 'anna' }, { entity: 'guild', predicate: 'members', add: ['anna'] }, { entity: 'league', predicate: 'members', add: ['guild'] }] }];
+    const s = reduce(w(), led);
+    expect(query.written(s, 'anna')).toMatchObject({ nature: { habits: 'keeps to herself' }, mind: { sharpness: 'sharp' }, abilities: [{ id: 'loom-sight', parts: [{ part: 'effect', text: 'Knows the loom.' }] }] });
+    expect(query.written(reduce(w(), [...led, { type: 'settle', at: 20, marker: 'oath' }]), 'anna').nature!.habits).toBe('speaks for the guild');
+    expect(query.written(s, 'ring')).toEqual({ abilities: [] });
+    expect(query.ties(s, 'anna')).toEqual({ holds: ['ring'], memberOf: ['guild', 'league'] });
+    expect(query.ties(s, 'anna', 5)).toEqual({ holds: [], memberOf: [] });
+    expect(query.frames(s, 60)).toEqual([{ id: 'isle', name: 'the Isle', local: '0300-01-01 02:00', linked: true, places: ['port'] }]);
+    expect(() => query.written(s, 'nobody')).toThrow();
+  });
+
 });
