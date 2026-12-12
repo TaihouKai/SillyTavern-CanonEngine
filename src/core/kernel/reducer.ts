@@ -203,6 +203,15 @@ export interface FactAt {
 /** Who holds an object (a pack's and a game's objects alike). */
 export const HOLDER = 'holder';
 
+/** A set-valued fact (an organization's members) given as a whole list by a model that read a text: the difference
+ *  from the set as it stands. A set changes by who joins and who leaves; a whole list silently drops whoever the
+ *  model forgot, so the caller reports the difference it is read as. */
+export function setDifference(state: KernelState, entity: Id, predicate: Id, given: readonly Id[], cp?: Checkpoint): { joins: Id[]; leaves: Id[] } {
+  const cur = factAt(state, entity, predicate, cp);
+  const had: Id[] = cur.known && Array.isArray(cur.value) ? cur.value as Id[] : [];
+  return { joins: given.filter((x) => !had.includes(x)), leaves: had.filter((x) => !given.includes(x)) };
+}
+
 /** Value of a fact at a checkpoint (tick, optional sequence bound). */
 /** Whether a transition is over at a time: its end has come, or the event it lasted until is settled by then. */
 export function transitionOver(state: KernelState, t: Transition, tick: number): boolean {

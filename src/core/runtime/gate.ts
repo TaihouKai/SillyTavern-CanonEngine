@@ -1,7 +1,7 @@
 // Deterministic gate over evaluator output: evidence, references, time, Hard invariants,
 // player agency, plan transitions, state contradictions, containment and coverage.
 // The evaluator's own verdicts never bypass these checks.
-import { relationChanges, whoIsNew, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
+import { relationChanges, whoIsNew, setDifference, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
 import { deltaMeets, outcomeDelta, withPackEnd } from '../game/effects';
 import { breaksSceneBox, sceneRoot } from './scenes';
 import type { ContactInfo, ScopeKind } from '../game/types';
@@ -279,9 +279,7 @@ export function runGate(g: GateInput): GateResult {
       if (!arr || arr.some((x) => !x)) { warnings.push(`${where}: unknown entity in set ${JSON.stringify(v)}`); return null; }
       const ids = [...new Set(arr as Id[])];
       if (d.op === 'add' || d.op === 'remove') return ids.length ? [{ op: d.op, entity_id: eid, predicate: p.id, value: ids }] : null;
-      const cur = factAt(index.state, eid, p.id, { tick: g.clockTick });
-      const had: Id[] = cur.known && Array.isArray(cur.value) ? cur.value : [];
-      const joins = ids.filter((x) => !had.includes(x)), leaves = had.filter((x) => !ids.includes(x));
+      const { joins, leaves } = setDifference(index.state, eid, p.id, ids, { tick: g.clockTick });
       if (leaves.length || joins.length) warnings.push(`${where}: ${eid}.${p.id} given as a whole list, read as ${joins.length ? `+[${joins.join(', ')}]` : ''}${leaves.length ? ` −[${leaves.join(', ')}]` : ''}`);
       return [...(joins.length ? [{ op: 'add' as const, entity_id: eid, predicate: p.id, value: joins }] : []), ...(leaves.length ? [{ op: 'remove' as const, entity_id: eid, predicate: p.id, value: leaves }] : [])];
     }

@@ -63,3 +63,13 @@ export function checkClaim(world: Pick<World, 'predicates'>, index: WorldIndex, 
   }
   return { is: 'fine' };
 }
+
+/** The rule a reader is given for claims (worked out on live games). A caller fills in its own words: what the text
+ *  is called (narration, itself), what the claims stand apart from (scene), how a change is reported (change), a
+ *  clause on a claim's own time ('' where it has none), where the known entities are listed (known). */
+export interface ClaimsRuleWords { narration: string; scene: string; itself: string; change: string; at: string; known: string }
+export function claimsRule(o: ClaimsRuleWords): string {
+  return `facts ${o.narration} presupposes — what it takes as already true before or apart from ${o.scene}; a change ${o.itself} shows happening (someone is hit and falls, a machine is wrecked, an object is taken) is ${o.change}; ${o.at}who holds an object (holder) is claimed only where the words say who has, carries, keeps or owns it now — where a thing stands, lies or is stored (by the door, on a table, in a room, whoever's room it is) says nothing about its holder: no holder claim from that; put each claim on the entity the quote is actually about — a building, room, door or object that is not in ${o.known} is NOT its district or city: leave such a claim out rather than file it on a containing place`;
+}
+/** The rule as the kernel's read words it. */
+export const READ_CLAIMS_WORDS: ClaimsRuleWords = {"narration": "the text", "scene": "what happens in it", "itself": "the text itself", "change": "a change of its event with the new value, not a claim", "at": "", "known": "entities"};
