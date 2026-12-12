@@ -12,13 +12,13 @@ export { applyCombat, combatNodes, emptyCombatState, fightNow, knowsNode, linksO
 
 /** Whom the events of the story under way now, or about to be, hand an object to (live: at 15:30 the story was inside
  *  the window of the event that gives 滨面 the ladies' handgun, not yet settled, so the gun taken from him was nobody's). */
-function coming(L: LoadedPack, state: WorldState): ComingHolder[] {
+export function comingHolders(L: LoadedPack, state: WorldState): ComingHolder[] {
   return eventsOfNow(L, state).flatMap((id) => L.events.get(id)!.canonical_effects.flatMap((x) => (x.op === 'set' && 'fact' in x && x.fact.predicate === 'holder' && typeof x.fact.value === 'string' ? [{ object: x.fact.entity_id, holder: x.fact.value }] : [])));
 }
 /** Who holds an object in a fight now: the world's fact; while it does not say, whom an event under way hands it to. */
-export function holderOf(L: LoadedPack, state: WorldState, obj: Id): Id | null { return holderNow(L, state, obj, coming(L, state)); }
+export function holderOf(L: LoadedPack, state: WorldState, obj: Id): Id | null { return holderNow(L, state, obj, comingHolders(L, state)); }
 /** The objects someone holds in a fight now (holderOf of each). */
-export function heldBy(L: LoadedPack, state: WorldState, who: Id): Id[] { return heldNow(L, state, who, coming(L, state)); }
+export function heldBy(L: LoadedPack, state: WorldState, who: Id): Id[] { return heldNow(L, state, who, comingHolders(L, state)); }
 export function walkCombat(L: LoadedPack, state: WorldState, starts: Id[], opts: Omit<Parameters<typeof walk>[3], 'when'>): Walk {
   return walk(L, state, starts, { ...opts, when: (id) => eventTime(L, id) });
 }

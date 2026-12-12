@@ -10,9 +10,10 @@ export { lastsRule } from './lasting';
 export { checkClaim, claimsRule } from './claims';
 export { whoIsNew } from './newcomers';
 export { setDifference } from './reducer';
+export { cleanUntil, judgeTurn, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange, type StatedOutcome } from './judging';
 export { applyCombat, combatNodes, emptyCombatState, fightNow, heldBy, holderOf, knowsNode, linksOf, statusesOf, styleOf, tiesOf, walkCombat, PRECEDENTS_EACH,
   type CombatState, type ComingHolder, type LinkNow, type Replayed, type StatusNow, type Style, type Walk, type WalkedNode } from './confrontation';
-export { ABILITY_PARTS, PERCEIVE_KINDS, UNKNOWN } from './types';
+export { PERCEIVE_KINDS, UNKNOWN } from './types';
 export type * from './types';
 export { EngineError, deepClone, extractJson, hashObject, newId, normalizeText, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';
 export { claimComparable, claimMatches, coerceClaimValue, normalizeName, normalizeValue, pairKey, valuesEqual } from './values';
