@@ -238,7 +238,7 @@ document.addEventListener('canon-engine:clock', (e) => console.log(e.detail)); /
 
 ## Using the engine in your own program
 
-The engine's memory and reasoning are usable without SillyTavern and without a history pack: a ledger of what happened in a story, and questions about it (what is true now, who knows what, who holds a grudge and when they come, what from the past matters to a scene), as pure functions in one file with no dependencies. You keep the data and you call the model.
+The engine's memory and reasoning are usable without SillyTavern and without a history pack: a ledger of what happened in a story, and questions about it (what is true now, who knows what, who holds a grudge and when they come, what from the past matters to a scene), and steps that reason over it with a model you call — reading a text into the ledger, what an event leads to, what people who think make of a moment, and the ruling of a confrontation by the world's own setting — as pure functions in one file with no dependencies. You keep the data and you call the model.
 
 - Documentation: [docs/ENGINE_API.md](docs/ENGINE_API.md) · [中文](docs/ENGINE_API_ZH.md)
 - The file: [`dist/canon-kernel.mjs`](dist/canon-kernel.mjs) (an ES module), [`dist/canon-kernel.js`](dist/canon-kernel.js) (a plain script for embedded engines: global `CanonKernel`), [`dist/canon-kernel-cli.mjs`](dist/canon-kernel-cli.mjs) (JSON in, JSON out, for any language)
