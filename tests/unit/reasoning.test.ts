@@ -432,3 +432,27 @@ describe('reasoning: deliberate (what people who think make of a moment)', () =>
     expect(deliberate.accept(s, step, '', {}).ok).toBe(false);
   });
 });
+
+describe('reasoning: read reports how relations change', () => {
+  const w = () => createWorld({
+    entities: [{ id: 'anna', name: 'Anna', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }, { id: 'market', name: 'the market', kind: 'place' }],
+    relations: [{ people: ['anna', 'kol'], stages: [{ from_event: null, bond: 'neighbours', views: [{ who: 'anna', sees: 'a decent man', address: [{ term: 'Kol', use: 'always' }] }] }] }],
+  });
+  const T = 'Anna spat at his feet. "Thief," she called Kol from then on, and never his name.';
+  it('RD20 the request shows how the two stand now; a change becomes a relation entry merged into it', () => {
+    const s = reduce(w(), []);
+    const step = read.prepare(s, { text: T });
+    const b = JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('\n') + 1));
+    expect(b.relations_now).toEqual(['anna & kol: neighbours | anna: a decent man; calls the other: Kol (always)']);
+    const r = read.accept(s, step, JSON.stringify({ events: [{ ref: 'v1', title: 'Anna breaks with Kol', quote: 'Anna spat at his feet', actors: ['anna'], affected: ['kol'] }],
+      relations: [{ people: ['anna', 'kol'], bond: 'enemies', views: [{ who: 'anna', sees: 'a thief' }], address: [{ by: 'anna', term: 'Thief', use: 'always' }], quote: '"Thief," she called Kol from then on' },
+        { people: ['anna', 'ghost'], bond: 'x', quote: 'Anna spat' }, { people: ['anna', 'kol'], quote: 'Anna spat' }] }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const rel = r.entries.filter((e) => e.type === 'relation');
+    expect(rel).toEqual([{ type: 'relation', at: 0, people: ['anna', 'kol'], bond: 'enemies', views: [{ who: 'anna', sees: 'a thief', address: [{ term: 'Thief', use: 'always' }] }], quote: '"Thief," she called Kol from then on' }]);
+    expect(r.notes.filter((n) => n.startsWith('relation'))).toEqual(['relation of anna and ghost: not two known people, left out', 'relation of anna and kol: it says nothing that changes, left out']);
+    const after = reduce(w(), r.entries);
+    expect(query.relation(after, 'anna', 'kol')).toMatchObject({ bond: 'enemies', views: [{ who: 'anna', sees: 'a thief', address: [{ term: 'Thief', use: 'always' }] }] });
+  });
+});

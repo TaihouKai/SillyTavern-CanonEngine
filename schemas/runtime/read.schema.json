@@ -300,6 +300,87 @@
           }
         }
       }
+    },
+    "relations": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "people"
+        ],
+        "properties": {
+          "people": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string"
+            }
+          },
+          "bond": {
+            "type": "string"
+          },
+          "views": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "who"
+              ],
+              "properties": {
+                "who": {
+                  "type": "string"
+                },
+                "sees": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "address": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "required": [
+                "by",
+                "term",
+                "use"
+              ],
+              "properties": {
+                "by": {
+                  "type": "string"
+                },
+                "term": {
+                  "type": "string"
+                },
+                "use": {
+                  "enum": [
+                    "always",
+                    "usually",
+                    "sometimes",
+                    "dropped"
+                  ]
+                },
+                "when": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "together": {
+            "type": "string"
+          },
+          "ended": {
+            "type": "boolean"
+          },
+          "quote": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

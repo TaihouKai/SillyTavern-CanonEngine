@@ -305,7 +305,7 @@ node dist/canon-kernel-cli.mjs request.json        （或把请求从标准输�
 - `API_VERSION` 遵循语义化版本。在 `0.x` 期间，次版本号变化可能不兼容；`1.0` 之后只有主版本号变化才会。新增条目类型、查询或可选字段不算不兼容。
 - 契约测试（[`tests/unit/contract.test.ts`](../tests/unit/contract.test.ts)）保存了一份标准请求和它的答案，以及导出名的清单；改动了其中任何一样，测试就会失败，直到版本号随之提升。
 - 两个构建文件在一个没有任何宿主对象的环境里跑同一份标准请求，也是契约测试的一部分。
-- `0.5.0`（在 `0.4` 上增加；`0.4` 的请求答案不变）：转折点（`createWorld` 的 `markers`、`settle` 条目、`query.marker`、`lasts: { marker }`）；两人关系（`createWorld` 的 `relations`、`relation` 条目、`query.relation` / `relations`）；`deliberate` 步骤与 `aspects.mind`。变严的一处：`lasts` 或关系阶段点名了世界里没有定义的转折点，现在会被拒绝（以前会收下，但永远不会结束）。
+- `0.5.0`（在 `0.4` 上增加；`0.4` 的请求答案不变）：转折点（`createWorld` 的 `markers`、`settle` 条目、`query.marker`、`lasts: { marker }`）；两人关系（`createWorld` 的 `relations`、`relation` 条目、`query.relation` / `relations`）；`deliberate` 步骤与 `aspects.mind`；`read` 会读出两人关系的变化（请求里带上两人现在的关系，答案里的变化成为 `relation` 条目：结交、反目、改口换称呼等）。变严的一处：`lasts` 或关系阶段点名了世界里没有定义的转折点，现在会被拒绝（以前会收下，但永远不会结束）。
 - `0.4.1`：后果多了 `informs`（发生时谁会得知起因），`foresee` 据此不再收「没人做却让人得知了不公开的事」的后果；`read` 不再把泛称记成别名。
 - `0.4.0`（不兼容 `0.3`）：`read` 可以由宿主定时间（`at`），只收文字里写到的人（`mentions`），条目带原句（`quote`），能读出 `knows`，结果多了 `at`；`foresee` 有了 `background`，可以带进账上还没有的人；被截断的答案明确报 `cut`；`consequences` / `due` 的 `by` 可以是一组 id。不兼容之处：原文没写到的人现在会被 `read.accept` 去掉；`read` 请求里的人物表多了一栏描述。
 - `0.3.0`（不兼容 `0.2`）：新增通用的「后果」（`consequence` 条目、`query.consequences`、`query.knowsOf`、`foresee` 步骤，`read` 会了结写到的后果）；`query.due` 改为回答所有到时候的后果，筛选条件从 `target` 改成 `by` / `to`，答案的形状随之改变。
