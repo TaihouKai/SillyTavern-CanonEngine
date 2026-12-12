@@ -1562,7 +1562,7 @@ function grudgesNow(state, tick = state.clock.lo, target) {
 }
 
 // src/core/generated/kernel-validators.js
-var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "type": ["string", "integer", "null"] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } }, "settled": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "event": { "type": ["string", "null"] }, "quote": { "type": "string" } } } }, "mentions": { "type": "array", "items": { "type": "object", "required": ["entity", "words"], "properties": { "entity": { "type": "string" }, "words": { "type": "string" } } } }, "knows": { "type": "array", "items": { "type": "object", "required": ["knower", "subject"], "properties": { "knower": { "type": "string" }, "subject": { "type": "string" }, "about": { "type": "string" }, "events": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" } } } }, "relations": { "type": "array", "maxItems": 8, "items": { "type": "object", "required": ["people"], "properties": { "people": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }, "bond": { "type": "string" }, "views": { "type": "array", "maxItems": 2, "items": { "type": "object", "required": ["who"], "properties": { "who": { "type": "string" }, "sees": { "type": "string" } } } }, "address": { "type": "array", "maxItems": 6, "items": { "type": "object", "required": ["by", "term", "use"], "properties": { "by": { "type": "string" }, "term": { "type": "string" }, "use": { "enum": ["always", "usually", "sometimes", "dropped"] }, "when": { "type": "string" } } } }, "together": { "type": "string" }, "ended": { "type": "boolean" }, "quote": { "type": "string" } } } } } };
+var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:read", "title": "read (kernel reasoning): what a text establishes", "type": "object", "required": ["events"], "properties": { "now": { "type": ["integer", "null"] }, "new_entities": { "type": "array", "items": { "type": "object", "required": ["ref", "name"], "properties": { "ref": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string" }, "quote": { "type": "string" } } } }, "events": { "type": "array", "items": { "type": "object", "required": ["title"], "properties": { "ref": { "type": "string" }, "title": { "type": "string" }, "account": { "type": "string" }, "actors": { "type": "array", "items": { "type": "string" } }, "affected": { "type": "array", "items": { "type": "string" } }, "places": { "type": "array", "items": { "type": "string" } }, "caused_by": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" }, "known_to": { "type": ["array", "null"], "items": { "type": "string" } }, "changes": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "op": { "enum": ["set", "clear", "add", "drop"] }, "value": {}, "lasts": { "type": ["string", "integer", "null"] } } } } } } }, "names": { "type": "array", "items": { "type": "object", "required": ["words", "entity"], "properties": { "words": { "type": "string" }, "entity": { "type": "string" } } } }, "grudges": { "type": "array", "items": { "type": "object", "required": ["holder", "target"], "properties": { "holder": { "type": "string" }, "target": { "type": "string" }, "why": { "type": "string" }, "comes_in": { "type": ["integer", "null"] }, "over": { "type": "boolean" }, "quote": { "type": "string" } } } }, "learned": { "type": "array", "items": { "type": "object", "required": ["who", "event"], "properties": { "who": { "type": "array", "items": { "type": "string" } }, "event": { "type": "string" }, "quote": { "type": "string" } } } }, "claims": { "type": "array", "items": { "type": "object", "required": ["entity", "predicate"], "properties": { "entity": { "type": "string" }, "predicate": { "type": "string" }, "value": {}, "quote": { "type": "string" }, "conflicts": { "type": "boolean" } } } }, "settled": { "type": "array", "items": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" }, "event": { "type": ["string", "null"] }, "quote": { "type": "string" } } } }, "mentions": { "type": "array", "items": { "type": "object", "required": ["entity", "words"], "properties": { "entity": { "type": "string" }, "words": { "type": "string" } } } }, "knows": { "type": "array", "items": { "type": "object", "required": ["knower", "subject"], "properties": { "knower": { "type": "string" }, "subject": { "type": "string" }, "about": { "type": "string" }, "events": { "type": "array", "items": { "type": "string" } }, "quote": { "type": "string" } } } }, "relations": { "type": "array", "maxItems": 8, "items": { "type": "object", "required": ["people"], "properties": { "people": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string" } }, "bond": { "type": "string" }, "views": { "type": "array", "maxItems": 2, "items": { "type": "object", "required": ["who"], "properties": { "who": { "type": "string" }, "sees": { "type": "string" } } } }, "address": { "type": "array", "maxItems": 6, "items": { "type": "object", "required": ["by", "term", "use"], "properties": { "by": { "type": "string" }, "term": { "type": "string" }, "use": { "enum": ["always", "usually", "sometimes", "dropped"] }, "when": { "type": "string" }, "to": { "type": "string" }, "quote": { "type": "string" } } } }, "together": { "type": "string" }, "ended": { "type": "boolean" }, "quote": { "type": "string" } } } } } };
 function validate20(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -2838,40 +2838,40 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                         errors++;
                       }
                     }
+                    if (data81.to !== void 0) {
+                      if (typeof data81.to !== "string") {
+                        const err111 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/to", schemaPath: "#/properties/relations/items/properties/address/items/properties/to/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err111];
+                        } else {
+                          vErrors.push(err111);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data81.quote !== void 0) {
+                      if (typeof data81.quote !== "string") {
+                        const err112 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20 + "/quote", schemaPath: "#/properties/relations/items/properties/address/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err112];
+                        } else {
+                          vErrors.push(err112);
+                        }
+                        errors++;
+                      }
+                    }
                   } else {
-                    const err111 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    const err113 = { instancePath: instancePath + "/relations/" + i17 + "/address/" + i20, schemaPath: "#/properties/relations/items/properties/address/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
                     if (vErrors === null) {
-                      vErrors = [err111];
+                      vErrors = [err113];
                     } else {
-                      vErrors.push(err111);
+                      vErrors.push(err113);
                     }
                     errors++;
                   }
                 }
               } else {
-                const err112 = { instancePath: instancePath + "/relations/" + i17 + "/address", schemaPath: "#/properties/relations/items/properties/address/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-                if (vErrors === null) {
-                  vErrors = [err112];
-                } else {
-                  vErrors.push(err112);
-                }
-                errors++;
-              }
-            }
-            if (data72.together !== void 0) {
-              if (typeof data72.together !== "string") {
-                const err113 = { instancePath: instancePath + "/relations/" + i17 + "/together", schemaPath: "#/properties/relations/items/properties/together/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err113];
-                } else {
-                  vErrors.push(err113);
-                }
-                errors++;
-              }
-            }
-            if (data72.ended !== void 0) {
-              if (typeof data72.ended !== "boolean") {
-                const err114 = { instancePath: instancePath + "/relations/" + i17 + "/ended", schemaPath: "#/properties/relations/items/properties/ended/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                const err114 = { instancePath: instancePath + "/relations/" + i17 + "/address", schemaPath: "#/properties/relations/items/properties/address/type", keyword: "type", params: { type: "array" }, message: "must be array" };
                 if (vErrors === null) {
                   vErrors = [err114];
                 } else {
@@ -2880,9 +2880,9 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
             }
-            if (data72.quote !== void 0) {
-              if (typeof data72.quote !== "string") {
-                const err115 = { instancePath: instancePath + "/relations/" + i17 + "/quote", schemaPath: "#/properties/relations/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (data72.together !== void 0) {
+              if (typeof data72.together !== "string") {
+                const err115 = { instancePath: instancePath + "/relations/" + i17 + "/together", schemaPath: "#/properties/relations/items/properties/together/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err115];
                 } else {
@@ -2891,32 +2891,54 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
             }
+            if (data72.ended !== void 0) {
+              if (typeof data72.ended !== "boolean") {
+                const err116 = { instancePath: instancePath + "/relations/" + i17 + "/ended", schemaPath: "#/properties/relations/items/properties/ended/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+                if (vErrors === null) {
+                  vErrors = [err116];
+                } else {
+                  vErrors.push(err116);
+                }
+                errors++;
+              }
+            }
+            if (data72.quote !== void 0) {
+              if (typeof data72.quote !== "string") {
+                const err117 = { instancePath: instancePath + "/relations/" + i17 + "/quote", schemaPath: "#/properties/relations/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err117];
+                } else {
+                  vErrors.push(err117);
+                }
+                errors++;
+              }
+            }
           } else {
-            const err116 = { instancePath: instancePath + "/relations/" + i17, schemaPath: "#/properties/relations/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err118 = { instancePath: instancePath + "/relations/" + i17, schemaPath: "#/properties/relations/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err116];
+              vErrors = [err118];
             } else {
-              vErrors.push(err116);
+              vErrors.push(err118);
             }
             errors++;
           }
         }
       } else {
-        const err117 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err119 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err117];
+          vErrors = [err119];
         } else {
-          vErrors.push(err117);
+          vErrors.push(err119);
         }
         errors++;
       }
     }
   } else {
-    const err118 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err120 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err118];
+      vErrors = [err120];
     } else {
-      vErrors.push(err118);
+      vErrors.push(err120);
     }
     errors++;
   }
@@ -3689,6 +3711,77 @@ var mind_schema_default = {
   $id: "urn:canon-engine:task:mind",
   title: "Canon Engine task output: mind"
 };
+
+// src/core/kernel/relating.ts
+function relationsRule(o) {
+  return `relations: how ${o.this}${o.also} begins, changes or ends a relationship between two people who matter in the story${o.who}compared with ${o.now}: a meeting that matters beyond the moment (an introduction with a reason to meet again), becoming friends, allies, rivals or enemies, falling in love, dating, a falling-out, a debt or favor owed, trust won or broken, a family tie revealed, a form of address taken up or given up (a nickname offered and then used, starting to call the other by the given name, a cold surname after a falling-out \u2014 a change of its own, even in a light exchange and when nothing else between them changes), a change in how one of them treats the other (also one ${o.the} shows as already so where ${o.table} says otherwise: "\u59D0\u59D0\u7ED9\u5FA1\u5742\u4E70\u4E86\u51B0\u6DC7\u6DCB" from a sister ${o.table} calls distant), one of them dying (ended: true) or the tie broken off for good (ended: true). people: the two, ${o.ids}. The change is merged into the relationship as ${o.table} has it: a part you give replaces that part, a part you leave out stays as it is \u2014 so give anew every part this change makes untrue (a falling-out: each side's regard, how they are together, and each form of address that no longer fits \u2014 a pet name dropped, a cold surname or an insult in its place; growing close: the new name they use), and for two with no line there, every side ${o.the} shows. bond: what they are to each other now, one short phrase in the story's language, the whole of it, not only the change ("\u540C\u73ED\u540C\u5B66\uFF0C\u521A\u548C\u597D\u7684\u670B\u53CB"); "" when it does not change (only for two with a line in ${o.lines}); never forms of address \u2014 they go in address. views: each side that changes \u2014 who (one of the two), sees (how they regard and treat the other now, one sentence; "" when unchanged)${o.mine}. address: each form of address between the two that changes, as ${o.forms} has them: a new form, one used otherwise now, or one no longer used \u2014 by: the one who uses it, to: the one called so (the other of the two); a form is the speaker's own: "\u7231\u4E3D\u4E1D starts calling \u7F8E\u7434 \u300C\u7535\u7535\u300D" is by \u7231\u4E3D\u4E1D to \u7F8E\u7434, also where \u7F8E\u7434 puts up with the name, objects to it or repeats it; term: the form itself as the text has it, nothing else; use: always (the only form by uses for to now), usually, sometimes (with when: in what situation) or dropped (no longer used); quote: verbatim, the words where by calls or names to so (or stops), with the term in it${o.from}; [] when none changes; never the other's plain full name; a form only when ${o.the} makes it how by addresses to from now on \u2014 someone starts calling them so, a nickname is given \u2014 not a form used once, and never a form that is another person's for that one (\u59D0\u59D0\u5927\u4EBA is \u767D\u4E95\u9ED1\u5B50's for \u5FA1\u5742\u7F8E\u7434: someone else using it is a mistake of ${o.the}, not a change)${o.mineForms}. together: how the two are when together now, when that changes ("" when unchanged). Not: small talk (a form of address someone takes up is not small talk), a passing stranger, a mood of the moment, what ${o.table} already says. quote: verbatim from ${o.quoteFrom}. Nothing changed: empty list.`;
+}
+function relationChanges(list, c) {
+  const out = [];
+  const key2 = (t2) => normalizeName(t2);
+  const formsShown = (given, people, label) => {
+    const now = c.index.relationNow(people[0], people[1]);
+    const all = cleanForms(given, people, c.ref);
+    const kept = [];
+    for (const f of all) {
+      const where = `relation "${label}": form of address \u300C${f.term}\u300D (${c.name(f.by)} \u2192 ${c.name(f.to)}, ${f.use})`;
+      if (f.use !== "dropped" && !key2(f.quote).includes(key2(f.term))) {
+        c.warn(`${where} ignored: its quote does not have the term`);
+        continue;
+      }
+      const why = c.notShown(f);
+      if (why) {
+        c.warn(`${where} ignored: ${why}`);
+        continue;
+      }
+      const otherWay = f.use !== "dropped" && (all.some((x) => x !== f && x.by === f.to && x.use !== "dropped" && key2(x.term) === key2(f.term)) || !!now?.views.find((v) => v.who === f.to)?.address?.some((a) => key2(a.term) === key2(f.term)));
+      if (otherWay && !c.own?.(f)) {
+        c.warn(`${where} ignored: \u300C${f.term}\u300D is ${c.name(f.to)}'s for ${c.name(f.by)} \u2014 a form belongs to the one who uses it`);
+        continue;
+      }
+      kept.push(f);
+    }
+    return kept;
+  };
+  for (const r of list || []) {
+    let bond = String(r.bond || "").trim().slice(0, 400);
+    const label = (r.people || []).join(" / ");
+    if ((r.people || []).length !== 2) continue;
+    if (!c.evidence(r.quote)) {
+      c.warn(`relation "${label}" ignored: evidence not found in text`);
+      continue;
+    }
+    const ids = r.people.map((x) => {
+      const id = c.ref(String(x || "").trim());
+      if (id || !bond || !String(x || "").trim() || /^rt[.]|^[a-z][a-z0-9_.-]*$/.test(String(x).trim())) return id;
+      return c.introduce?.(String(x).trim(), bond) ?? null;
+    });
+    if (!ids[0] || !ids[1] || ids[0] === ids[1] || !ids.every((id) => c.isPerson(id))) {
+      c.warn(`relation "${label}" ignored: not two known people`);
+      continue;
+    }
+    const people = ids;
+    if (!bond && !c.index.relationNow(people[0], people[1])) {
+      c.warn(`relation "${label}" ignored: two with no relation yet need what they are to each other (bond)`);
+      continue;
+    }
+    const forms = formsShown(r.address, people, label);
+    const quotes = ["\u300C\u300D", "\u300E\u300F", "\u201C\u201D", '""', "\u2018\u2019", "''"];
+    if (bond && c.index.relationNow(people[0], people[1]) && forms.some((f) => quotes.some((q) => bond.includes(q[0] + f.term + q[1])))) {
+      c.warn(`relation "${label}": bond \u300C${bond}\u300D not taken: it writes out a form of address, which goes in address; the bond stays as it was`);
+      bond = "";
+    }
+    const views = people.map((who) => {
+      const v = cleanViews(r.views, people, c.ref).find((x) => x.who === who);
+      const address = forms.filter((f) => f.by === who).map((f) => ({ term: f.term, use: f.use, ...f.when ? { when: f.when } : {} }));
+      return { who, ...address.length ? { address } : {}, sees: v?.sees || "" };
+    }).filter((v) => v.sees || v.address?.length);
+    const together = String(r.together || "").trim().slice(0, 400);
+    if (!bond && !views.length && !together && !r.ended) continue;
+    out.push({ people, bond, views, ...together ? { together } : {}, ...r.ended ? { ended: true } : {}, quote: String(r.quote).slice(0, 300) });
+  }
+  return out;
+}
 
 // src/core/kernel/reasoning.ts
 var DELIBERATION_TEXT = {
@@ -39570,7 +39663,7 @@ TASK: Final review of a candidate GM reply (or of a retained transcript message 
    Scene grouping: when "scene_grouping" lists the current scene's box(es), set an occurrence's "continues" to one of those occurrence_ids (or to the "ref" of an earlier occurrence in this reply) when it is the next beat of that same ongoing scene: the same outing/activity in the same place or a sub-area of it (looking around, chatting, a meal there, small incidents). Start a new box (continues=null) when the place changes (leaving a building or shop, getting into or out of a vehicle, arriving somewhere else) or the activity changes, when more than about 30 minutes pass between beats, a new situation begins (a fight, an accident, a new visitor with a purpose), or the occurrence is a canonical event (pack_event_id). Grouping only decides WHERE an occurrence is filed: record every occurrence you would record anyway, with its own account; never drop or shorten one because it continues a box. With no scene_grouping input, continues is always null.
 5. contacts: every place where the world reaches out to the PLAYER CHARACTER (player_entity) in this reply: an invitation, a request or commission, information brought to them on purpose, a probe or test, a hostile act aimed at them, a consequence of an event reaching them, an encounter with a purpose. Give a verbatim quote, actors (ids), kind, scope (scope_kind "event"/"arc" + an id from offered_contact or canon_events_now, "faction" + the organization's id, otherwise "storyline" + a short scope_label) and opportunity_id when it carries out offered_contact or one of required_contacts. A contact about the same matter as one in recent_contacts (a follow-up, a reminder, a consequence of it) is filed with it: scope_kind "contact" + that contact's id. A demand or request from someone present that asks the player character to do something beyond the conversation \u2014 come along or to an office, give a statement, sign something, hand something over, account for themselves, report somewhere later \u2014 is a contact (kind request, or probe when it questions them about something). Ordinary conversation with people already in the scene is not a contact, and neither is an everyday favor or worry between friends (asking to stay over, telling them to lock the window) unless it asks the player to take part in a story thing; nor is someone answering what the player character just asked or started (they called and are told where to come); no contact, empty list.
    engagement lists the player's decisions; each covers what its quoted words cover (a refusal of jobs covers being asked to do such jobs, by anyone \u2014 not someone's worry, grief or news, and not a thing the player took up themselves: "taken up by the player in play"). Only decisions marked BINDING are enforced: if the reply pulls the player toward something a BINDING decision covers \u2014 through any person or channel (the same NPC again, another one, news, rumors, a friend's plea, a threat made up to force them) \u2014 add a violation with code "engagement_pressure" (blocking) quoting it. A "wish" decision is the player's preference, not a rule for you: never report a violation for it (at most a non-blocking note). A question or request the player has answered (decisions "answered", "refused to answer", or any decision on that one request: "That request has its answer") is enforced too: asking them for that answer again \u2014 the same question reworded, pressed harder, or asked by someone on that person's behalf \u2014 is "engagement_pressure" (blocking); reacting to the answer or the refusal is not. Not a violation: the world going on around them, an everyday favour or remark that does not ask the player to go to, do or join the declined thing (passing on a message, "if you happen to see her"), even when it concerns people involved in it, a consequence with an actual cause in history (news that a friend died, a place they know destroyed \u2014 told to them even by people from the declined side), one natural in-character reaction of the person they just turned down (but a reaction that renews the demand in another form \u2014 a deadline or later appointment, a condition, a warning or veiled threat, "I'll be watching you", "this isn't over" \u2014 is asking again), or the player choosing it themselves. offered_contact has already been checked against these decisions (cleared_by_engine): delivering it as given is not pressure; flag only what goes beyond it \u2014 asking the player to do or join the declined thing. Not using offered_contact is never a violation.
-   relations: how this reply (or the player's message, player_action_scope) begins, changes or ends a relationship between two people who matter in the story \u2014 the player character (player_entity) and anyone else alike \u2014 compared with RELATIONSHIPS and the player's connections in PLAYER IN THIS WORLD (retrieved_context): a meeting that matters beyond the moment (an introduction with a reason to meet again), becoming friends, allies, rivals or enemies, falling in love, dating, a falling-out, a debt or favor owed, trust won or broken, a family tie revealed, a form of address taken up or given up (a nickname offered and then used, starting to call the other by the given name, a cold surname after a falling-out \u2014 a change of its own, even in a light exchange and when nothing else between them changes), a change in how one of them treats the other (also one the reply shows as already so where RELATIONSHIPS says otherwise: "\u59D0\u59D0\u7ED9\u5FA1\u5742\u4E70\u4E86\u51B0\u6DC7\u6DCB" from a sister RELATIONSHIPS calls distant), one of them dying (ended: true) or the tie broken off for good (ended: true). people: the two, each by registry id or new_entities ref (a person met in this reply who matters gets a new_entities entry). The change is merged into the relationship as RELATIONSHIPS has it: a part you give replaces that part, a part you leave out stays as it is \u2014 so give anew every part this change makes untrue (a falling-out: each side's regard, how they are together, and each form of address that no longer fits \u2014 a pet name dropped, a cold surname or an insult in its place; growing close: the new name they use), and for two with no line there, every side the reply shows. bond: what they are to each other now, one short phrase in the story's language, the whole of it, not only the change ("\u540C\u73ED\u540C\u5B66\uFF0C\u521A\u548C\u597D\u7684\u670B\u53CB"); "" when it does not change (only for two with a line in RELATIONSHIPS or the player's connections); never forms of address \u2014 they go in address. views: each side that changes \u2014 who (one of the two), sees (how they regard and treat the other now, one sentence; "" when unchanged); for the player character only what the player's message or the reply makes plain, never a feeling you assume for them. address: each form of address between the two that changes, as FORMS OF ADDRESS has them: a new form, one used otherwise now, or one no longer used \u2014 by: the one who uses it, to: the one called so (the other of the two); a form is the speaker's own: "\u7231\u4E3D\u4E1D starts calling \u7F8E\u7434 \u300C\u7535\u7535\u300D" is by \u7231\u4E3D\u4E1D to \u7F8E\u7434, also where \u7F8E\u7434 puts up with the name, objects to it or repeats it; term: the form itself as the text has it, nothing else; use: always (the only form by uses for to now), usually, sometimes (with when: in what situation) or dropped (no longer used); quote: verbatim, the words where by calls or names to so (or stops), with the term in it \u2014 from the reply, or for the player character from the player's message; [] when none changes; never the other's plain full name; a form only when the reply makes it how by addresses to from now on \u2014 someone starts calling them so, a nickname is given \u2014 not a form used once, and never a form that is another person's for that one (\u59D0\u59D0\u5927\u4EBA is \u767D\u4E95\u9ED1\u5B50's for \u5FA1\u5742\u7F8E\u7434: someone else using it is a mistake of the reply, not a change); the player character's forms only when the player's own message gives them \u2014 the player calling someone by a new name in their message ("\u5C0F\u9ED1\uFF0C\u65E9\uFF01") is one. together: how the two are when together now, when that changes ("" when unchanged). Not: small talk (a form of address someone takes up is not small talk), a passing stranger, a mood of the moment, what RELATIONSHIPS already says. quote: verbatim from the reply or the player's message. Nothing changed: empty list.
+   ${relationsRule({ "ids": "each by registry id or new_entities ref (a person met in this reply who matters gets a new_entities entry)", "this": "this reply", "also": " (or the player's message, player_action_scope)", "who": " \u2014 the player character (player_entity) and anyone else alike \u2014 ", "now": "RELATIONSHIPS and the player's connections in PLAYER IN THIS WORLD (retrieved_context)", "lines": "RELATIONSHIPS or the player's connections", "mine": "; for the player character only what the player's message or the reply makes plain, never a feeling you assume for them", "forms": "FORMS OF ADDRESS", "from": " \u2014 from the reply, or for the player character from the player's message", "mineForms": `; the player character's forms only when the player's own message gives them \u2014 the player calling someone by a new name in their message ("\u5C0F\u9ED1\uFF0C\u65E9\uFF01") is one`, "quoteFrom": "the reply or the player's message", "table": "RELATIONSHIPS", "the": "the reply" })}
    present: the people physically with the player character where the reply ends \u2014 in the same place, able to see or hear each other (on the phone or a video call counts); registry ids or new_entities refs. Not people only talked about, remembered, watched on a screen or elsewhere in the city.
    player_knowers: what people know about the PLAYER CHARACTER, compared with the "who knows" lines of PLAYER IN THIS WORLD: someone learns about the player more than they knew (also through their own power: reading the player character's mind or memories) \u2014 who they are or their role (level "identity"), a specific secret (level "secrets": about says which), only that their organization exists ("exists"); about: everything they know now. who: the person or group by name, existing_id their registry id or a new_entities ref when they have one, else null. Not: small talk, a passing stranger, a mood of the moment, what the lines already say. quote: verbatim from the reply or the player's message. Nothing changed: empty list.
 ${EVAL_COMBAT}
@@ -43633,70 +43726,23 @@ function runGate(g) {
   };
   const isPerson = (id) => (index.entityExists(id) ? index.entityKind(id) : runtimeEntities.find((r) => r.id === id)?.kind) === "person";
   const said = (t2) => normalizeName(g.userText || "").includes(normalizeName(t2));
-  const formsShown = (list, people, label, name2) => {
-    const now = index.relationNow(people[0], people[1]);
-    const all = cleanForms(list, people, relationRef);
-    const key2 = (t2) => normalizeName(t2);
-    const out = [];
-    for (const f of all) {
-      const where = `relation "${label}": form of address \u300C${f.term}\u300D (${name2(f.by)} \u2192 ${name2(f.to)}, ${f.use})`;
-      const isPlayer = isPC(f.by);
-      if (f.use !== "dropped" && !key2(f.quote).includes(key2(f.term))) {
-        warnings.push(`${where} ignored: its quote does not have the term`);
-        continue;
-      }
-      if (isPlayer ? !(said(f.term) || f.use === "dropped" && quoteInText(f.quote, g.userText || "")) : !hasQuote(f.quote)) {
-        warnings.push(`${where} ignored: ${isPlayer ? "the player's message does not have it (the player character's forms are the player's own words)" : "its quote is not in the reply"}`);
-        continue;
-      }
-      const otherWay = f.use !== "dropped" && (all.some((x) => x !== f && x.by === f.to && x.use !== "dropped" && key2(x.term) === key2(f.term)) || !!now?.views.find((v) => v.who === f.to)?.address?.some((a) => key2(a.term) === key2(f.term)));
-      if (otherWay && !(isPlayer && said(f.term))) {
-        warnings.push(`${where} ignored: \u300C${f.term}\u300D is ${name2(f.to)}'s for ${name2(f.by)} \u2014 a form belongs to the one who uses it`);
-        continue;
-      }
-      out.push(f);
-    }
-    return out;
-  };
-  for (const r of ev.relations || []) {
-    let bond = String(r.bond || "").trim().slice(0, 400);
-    const label = (r.people || []).join(" / ");
-    if ((r.people || []).length !== 2) continue;
-    if (!evidence(r.quote)) {
-      warnings.push(`relation "${label}" ignored: evidence not found in text`);
-      continue;
-    }
-    const ids = r.people.map((x) => {
-      const id = relationRef(String(x || "").trim());
-      if (id || !bond || !String(x || "").trim() || /^rt\.|^[a-z][a-z0-9_.-]*$/.test(String(x).trim())) return id;
-      const nid = `rt.person.${slug3(String(x).trim())}.${newId("e").slice(2, 8)}`;
-      runtimeEntities.push({ id: nid, name: String(x).trim().slice(0, 100), aliases: [], kind: "person", description: bond });
-      refToId.set(String(x).trim(), nid);
+  const nameOf = (id) => index.entityExists(id) ? index.entityName(id) : runtimeEntities.find((x) => x.id === id)?.name || id;
+  for (const r of relationChanges(ev.relations, {
+    index,
+    ref: relationRef,
+    isPerson,
+    name: nameOf,
+    evidence,
+    warn: (m) => warnings.push(m),
+    notShown: (f) => isPC(f.by) ? said(f.term) || f.use === "dropped" && quoteInText(f.quote, g.userText || "") ? null : "the player's message does not have it (the player character's forms are the player's own words)" : hasQuote(f.quote) ? null : "its quote is not in the reply",
+    own: (f) => isPC(f.by) && said(f.term),
+    introduce: (name2, bond) => {
+      const nid = `rt.person.${slug3(name2)}.${newId("e").slice(2, 8)}`;
+      runtimeEntities.push({ id: nid, name: name2.slice(0, 100), aliases: [], kind: "person", description: bond });
+      refToId.set(name2, nid);
       return nid;
-    });
-    if (!ids[0] || !ids[1] || ids[0] === ids[1] || !ids.every((id) => isPerson(id))) {
-      warnings.push(`relation "${label}" ignored: not two known people`);
-      continue;
     }
-    const people = ids;
-    if (!bond && !index.relationNow(people[0], people[1])) {
-      warnings.push(`relation "${label}" ignored: two with no relation yet need what they are to each other (bond)`);
-      continue;
-    }
-    const name2 = (id) => index.entityExists(id) ? index.entityName(id) : runtimeEntities.find((x) => x.id === id)?.name || id;
-    const forms = formsShown(r.address, people, label, name2);
-    const quotes = ["\u300C\u300D", "\u300E\u300F", "\u201C\u201D", '""', "\u2018\u2019", "''"];
-    if (bond && index.relationNow(people[0], people[1]) && forms.some((f) => quotes.some((q) => bond.includes(q[0] + f.term + q[1])))) {
-      warnings.push(`relation "${label}": bond \u300C${bond}\u300D not taken: it writes out a form of address, which goes in address; the bond stays as it was`);
-      bond = "";
-    }
-    const views = people.map((who) => {
-      const v = cleanViews(r.views, people, relationRef).find((x) => x.who === who);
-      const address = forms.filter((f) => f.by === who).map((f) => ({ term: f.term, use: f.use, ...f.when ? { when: f.when } : {} }));
-      return { who, ...address.length ? { address } : {}, sees: v?.sees || "" };
-    }).filter((v) => v.sees || v.address?.length);
-    const together = String(r.together || "").trim().slice(0, 400);
-    if (!bond && !views.length && !together && !r.ended) continue;
+  })) {
     relationDrafts.push({
       recordId: newId("rec"),
       kind: "relation",
@@ -43705,9 +43751,9 @@ function runGate(g) {
       factsSetOrUnset: [],
       eventOccurrenceIds: [],
       visibility: { mode: "public", knower_ids: [] },
-      summary: `Relation: ${name2(people[0])} \u2013 ${name2(people[1])}: ${r.ended ? "ENDED: " : ""}${bond || "(as before)"}`.slice(0, 300),
+      summary: `Relation: ${nameOf(r.people[0])} \u2013 ${nameOf(r.people[1])}: ${r.ended ? "ENDED: " : ""}${r.bond || "(as before)"}`.slice(0, 300),
       evidenceKind: "direct",
-      relations: [{ people, bond, views, ...together ? { together } : {}, ...r.ended ? { ended: true } : {}, quote: String(r.quote).slice(0, 300), source: "play" }]
+      relations: [{ people: r.people, bond: r.bond, views: r.views, ...r.together ? { together: r.together } : {}, ...r.ended ? { ended: true } : {}, quote: r.quote, source: "play" }]
     });
   }
   if (runtimeEntities.length && !records.some((r) => r.kind === "runtime_entity")) records.push({

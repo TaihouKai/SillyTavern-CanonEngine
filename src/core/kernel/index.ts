@@ -5,6 +5,7 @@
 // a name is added here on purpose, and one nothing uses any more is taken out.
 export * from './api';
 export { DELIBERATION_TEXT, MIND_FIELDS, deliberateSystem, mindOf } from './reasoning';
+export { relationChanges, relationsRule } from './relating';
 export { ABILITY_PARTS, PERCEIVE_KINDS, UNKNOWN } from './types';
 export type * from './types';
 export { EngineError, deepClone, extractJson, hashObject, newId, normalizeText, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';

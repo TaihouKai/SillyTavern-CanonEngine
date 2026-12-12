@@ -366,6 +366,12 @@
                 },
                 "when": {
                   "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
                 }
               }
             }

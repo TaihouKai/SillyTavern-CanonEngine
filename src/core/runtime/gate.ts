@@ -1,7 +1,7 @@
 // Deterministic gate over evaluator output: evidence, references, time, Hard invariants,
 // player agency, plan transitions, state contradictions, containment and coverage.
 // The evaluator's own verdicts never bypass these checks.
-import { type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
+import { relationChanges, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
 import { deltaMeets, outcomeDelta, withPackEnd } from '../game/effects';
 import { breaksSceneBox, sceneRoot } from './scenes';
 import type { ContactInfo, ScopeKind } from '../game/types';
@@ -820,76 +820,28 @@ export function runGate(g: GateInput): GateResult {
   };
   const isPerson = (id: Id) => (index.entityExists(id) ? index.entityKind(id) : runtimeEntities.find((r) => r.id === id)?.kind) === 'person';
   const said = (t: string) => normalizeName(g.userText || '').includes(normalizeName(t));
-  /** The forms of address the review gives for a pair that the text bears out, each on the side of the one who uses
-   *  it. A form is someone's own (live: the review put the player's 「电电」 for 美琴 on 美琴's side, from 美琴 putting up
-   *  with the name):
-   *  - its quote has the term, and is in the text: the reply for anyone else's form; the player character's forms are
-   *    the player's own words, never the reply's (user: the GM once had the player call 美琴 姐姐大人 — 黑子's form —
-   *    and must not make that a fact), so the player's message has the term;
-   *  - a term is one side's: the same term the other way round — in this review, or as the other's form in the
-   *    relation as it is — is a side misread; the player's own word for it is kept, any other is left out. */
-  const formsShown = (list: unknown, people: [Id, Id], label: string, name: (id: Id) => string) => {
-    const now = index.relationNow(people[0], people[1]);
-    const all = cleanForms(list, people, relationRef);
-    const key = (t: string) => normalizeName(t);
-    const out: typeof all = [];
-    for (const f of all) {
-      const where = `relation "${label}": form of address 「${f.term}」 (${name(f.by)} → ${name(f.to)}, ${f.use})`;
-      const isPlayer = isPC(f.by);
-      if (f.use !== 'dropped' && !key(f.quote).includes(key(f.term))) { warnings.push(`${where} ignored: its quote does not have the term`); continue; }
-      if (isPlayer ? !(said(f.term) || (f.use === 'dropped' && quoteInText(f.quote, g.userText || ''))) : !hasQuote(f.quote)) {
-        warnings.push(`${where} ignored: ${isPlayer ? "the player's message does not have it (the player character's forms are the player's own words)" : 'its quote is not in the reply'}`);
-        continue;
-      }
-      const otherWay = f.use !== 'dropped' && (all.some((x) => x !== f && x.by === f.to && x.use !== 'dropped' && key(x.term) === key(f.term))
-        || !!now?.views.find((v) => v.who === f.to)?.address?.some((a) => key(a.term) === key(f.term)));
-      if (otherWay && !(isPlayer && said(f.term))) { warnings.push(`${where} ignored: 「${f.term}」 is ${name(f.to)}'s for ${name(f.by)} — a form belongs to the one who uses it`); continue; }
-      out.push(f);
-    }
-    return out;
-  };
-  for (const r of ev.relations || []) {
-    let bond = String(r.bond || '').trim().slice(0, 400);
-    const label = (r.people || []).join(' / ');
-    if ((r.people || []).length !== 2) continue;
-    if (!evidence(r.quote)) { warnings.push(`relation "${label}" ignored: evidence not found in text`); continue; }
-    // someone who now has a relation that matters becomes a person of the chat (like the Persona's own people)
-    const ids = r.people.map((x) => {
-      const id = relationRef(String(x || '').trim());
-      // (someone new is introduced only with what they are to the other)
-      if (id || !bond || !String(x || '').trim() || /^rt\.|^[a-z][a-z0-9_.-]*$/.test(String(x).trim())) return id;
-      const nid = `rt.person.${slug(String(x).trim())}.${newId('e').slice(2, 8)}`;
-      runtimeEntities.push({ id: nid, name: String(x).trim().slice(0, 100), aliases: [], kind: 'person', description: bond });
-      refToId.set(String(x).trim(), nid);
+  // (the check is the kernel's, relating.ts: two known people, evidence, each form on the side of the one who uses
+  // it. This game's part: the player character's forms are the player's own words, never the reply's — user: the GM
+  // once had the player call 美琴 姐姐大人, 黑子's form, and must not make that a fact — so the player's message has
+  // the term; and the player's own word for a form stands where the other side has the same term)
+  const nameOf = (id: Id) => (index.entityExists(id) ? index.entityName(id) : runtimeEntities.find((x) => x.id === id)?.name || id);
+  for (const r of relationChanges(ev.relations, {
+    index, ref: relationRef, isPerson, name: nameOf, evidence, warn: (m) => warnings.push(m),
+    notShown: (f) => (isPC(f.by)
+      ? (said(f.term) || (f.use === 'dropped' && quoteInText(f.quote, g.userText || '')) ? null : "the player's message does not have it (the player character's forms are the player's own words)")
+      : (hasQuote(f.quote) ? null : 'its quote is not in the reply')),
+    own: (f) => isPC(f.by) && said(f.term),
+    introduce: (name, bond) => {
+      const nid = `rt.person.${slug(name)}.${newId('e').slice(2, 8)}`;
+      runtimeEntities.push({ id: nid, name: name.slice(0, 100), aliases: [], kind: 'person', description: bond });
+      refToId.set(name, nid);
       return nid;
-    });
-    if (!ids[0] || !ids[1] || ids[0] === ids[1] || !ids.every((id) => isPerson(id!))) { warnings.push(`relation "${label}" ignored: not two known people`); continue; }
-    const people = ids as [Id, Id];
-    // what they are to each other is given anew when it changes; a change of another part only (a nickname taken up)
-    // keeps the bond the relation has. Two with no relation yet need it.
-    if (!bond && !index.relationNow(people[0], people[1])) { warnings.push(`relation "${label}" ignored: two with no relation yet need what they are to each other (bond)`); continue; }
-    const name = (id: Id) => (index.entityExists(id) ? index.entityName(id) : runtimeEntities.find((x) => x.id === id)?.name || id);
-    const forms = formsShown(r.address, people, label, name);
-    // A bond never carries forms of address (live, twice, though the review is told so: 「刚互定「小黑」「小光」的称呼」,
-    // 「色鬼同好，刚约定互称「小光」与「小黑子」」): a new bond that writes out a form of this change in quotation marks keeps
-    // the bond the relation has (two with no relation yet keep theirs: they need one).
-    const quotes = ['「」', '『』', '“”', '""', '‘’', "''"];
-    if (bond && index.relationNow(people[0], people[1]) && forms.some((f) => quotes.some((q) => bond.includes(q[0] + f.term + q[1])))) {
-      warnings.push(`relation "${label}": bond 「${bond}」 not taken: it writes out a form of address, which goes in address; the bond stays as it was`);
-      bond = '';
-    }
-    // (a side whose forms of address alone change gives those only: merged into the relation, the rest stays)
-    const views = people.map((who) => {
-      const v = cleanViews(r.views, people, relationRef).find((x) => x.who === who);
-      const address = forms.filter((f) => f.by === who).map((f) => ({ term: f.term, use: f.use, ...(f.when ? { when: f.when } : {}) }));
-      return { who, ...(address.length ? { address } : {}), sees: v?.sees || '' };
-    }).filter((v) => v.sees || v.address?.length);
-    const together = String(r.together || '').trim().slice(0, 400);
-    if (!bond && !views.length && !together && !r.ended) continue;
+    },
+  })) {
     relationDrafts.push({
       recordId: newId('rec'), kind: 'relation', storyTime: { ...sceneEnd }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
-      visibility: { mode: 'public', knower_ids: [] }, summary: `Relation: ${name(people[0])} – ${name(people[1])}: ${r.ended ? 'ENDED: ' : ''}${bond || '(as before)'}`.slice(0, 300), evidenceKind: 'direct',
-      relations: [{ people, bond, views, ...(together ? { together } : {}), ...(r.ended ? { ended: true } : {}), quote: String(r.quote).slice(0, 300), source: 'play' }],
+      visibility: { mode: 'public', knower_ids: [] }, summary: `Relation: ${nameOf(r.people[0])} – ${nameOf(r.people[1])}: ${r.ended ? 'ENDED: ' : ''}${r.bond || '(as before)'}`.slice(0, 300), evidenceKind: 'direct',
+      relations: [{ people: r.people, bond: r.bond, views: r.views, ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), quote: r.quote, source: 'play' }],
     });
   }
   // people first met here: introduced before their relations (when no other new entity made the record above)

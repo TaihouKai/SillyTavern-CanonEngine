@@ -445,13 +445,17 @@ describe('reasoning: read reports how relations change', () => {
     const b = JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('\n') + 1));
     expect(b.relations_now).toEqual(['anna & kol: neighbours | anna: a decent man; calls the other: Kol (always)']);
     const r = read.accept(s, step, JSON.stringify({ events: [{ ref: 'v1', title: 'Anna breaks with Kol', quote: 'Anna spat at his feet', actors: ['anna'], affected: ['kol'] }],
-      relations: [{ people: ['anna', 'kol'], bond: 'enemies', views: [{ who: 'anna', sees: 'a thief' }], address: [{ by: 'anna', term: 'Thief', use: 'always' }], quote: '"Thief," she called Kol from then on' },
-        { people: ['anna', 'ghost'], bond: 'x', quote: 'Anna spat' }, { people: ['anna', 'kol'], quote: 'Anna spat' }] }));
+      relations: [{ people: ['anna', 'kol'], bond: 'enemies', views: [{ who: 'anna', sees: 'a thief' }], address: [{ by: 'anna', to: 'kol', term: 'Thief', use: 'always', quote: '"Thief," she called Kol' }, { by: 'anna', term: 'Rat', use: 'usually', quote: 'she called Kol' }], quote: '"Thief," she called Kol from then on' },
+        { people: ['anna', 'ghost'], bond: 'x', quote: 'Anna spat' }, { people: ['anna', 'kol'], quote: 'Anna spat' }, { people: ['anna', 'kol'], bond: 'friends', quote: 'they embraced' }] }));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const rel = r.entries.filter((e) => e.type === 'relation');
     expect(rel).toEqual([{ type: 'relation', at: 0, people: ['anna', 'kol'], bond: 'enemies', views: [{ who: 'anna', sees: 'a thief', address: [{ term: 'Thief', use: 'always' }] }], quote: '"Thief," she called Kol from then on' }]);
-    expect(r.notes.filter((n) => n.startsWith('relation'))).toEqual(['relation of anna and ghost: not two known people, left out', 'relation of anna and kol: it says nothing that changes, left out']);
+    // the same check as a game's review of a reply: a form's quote has the term, a form is one side's, two known people, evidence
+    expect(r.notes.filter((n) => n.startsWith('relation'))).toEqual([
+      'relation "anna / kol": form of address 「Rat」 (Anna → Kol, usually) ignored: its quote does not have the term',
+      'relation "anna / ghost" ignored: not two known people',
+      'relation "anna / kol" ignored: evidence not found in text']);
     const after = reduce(w(), r.entries);
     expect(query.relation(after, 'anna', 'kol')).toMatchObject({ bond: 'enemies', views: [{ who: 'anna', sees: 'a thief', address: [{ term: 'Thief', use: 'always' }] }] });
   });
