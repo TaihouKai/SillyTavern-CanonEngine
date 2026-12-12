@@ -16,6 +16,7 @@ import foreseeSchema from '../../../schemas/runtime/foresee.schema.json';
 import mindSchema from '../../../schemas/runtime/mind.schema.json';
 import { aspectReader, type AspectSource } from './aspects';
 import { READ_LASTS_WORDS, lastsRule } from './lasting';
+import { checkClaim } from './claims';
 import { READ_RELATIONS_WORDS, RELATIONS_SHAPE, relationChanges, relationsRule, type RelationRead } from './relating';
 
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
@@ -53,7 +54,9 @@ export interface ReadInput {
  *  compared as they are (true/false, a number, an entity, one of a predicate's allowed values). Not exact: free
  *  text, where the model that read the text judged that the two cannot both be true (other words for the same
  *  thing are no contradiction, and only a reader can tell). */
-export interface Contradiction extends Source { quote: string; entity: Id; predicate: Id; claimed: FactValue; actual: FactValue; exact: boolean; since: number }
+export interface Contradiction extends Source { quote: string; entity: Id; predicate: Id; claimed: FactValue; actual: FactValue; exact: boolean; since: number;
+  /** Set when the ledger has nothing on the entity itself: what it lies inside, whose state (actual) rules the claim out. */
+  inside?: Id }
 export type ReadResult =
   /** entries: what the text establishes, ready to append to the ledger. contradictions: where the text takes for
    *  true what the ledger has otherwise (the entries are given all the same; whether to keep the text is the
@@ -324,17 +327,28 @@ export const read = {
       const p = s.world.predicates.get(c.predicate);
       let value = coerceClaimValue(s.world as never, c.predicate, c.value as FactValue);
       if (p?.value_type === 'entity_ref') { const v = one(value); if (!v) { notes.push(`${what}: "${String(c.value)}" is nobody known, left out`); continue; } value = v; }
-      const f = factAt(s._state, ent, c.predicate);
-      if (!f.known || value === undefined || value === null || claimMatches(f.value!, value)) continue;
+      // (those a claimed set names, by id or by name)
+      if (p?.value_type === 'entity_set') { const ids = (Array.isArray(value) ? value : [value]).map((x) => one(x)); if (!ids.length || !ids.every(Boolean)) { notes.push(`${what}: ${JSON.stringify(c.value)} names someone not known, left out`); continue; } value = [...new Set(ids as Id[])]; }
+      if (value === undefined || value === null) continue;
+      const changing = () => entries.some((e) => e.type === 'event' && (e.changes || []).some((ch) => ch.entity === ent && ch.predicate === c.predicate));
+      const found = checkClaim(s.world, idx, { entity: ent, predicate: c.predicate, value, quote: c.quote }, ctx.text, { tick: s._state.clock.hi }, changing, true);
+      if (found.is === 'misfiled') { notes.push(`${what} left out: ${found.why === 'place' ? 'the text does not mention that place' : 'the sentence does not speak of that holder'}`); continue; }
+      if (found.is === 'inside') {
+        // nothing recorded on it, but it lies inside something whose state rules the claim out
+        const top = found.parents[0];
+        const { known: _k, value: _v, since, until: _u, ...source } = query.fact(s, top.id, c.predicate);
+        contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: top.value, exact: true, since: since!, inside: top.id, ...source });
+        continue;
+      }
+      if (found.is !== 'conflict') continue;
+      const actual = found.actual;
       // free text is compared by its reader (other words for the same thing are no contradiction); everything
       // else as it is
-      const free = p ? p.value_type === 'string' && !p.allowed_values?.length : typeof f.value === 'string';
-      if (free && (typeof value !== 'string' || normalizeName(value) === normalizeName(String(f.value)) || c.conflicts !== true)) continue;
+      const free = p ? p.value_type === 'string' && !p.allowed_values?.length : typeof actual === 'string';
+      if (free && (typeof value !== 'string' || normalizeName(value) === normalizeName(String(actual)) || c.conflicts !== true)) continue;
       if (!free && p?.value_type === 'string' && !p.allowed_values!.includes(value as string)) { notes.push(`${what}: "${String(c.value)}" is not one of ${p.allowed_values!.join(' / ')}, left out`); continue; }
-      const changed = entries.some((e) => e.type === 'event' && (e.changes || []).some((ch) => ch.entity === ent && ch.predicate === c.predicate));
-      if (changed) continue; // the text itself shows the change
       const { known: _k, value: _v, since, until: _u, ...source } = query.fact(s, ent, c.predicate);
-      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value!, exact: !free, since: since!, ...source });
+      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual, exact: !free, since: since!, ...source });
     }
     return { ok: true, at, entries, contradictions, notes };
   },

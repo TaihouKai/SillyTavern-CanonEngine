@@ -483,4 +483,24 @@ describe('reasoning: read reports how relations change', () => {
     expect(read.prepare(reduce(createWorld({ entities: [{ id: 'a', name: 'A', kind: 'person' }] }), []), { text: 'x y z' }).messages[1].content).not.toContain('"markers"');
   });
 
+  it('RD22 a claim is held against the ledger with the same check as a game review: misfiled ones are left out, a ruined place takes what lies in it', () => {
+    const cw = () => createWorld({ predicates: [{ id: 'condition', value_type: 'string', allowed_values: ['intact', 'destroyed'] }, { id: 'holder', value_type: 'entity_ref' }, { id: 'located_in', value_type: 'entity_ref' }, { id: 'members', value_type: 'entity_set' }],
+      entities: [{ id: 'anna', name: 'Anna', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }, { id: 'quarter', name: 'Weavers Quarter', kind: 'place' }, { id: 'hall', name: 'the guild hall', kind: 'place' },
+        { id: 'box', name: 'the silver box', kind: 'object' }, { id: 'guild', name: 'the guild', kind: 'organization' }] });
+    const s = reduce(cw(), [{ type: 'event', at: 5, id: 'fire', title: 'The quarter burns', changes: [
+      { entity: 'quarter', predicate: 'condition', set: 'destroyed' }, { entity: 'hall', predicate: 'located_in', set: 'quarter' },
+      { entity: 'box', predicate: 'holder', set: 'kol' }, { entity: 'guild', predicate: 'members', add: ['anna', 'kol'] }] }]);
+    const text = 'The door of a dyer shop stood open and whole. The silver box stood by the loom. Anna swept the floor of the guild hall, its roof sound as ever. Anna and Kol of the guild nodded.';
+    const step = read.prepare(s, { text });
+    const r = read.accept(s, step, answer({ events: [], claims: [
+      { entity: 'quarter', predicate: 'condition', value: 'intact', quote: 'stood open and whole' },
+      { entity: 'box', predicate: 'holder', value: 'anna', quote: 'The silver box stood by the loom' },
+      { entity: 'hall', predicate: 'condition', value: 'intact', quote: 'its roof sound as ever' },
+      { entity: 'guild', predicate: 'members', value: ['Anna', 'Kol'], quote: 'Anna and Kol of the guild' }] }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.contradictions.map((c) => [c.entity, c.predicate, c.claimed, c.actual, c.inside])).toEqual([['hall', 'condition', 'intact', 'destroyed', 'quarter']]);
+    expect(r.notes).toEqual(['claim quarter.condition left out: the text does not mention that place', 'claim box.holder left out: the sentence does not speak of that holder']);
+  });
+
 });

@@ -7,6 +7,7 @@ export * from './api';
 export { DELIBERATION_TEXT, MIND_FIELDS, deliberateSystem, mindOf } from './reasoning';
 export { relationChanges, relationsRule } from './relating';
 export { lastsRule } from './lasting';
+export { checkClaim } from './claims';
 export { ABILITY_PARTS, PERCEIVE_KINDS, UNKNOWN } from './types';
 export type * from './types';
 export { EngineError, deepClone, extractJson, hashObject, newId, normalizeText, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';

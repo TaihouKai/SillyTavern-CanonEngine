@@ -3861,6 +3861,40 @@ function lastsRule(o) {
   return `${o.field} says how long the new value holds \u2014 "lasting": until a later change of it, however long (a death, a new home or post, joining or leaving, a lasting injury or disability, imprisonment, a new identity, something learned, a place destroyed); ${o.timed}${o.marked}. A state of the moment is never "lasting". Who holds an object ("holder") is always "lasting": it changes only when the object changes hands. Where someone is: "lasting" only for where they live, work or are based; a place they went to (an outing, a shop, a park, someone else's home, a trip, a hospital stay) holds ${o.timedWord} they would leave it.`;
 }
 
+// src/core/kernel/claims.ts
+var DESTRUCTIVE = /(destroy|ruin|demolish|collaps|dead|dissolv|gone|burn|毁|废|塌|灭|亡|解散)/i;
+function checkClaim(world, index, c, text, at, changing, freeText = false) {
+  const eid = c.entity, pred = c.predicate, quote = c.quote;
+  const mentionsPlace = (eid2) => index.allNames(eid2).some((n) => !!n && (text.includes(n) || n.split(/\s+/).some((w) => w.length >= 4 && new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text))));
+  const sentenceOf = (quote2) => {
+    const at2 = text.indexOf(quote2);
+    if (at2 < 0) return quote2;
+    const stop = /[。！？!?.\n]/;
+    let a = at2, b = at2 + quote2.length;
+    while (a > 0 && !stop.test(text[a - 1])) a--;
+    while (b < text.length && !stop.test(text[b])) b++;
+    return text.slice(a, b);
+  };
+  const speaksOf = (s, who) => index.scanEntities(s).some((m) => m.id === who) || index.allNames(who).some((n) => !!n && s.includes(n)) || /[你您我他她]|\b(you|your|yours|I|my|me|he|him|his|she|her|hers|they|them|their)\b/i.test(s);
+  const value = coerceClaimValue(world, pred, c.value);
+  const f = factAt(index.state, eid, pred, at);
+  if (f.known && !claimMatches(f.value, value) && (freeText || claimComparable(world, pred, value))) {
+    if (changing?.(value)) return { is: "fine" };
+    if (index.entityKind(eid) === "place" && !mentionsPlace(eid)) return { is: "misfiled", why: "place" };
+    if (pred === HOLDER && typeof value === "string" && !speaksOf(sentenceOf(quote), value)) return { is: "misfiled", why: "holder" };
+    return { is: "conflict", value, actual: f.value, ...f.validFrom !== void 0 ? { validFrom: f.validFrom } : {}, ...f.supportRecordId ? { supportRecordId: f.supportRecordId } : {} };
+  }
+  if (!f.known) {
+    const parents = [];
+    for (const p of index.entityState(eid, at).parents) {
+      const pf = factAt(index.state, p.parentId, pred, at);
+      if (pf.known && typeof pf.value === "string" && DESTRUCTIVE.test(pf.value) && !valuesEqual(pf.value, value)) parents.push({ id: p.parentId, name: p.parentName, value: pf.value });
+    }
+    if (parents.length) return { is: "inside", value, parents };
+  }
+  return { is: "fine" };
+}
+
 // src/core/kernel/relating.ts
 function relationsRule(o) {
   return `relations: how ${o.this}${o.also} begins, changes or ends a relationship between two people who matter in the story${o.who}compared with ${o.now}: a meeting that matters beyond the moment (an introduction with a reason to meet again), becoming friends, allies, rivals or enemies, falling in love, dating, a falling-out, a debt or favor owed, trust won or broken, a family tie revealed, a form of address taken up or given up (a nickname offered and then used, starting to call the other by the given name, a cold surname after a falling-out \u2014 a change of its own, even in a light exchange and when nothing else between them changes), a change in how one of them treats the other (also one ${o.the} shows as already so where ${o.table} says otherwise: "\u59D0\u59D0\u7ED9\u5FA1\u5742\u4E70\u4E86\u51B0\u6DC7\u6DCB" from a sister ${o.table} calls distant), one of them dying (ended: true) or the tie broken off for good (ended: true). people: the two, ${o.ids}. The change is merged into the relationship as ${o.table} has it: a part you give replaces that part, a part you leave out stays as it is \u2014 so give anew every part this change makes untrue (a falling-out: each side's regard, how they are together, and each form of address that no longer fits \u2014 a pet name dropped, a cold surname or an insult in its place; growing close: the new name they use), and for two with no line there, every side ${o.the} shows. bond: what they are to each other now, one short phrase in the story's language, the whole of it, not only the change ("\u540C\u73ED\u540C\u5B66\uFF0C\u521A\u548C\u597D\u7684\u670B\u53CB"); "" when it does not change (only for two with a line in ${o.lines}); never forms of address \u2014 they go in address. views: each side that changes \u2014 who (one of the two), sees (how they regard and treat the other now, one sentence; "" when unchanged)${o.mine}. address: each form of address between the two that changes, as ${o.forms} has them: a new form, one used otherwise now, or one no longer used \u2014 by: the one who uses it, to: the one called so (the other of the two); a form is the speaker's own: "\u7231\u4E3D\u4E1D starts calling \u7F8E\u7434 \u300C\u7535\u7535\u300D" is by \u7231\u4E3D\u4E1D to \u7F8E\u7434, also where \u7F8E\u7434 puts up with the name, objects to it or repeats it; term: the form itself as the text has it, nothing else; use: always (the only form by uses for to now), usually, sometimes (with when: in what situation) or dropped (no longer used); quote: verbatim, the words where by calls or names to so (or stops), with the term in it${o.from}; [] when none changes; never the other's plain full name; a form only when ${o.the} makes it how by addresses to from now on \u2014 someone starts calling them so, a nickname is given \u2014 not a form used once, and never a form that is another person's for that one (\u59D0\u59D0\u5927\u4EBA is \u767D\u4E95\u9ED1\u5B50's for \u5FA1\u5742\u7F8E\u7434: someone else using it is a mistake of ${o.the}, not a change)${o.mineForms}. together: how the two are when together now, when that changes ("" when unchanged). Not: small talk (a form of address someone takes up is not small talk), a passing stranger, a mood of the moment, what ${o.table} already says. quote: verbatim from ${o.quoteFrom}. Nothing changed: empty list.`;
@@ -43208,7 +43242,6 @@ function matchScope(pack2, contacts, label) {
   return { scopeKind, scopeRef, label: l };
 }
 var EARLY_SHIFT_MAX = 3 * 60;
-var DESTRUCTIVE = /(destroy|ruin|demolish|collaps|dead|dissolv|gone|burn|毁|废|塌|灭|亡|解散)/i;
 function refersToHard(text, id, title, required) {
   if (text.includes(id) || title && text.includes(title)) return true;
   const t2 = text.replace(/\s+/g, " ");
@@ -43585,31 +43618,20 @@ function runGate(g) {
   const stateClaims = [];
   const cp = { tick: Math.max(sceneEnd.lo, g.clockTick) };
   const setInReply = (eid, pred, v) => occRecords.some((r) => r.factsSetOrUnset.some((d) => d.entity_id === eid && d.predicate === pred && (d.op === "set" ? valuesEqual(d.value, v) : d.op === "add" && claimMatches(d.value, v))));
-  const mentionsPlace = (eid) => index.allNames(eid).some((n) => !!n && (text.includes(n) || n.split(/\s+/).some((w) => w.length >= 4 && new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text))));
-  const sentenceOf = (quote) => {
-    const at2 = text.indexOf(quote);
-    if (at2 < 0) return quote;
-    const stop = /[。！？!?.\n]/;
-    let a = at2, b = at2 + quote.length;
-    while (a > 0 && !stop.test(text[a - 1])) a--;
-    while (b < text.length && !stop.test(text[b])) b++;
-    return text.slice(a, b);
-  };
-  const speaksOf = (s, who) => index.scanEntities(s).some((m) => m.id === who) || index.allNames(who).some((n) => !!n && s.includes(n)) || /[你您我他她]|\b(you|your|yours|I|my|me|he|him|his|she|her|hers|they|them|their)\b/i.test(s);
-  const checkClaim = (eid, pred, value0, quote, label, atTick) => {
-    const value = coerceClaimValue(pack2, pred, value0);
+  const checkClaim2 = (eid, pred, value0, quote, label, atTick) => {
     const claimCp = atTick !== void 0 ? { tick: atTick } : cp;
-    const f = factAt(index.state, eid, pred, claimCp);
-    if (f.known && !claimMatches(f.value, value) && claimComparable(pack2, pred, value)) {
-      if (atTick === void 0 && setInReply(eid, pred, value)) return;
-      if (index.entityKind(eid) === "place" && !mentionsPlace(eid)) {
-        warnings.push(`state claim "${quote.slice(0, 60)}" filed on ${index.entityName(eid)}.${pred} ignored: the reply does not mention that place`);
-        return;
-      }
-      if (pred === HOLDER && typeof value === "string" && !speaksOf(sentenceOf(quote), value)) {
-        warnings.push(`state claim "${quote.slice(0, 60)}" filed as ${index.entityName(eid)}.${pred}=${JSON.stringify(value)} ignored: the sentence does not speak of that holder`);
-        return;
-      }
+    const found = checkClaim(pack2, index, { entity: eid, predicate: pred, value: value0, quote }, text, claimCp, (v) => atTick === void 0 && setInReply(eid, pred, v));
+    if (found.is === "misfiled") {
+      warnings.push(found.why === "place" ? `state claim "${quote.slice(0, 60)}" filed on ${index.entityName(eid)}.${pred} ignored: the reply does not mention that place` : `state claim "${quote.slice(0, 60)}" filed as ${index.entityName(eid)}.${pred}=${JSON.stringify(coerceClaimValue(pack2, pred, value0))} ignored: the sentence does not speak of that holder`);
+      return;
+    }
+    if (found.is === "inside") {
+      for (const p of found.parents) violations.push(`${label} "${quote}" presents ${index.entityName(eid)} as ${pred}=${JSON.stringify(found.value)}, but it lies inside ${p.name}, whose ${pred} is ${JSON.stringify(p.value)}, and no supported exception is recorded.`);
+      return;
+    }
+    if (found.is === "conflict") {
+      const value = found.value;
+      const f = { value: found.actual, validFrom: found.validFrom, supportRecordId: found.supportRecordId };
       const revival = typeof f.value === "boolean" && f.value === false && value === true && /alive|living|存活|生存/i.test(pred);
       const host2 = atTick === void 0 && !revival ? occRecords.find((r) => (r.occurrences || []).some((o) => o.affected.includes(eid) || o.actors.includes(eid))) : void 0;
       if (host2) {
@@ -43631,16 +43653,6 @@ function runGate(g) {
         return;
       }
       violations.push(`${label} "${quote}" presupposes ${index.entityName(eid)}.${pred}=${JSON.stringify(value)}, but the actual state is ${JSON.stringify(f.value)} (established by: ${rec?.summary || "record"}). No supported change is recorded through this scene.`);
-      return;
-    }
-    if (!f.known) {
-      const st = index.entityState(eid, claimCp);
-      for (const p of st.parents) {
-        const pf = factAt(index.state, p.parentId, pred, claimCp);
-        if (pf.known && typeof pf.value === "string" && DESTRUCTIVE.test(pf.value) && !valuesEqual(pf.value, value)) {
-          violations.push(`${label} "${quote}" presents ${index.entityName(eid)} as ${pred}=${JSON.stringify(value)}, but it lies inside ${p.parentName}, whose ${pred} is ${JSON.stringify(pf.value)}, and no supported exception is recorded.`);
-        }
-      }
     }
   };
   const claimValue = (pred, v) => {
@@ -43664,7 +43676,7 @@ function runGate(g) {
     }
     stateClaims.push({ entity_id: eid, predicate: c.predicate, value, quote: c.quote });
     if (flashback && !c.at) continue;
-    checkClaim(eid, c.predicate, value, c.quote, c.at ? "Flashback" : "Narration", c.at ? toTick(c.at) : void 0);
+    checkClaim2(eid, c.predicate, value, c.quote, c.at ? "Flashback" : "Narration", c.at ? toTick(c.at) : void 0);
   }
   for (const c of g.claims) {
     if (!c.expected || !["narrator", "new_event"].includes(c.assertion) || flashback) continue;
@@ -43672,7 +43684,7 @@ function runGate(g) {
     const eid = resolveId(c.expected.entity_id);
     if (!eid || !pack2.predicates.has(c.expected.predicate)) continue;
     const value = claimValue(c.expected.predicate, c.expected.value);
-    if (value !== null) checkClaim(eid, c.expected.predicate, value, c.quote, "Claim");
+    if (value !== null) checkClaim2(eid, c.expected.predicate, value, c.quote, "Claim");
   }
   const coverage = g.retrieval.entries.map((e) => ({ ...e }));
   const coverageGaps = [];

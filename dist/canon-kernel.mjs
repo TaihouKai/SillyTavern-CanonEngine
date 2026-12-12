@@ -431,6 +431,12 @@ function claimMatches(actual, claimed) {
   const base = (s) => s.replace(/[（(][^）)]*[）)]/g, "").split(/[，,；;：:]/)[0].trim();
   return base(actual) !== "" && base(actual) === base(claimed);
 }
+function claimComparable(world, predicate, value) {
+  const p = world.predicates.get(predicate);
+  if (!p) return false;
+  if (p.value_type !== "string") return true;
+  return Array.isArray(p.allowed_values) && p.allowed_values.length > 0 && p.allowed_values.includes(value);
+}
 
 // src/core/kernel/world.ts
 var KINDS = ["person", "organization", "place", "object", "world", "other"];
@@ -4507,6 +4513,40 @@ function lastsRule(o) {
 }
 var READ_LASTS_WORDS = { "field": "lasts", "timed": "a number of ticks: over by itself after about that long, whatever happens (knocked out about half an hour, a short stay at a place or a scene's situation one to three hours, exhaustion a few hours, a hospital stay or a healing injury some days: as ticks, by what tick says one tick is)", "marked": '; {"marker": "<id>"}: over when that turning point of markers is settled (only an id from markers)', "timedWord": "the ticks until" };
 
+// src/core/kernel/claims.ts
+var DESTRUCTIVE = /(destroy|ruin|demolish|collaps|dead|dissolv|gone|burn|毁|废|塌|灭|亡|解散)/i;
+function checkClaim(world, index, c, text, at, changing, freeText = false) {
+  const eid = c.entity, pred = c.predicate, quote = c.quote;
+  const mentionsPlace = (eid2) => index.allNames(eid2).some((n) => !!n && (text.includes(n) || n.split(/\s+/).some((w) => w.length >= 4 && new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text))));
+  const sentenceOf = (quote2) => {
+    const at2 = text.indexOf(quote2);
+    if (at2 < 0) return quote2;
+    const stop = /[。！？!?.\n]/;
+    let a = at2, b = at2 + quote2.length;
+    while (a > 0 && !stop.test(text[a - 1])) a--;
+    while (b < text.length && !stop.test(text[b])) b++;
+    return text.slice(a, b);
+  };
+  const speaksOf = (s, who) => index.scanEntities(s).some((m) => m.id === who) || index.allNames(who).some((n) => !!n && s.includes(n)) || /[你您我他她]|\b(you|your|yours|I|my|me|he|him|his|she|her|hers|they|them|their)\b/i.test(s);
+  const value = coerceClaimValue(world, pred, c.value);
+  const f = factAt(index.state, eid, pred, at);
+  if (f.known && !claimMatches(f.value, value) && (freeText || claimComparable(world, pred, value))) {
+    if (changing?.(value)) return { is: "fine" };
+    if (index.entityKind(eid) === "place" && !mentionsPlace(eid)) return { is: "misfiled", why: "place" };
+    if (pred === HOLDER && typeof value === "string" && !speaksOf(sentenceOf(quote), value)) return { is: "misfiled", why: "holder" };
+    return { is: "conflict", value, actual: f.value, ...f.validFrom !== void 0 ? { validFrom: f.validFrom } : {}, ...f.supportRecordId ? { supportRecordId: f.supportRecordId } : {} };
+  }
+  if (!f.known) {
+    const parents = [];
+    for (const p of index.entityState(eid, at).parents) {
+      const pf = factAt(index.state, p.parentId, pred, at);
+      if (pf.known && typeof pf.value === "string" && DESTRUCTIVE.test(pf.value) && !valuesEqual(pf.value, value)) parents.push({ id: p.parentId, name: p.parentName, value: pf.value });
+    }
+    if (parents.length) return { is: "inside", value, parents };
+  }
+  return { is: "fine" };
+}
+
 // src/core/kernel/relating.ts
 var RELATIONS_SHAPE = '"relations":[{"people":["",""],"bond":"","views":[{"who":"","sees":""}],"address":[{"by":"","to":"","term":"","use":"usually","when":"","quote":""}],"together":"","ended":false,"quote":""}]';
 function relationsRule(o) {
@@ -4908,18 +4948,37 @@ var read2 = {
         }
         value = v;
       }
-      const f = factAt(s._state, ent, c.predicate);
-      if (!f.known || value === void 0 || value === null || claimMatches(f.value, value)) continue;
-      const free = p ? p.value_type === "string" && !p.allowed_values?.length : typeof f.value === "string";
-      if (free && (typeof value !== "string" || normalizeName(value) === normalizeName(String(f.value)) || c.conflicts !== true)) continue;
+      if (p?.value_type === "entity_set") {
+        const ids = (Array.isArray(value) ? value : [value]).map((x) => one(x));
+        if (!ids.length || !ids.every(Boolean)) {
+          notes.push(`${what}: ${JSON.stringify(c.value)} names someone not known, left out`);
+          continue;
+        }
+        value = [...new Set(ids)];
+      }
+      if (value === void 0 || value === null) continue;
+      const changing = () => entries.some((e) => e.type === "event" && (e.changes || []).some((ch) => ch.entity === ent && ch.predicate === c.predicate));
+      const found = checkClaim(s.world, idx, { entity: ent, predicate: c.predicate, value, quote: c.quote }, ctx.text, { tick: s._state.clock.hi }, changing, true);
+      if (found.is === "misfiled") {
+        notes.push(`${what} left out: ${found.why === "place" ? "the text does not mention that place" : "the sentence does not speak of that holder"}`);
+        continue;
+      }
+      if (found.is === "inside") {
+        const top = found.parents[0];
+        const { known: _k2, value: _v2, since: since2, until: _u2, ...source2 } = query.fact(s, top.id, c.predicate);
+        contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: top.value, exact: true, since: since2, inside: top.id, ...source2 });
+        continue;
+      }
+      if (found.is !== "conflict") continue;
+      const actual = found.actual;
+      const free = p ? p.value_type === "string" && !p.allowed_values?.length : typeof actual === "string";
+      if (free && (typeof value !== "string" || normalizeName(value) === normalizeName(String(actual)) || c.conflicts !== true)) continue;
       if (!free && p?.value_type === "string" && !p.allowed_values.includes(value)) {
         notes.push(`${what}: "${String(c.value)}" is not one of ${p.allowed_values.join(" / ")}, left out`);
         continue;
       }
-      const changed = entries.some((e) => e.type === "event" && (e.changes || []).some((ch) => ch.entity === ent && ch.predicate === c.predicate));
-      if (changed) continue;
       const { known: _k, value: _v, since, until: _u, ...source } = query.fact(s, ent, c.predicate);
-      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual: f.value, exact: !free, since, ...source });
+      contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual, exact: !free, since, ...source });
     }
     return { ok: true, at, entries, contradictions, notes };
   }

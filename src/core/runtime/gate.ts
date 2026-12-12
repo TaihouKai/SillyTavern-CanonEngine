@@ -1,7 +1,7 @@
 // Deterministic gate over evaluator output: evidence, references, time, Hard invariants,
 // player agency, plan transitions, state contradictions, containment and coverage.
 // The evaluator's own verdicts never bypass these checks.
-import { relationChanges, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
+import { relationChanges, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
 import { deltaMeets, outcomeDelta, withPackEnd } from '../game/effects';
 import { breaksSceneBox, sceneRoot } from './scenes';
 import type { ContactInfo, ScopeKind } from '../game/types';
@@ -161,7 +161,6 @@ export interface GateResult {
 
 /** How far an estimated (not stated) time may lie before a canonical event's start and still be moved up to it. */
 export const EARLY_SHIFT_MAX = 3 * 60;
-const DESTRUCTIVE = /(destroy|ruin|demolish|collaps|dead|dissolv|gone|burn|毁|废|塌|灭|亡|解散)/i;
 
 /** Does a reviewer's text refer to this HARD event (id, title, or a run of its required description)? */
 export function refersToHard(text: string, id: string, title: string, required: string): boolean {
@@ -565,43 +564,25 @@ export function runGate(g: GateInput): GateResult {
   const cp = { tick: Math.max(sceneEnd.lo, g.clockTick) };
   const setInReply = (eid: Id, pred: Id, v: FactValue) =>
     occRecords.some((r) => r.factsSetOrUnset.some((d) => d.entity_id === eid && d.predicate === pred && (d.op === 'set' ? valuesEqual(d.value, v) : d.op === 'add' && claimMatches(d.value, v))));
-  // A name or alias, or one of its words ("the market" for Old Market).
-  const mentionsPlace = (eid: Id) => index.allNames(eid).some((n) => !!n && (text.includes(n)
-    || n.split(/\s+/).some((w) => w.length >= 4 && new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text))));
-  // The sentence of the reply a quote stands in.
-  const sentenceOf = (quote: string) => {
-    const at = text.indexOf(quote);
-    if (at < 0) return quote;
-    const stop = /[。！？!?.\n]/;
-    let a = at, b = at + quote.length;
-    while (a > 0 && !stop.test(text[a - 1])) a--;
-    while (b < text.length && !stop.test(text[b])) b++;
-    return text.slice(a, b);
-  };
-  // Does the sentence speak of this person at all: by a name, or of someone by a pronoun (whom, code cannot tell: the
-  // claim is then left to the check)?
-  const speaksOf = (s: string, who: Id) => index.scanEntities(s).some((m) => m.id === who) || index.allNames(who).some((n) => !!n && s.includes(n))
-    || /[你您我他她]|\b(you|your|yours|I|my|me|he|him|his|she|her|hers|they|them|their)\b/i.test(s);
+  // (the check is the kernel's, claims.ts: the ledger's value at the claim's own time, and the cases where a reader
+  // files a claim on the wrong thing. What this game does with a real conflict follows here.)
   const checkClaim = (eid: Id, pred: Id, value0: FactValue, quote: string, label: string, atTick?: number) => {
-    const value = coerceClaimValue(pack, pred, value0);
     // Each claim is checked at its own story checkpoint (flashbacks use then-valid facts).
     const claimCp = atTick !== undefined ? { tick: atTick } : cp;
-    const f = factAt(index.state, eid, pred, claimCp);
-    if (f.known && !claimMatches(f.value!, value) && claimComparable(pack, pred, value)) {
-      if (atTick === undefined && setInReply(eid, pred, value)) return; // a genuine staged change with its own occurrence
-      // A place's state is presupposed only by a reply that mentions the place: a door blasted open in a building
-      // the registry does not know is not a claim about its district (live finding: 紫阳花庄's door filed as 第七学区.condition).
-      if (index.entityKind(eid) === 'place' && !mentionsPlace(eid)) {
-        warnings.push(`state claim "${quote.slice(0, 60)}" filed on ${index.entityName(eid)}.${pred} ignored: the reply does not mention that place`);
-        return;
-      }
-      // Who holds an object is presupposed only by words about that person: where a thing stands or lies says
-      // nothing of who has it (live finding: "the silver box standing by the shoe cabinet" filed as held by the
-      // player a few hours after the player gave it away, and the game stopped at that message).
-      if (pred === HOLDER && typeof value === 'string' && !speaksOf(sentenceOf(quote), value)) {
-        warnings.push(`state claim "${quote.slice(0, 60)}" filed as ${index.entityName(eid)}.${pred}=${JSON.stringify(value)} ignored: the sentence does not speak of that holder`);
-        return;
-      }
+    const found = claimFinding(pack, index, { entity: eid, predicate: pred, value: value0, quote }, text, claimCp, (v) => atTick === undefined && setInReply(eid, pred, v));
+    if (found.is === 'misfiled') {
+      warnings.push(found.why === 'place'
+        ? `state claim "${quote.slice(0, 60)}" filed on ${index.entityName(eid)}.${pred} ignored: the reply does not mention that place`
+        : `state claim "${quote.slice(0, 60)}" filed as ${index.entityName(eid)}.${pred}=${JSON.stringify(coerceClaimValue(pack, pred, value0))} ignored: the sentence does not speak of that holder`);
+      return;
+    }
+    if (found.is === 'inside') {
+      for (const p of found.parents) violations.push(`${label} "${quote}" presents ${index.entityName(eid)} as ${pred}=${JSON.stringify(found.value)}, but it lies inside ${p.name}, whose ${pred} is ${JSON.stringify(p.value)}, and no supported exception is recorded.`);
+      return;
+    }
+    if (found.is === 'conflict') {
+      const value = found.value;
+      const f = { value: found.actual, validFrom: found.validFrom, supportRecordId: found.supportRecordId };
       // The reply shows the change happening (the dog is hit and collapses) but the reviewer filed the new
       // state as a presupposition (live finding: three repairs of a correct reply). When an event of this
       // reply involves the entity, take the claim as that event's result. Never for coming back to life.
@@ -632,17 +613,6 @@ export function runGate(g: GateInput): GateResult {
         return;
       }
       violations.push(`${label} "${quote}" presupposes ${index.entityName(eid)}.${pred}=${JSON.stringify(value)}, but the actual state is ${JSON.stringify(f.value)} (established by: ${rec?.summary || 'record'}). No supported change is recorded through this scene.`);
-      return;
-    }
-    if (!f.known) {
-      // containment: an unknown own state inside a destroyed parent
-      const st = index.entityState(eid, claimCp);
-      for (const p of st.parents) {
-        const pf = factAt(index.state, p.parentId, pred, claimCp);
-        if (pf.known && typeof pf.value === 'string' && DESTRUCTIVE.test(pf.value) && !valuesEqual(pf.value, value)) {
-          violations.push(`${label} "${quote}" presents ${index.entityName(eid)} as ${pred}=${JSON.stringify(value)}, but it lies inside ${p.parentName}, whose ${pred} is ${JSON.stringify(pf.value)}, and no supported exception is recorded.`);
-        }
-      }
     }
   };
   // the people or things a claimed value names are those entities, by id or by name (live: 食蜂派阀.members claimed as
